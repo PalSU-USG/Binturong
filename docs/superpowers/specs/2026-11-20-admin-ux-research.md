@@ -299,6 +299,151 @@ with these tasks (same rules: no hints; any unfinished task is a defect):
 7. (publisher) "How many issuances are live right now?" Done when they read the count from
    the Issuances list.
 
+## 4a. Direction C: layout and UI rules
+
+Owner, 20 November 2026, after seeing A, B and C side by side: "You could go, although you need
+to give me UI/UX recommendations + layout in markdown". This approves C and replaces the open
+"pick a direction" question. Mockups are wireframes for a 1280 px screen inside Payload's own
+side menu and header; names and numbers are placeholders.
+
+### Home, publisher (wide screen)
+
+```
++---------------------+------------------------------------------------------------------------------------------+
+| PalSU USG admin     |  Home                                                   [+ New v]   [View the site ->]   |
+|                     +------------------------------------------------------------------------------------------+
+| Content             |  Good morning, Ana                                                                       |
+|   Pages             |  You are a publisher: you can put saved work on the site.                                |
+|   Notices           |                                                                                          |
+|   Issuances         |  What do you want to do?                                                                 |
+|   Reports           |  Post a notice ........ Short news for students.                                         |
+|   People            |  Add an issuance ...... A resolution, memo or order.                                     |
+| Records             |  Upload a report ...... A PDF, then its details.                                         |
+|   Offices           |  Add a person ......... An officer or member, with their term.                           |
+|   Academic years    |  Edit the site menu ... The links at the top of every page.                              |
+|   ...               |  How to use this ...... Short guides for each task.                                      |
+| Site                |                                                                                          |
+|   Menu              |  Where the work is                                                                       |
+|   How to            |  +------------------------------------------+  +---------------------------------------+ |
+|                     |  | Waiting for a publisher (5)              |  | Not live yet, yours (2)               | |
+|                     |  |------------------------------------------|  |---------------------------------------| |
+|                     |  | NEW      Res. on library hours           |  | Library closed Friday                 | |
+|                     |  |          Issuance . 2 days     [Review]  |  | Notice . 2 hours ago     [Continue]   | |
+|                     |  | CHANGED  Student handbook                |  | Res. 2026-015                         | |
+|                     |  |          Page . 1 day          [Review]  |  | Issuance . yesterday     [Continue]   | |
+|                     |  |                         See all 5 ->     |  |                     See all 2 ->      | |
+|                     |  +------------------------------------------+  +---------------------------------------+ |
+|                     |                                                                                          |
+|                     |  Recently live or withdrawn                                                              |
+|                     |  Res. 2026-014         Issuance    Live on the site    Mon 17 Nov, 3:10 PM               |
+|                     |  Budget report Q3      Report      Withdrawn           Sun 16 Nov, 9:00 AM               |
++---------------------+------------------------------------------------------------------------------------------+
+```
+
+### Home, editor
+
+Same page with two differences: the role line reads "You are an editor: you save drafts, and a
+publisher puts them on the site.", and there is no "Waiting for a publisher" box, so "Not live
+yet, yours" takes the left column and "Recently live or withdrawn" moves up beside it.
+
+```
+|  Where your work is                                                                      |
+|  +------------------------------------------+  +---------------------------------------+ |
+|  | Not live yet, yours (2)                  |  | Recently live or withdrawn            | |
+|  |------------------------------------------|  |---------------------------------------| |
+|  | Library closed Friday                    |  | Res. 2026-014                         | |
+|  | Notice . 2 hours ago        [Continue]   |  | Issuance . Live on the site . Mon     | |
+|  |                         See all 2 ->     |  |                                       | |
+|  +------------------------------------------+  +---------------------------------------+ |
+```
+
+### List view (every collection)
+
+```
++---------------------+------------------------------------------------------------------------------------------+
+| ...side menu...     |  Issuances                                         [Create new]   [View the site ->]     |
+|                     |                                                                                          |
+|                     |  All (42)   |   Not live yet (2)   |   Live (40)          <- slice 1, current one bold  |
+|                     |                                                                                          |
+|                     |  [Search by title or number ............................]  [Filters v]  [Columns v]      |
+|                     |  +---+-------------------------------+----------+------+---------------------+---------+ |
+|                     |  |[ ]| Title                         | Number   | Year | State               | Saved   | |
+|                     |  +---+-------------------------------+----------+------+---------------------+---------+ |
+|                     |  |[ ]| Res. on library hours         | 2026-015 | 2026 | Not live yet        | 2h ago  | |
+|                     |  |[ ]| Res. on the USG budget        | 2026-014 | 2026 | Live, with changes  | 1d ago  | |
+|                     |  |[ ]| Memo on the general assembly  | 023      | 2026 | Live on the site    | 12 Nov  | |
+|                     |  +---+-------------------------------+----------+------+---------------------+---------+ |
+|                     |  1-3 of 42                                                            [< Prev] [Next >]  |
++---------------------+------------------------------------------------------------------------------------------+
+```
+
+The table, search, filters, columns and paging are Payload's own. Slice 1 adds only the status
+links row. The "State" wording arrives with slice 3, because "Live, with changes" needs the
+same draft-next-to-live read as NEW vs CHANGED.
+
+### Phone (360 px)
+
+```
++--------------------------------------+
+| = Home                 [+ New v]     |
++--------------------------------------+
+| Good morning, Ana                    |
+| You are a publisher: you can put     |
+| saved work on the site.              |
+|                                      |
+| What do you want to do?              |
+| Post a notice                        |
+|   Short news for students.           |
+| Add an issuance                      |
+|   A resolution, memo or order.       |
+| ...                                  |
+|                                      |
+| Waiting for a publisher (5)          |
+| NEW  Res. on library hours           |
+|      Issuance . 2 days               |
+| [ Review                           ] |
+| CHANGED  Student handbook            |
+|      Page . 1 day                    |
+| [ Review                           ] |
+| See all 5 ->                         |
+|                                      |
+| Not live yet, yours (2)              |
+| ...                                  |
++--------------------------------------+
+```
+
+The two boxes stack below 48rem, and buttons stretch to full width. On the list view the
+status links wrap onto two lines, and Payload's table scrolls sideways inside its own box,
+never the whole page.
+
+### UI rules
+
+1. **One set of words everywhere:** "Not live yet", "Live on the site", "Live, with changes",
+   "Withdrawn". The interface never says "draft", "published" or "status" except on Payload's
+   own buttons. New wording goes in `src/admin/copy.ts`.
+2. **Every row says what it is and what to do next:** title, type, age, and one button
+   ("Continue" for your own work, "Review" for the publisher's queue). The title is a link
+   too; the button is a larger target for the same place.
+3. **Counts are links and are never guessed.** Each count opens the list already filtered. If
+   a count fails it shows "Couldn't count" with `role="alert"`, never 0, and the same goes for
+   the home boxes, which already fail visibly.
+4. **The role decides the order.** Publishers see their queue first; editors never see it.
+   That already holds on the server (`canPublish` gates the query), not only in the UI.
+5. **Empty boxes say what happens next:** "Nothing is waiting. Drafts that editors save show
+   up here." and "You have nothing unfinished."
+6. **Times:** "2 hours ago" under a week, then "Mon 17 Nov"; the full date and time sit in a
+   `<time datetime>` so screen readers and hover get the exact value.
+7. **Keyboard and screen reader:** the status links sit in `<nav aria-label="Show by state">`
+   with `aria-current="page"` on the active one; headings go h1 (Home) then h2 per box; every
+   button and link is at least 44 px tall; focus stays visible on Payload's theme.
+8. **Colour:** use Payload's admin theme variables so light and dark both work. Brand orange
+   appears only on "+ New", with black text (9.1:1). No status colours on their own; the word
+   always carries the meaning.
+9. **Not doing:** widgets, charts, drag-and-drop, bulk publish, Quick Edit (they skip the
+   review drawer), and "saved by" names until the owner makes the privacy call.
+10. **Later, only if asked:** one search across all types ("Find something"), and the full
+    inbox view (B) behind "See all".
+
 ## 5. Known defect: blank autosave drafts
 
 - Pages and Posts use the template autosave: `versions.drafts.autosave.interval: 100`
