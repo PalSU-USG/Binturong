@@ -3,6 +3,9 @@
 Binturong uses its own Supabase stack, separate from Bintanong. Run application
 commands from `binturong-open-usg/`. Docker Desktop must be running.
 
+The optional [DSS vector search setup](dss/README.md) runs separately from the
+CMS database migrations.
+
 ## Services and environments
 
 ```powershell
