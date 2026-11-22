@@ -174,6 +174,13 @@ resolution and one memo on production), after the owner asked to be steered back
    validation, drafts and version history keep working. Order: slice 3 (issuance flow), then
    2 (dashboard), 1 (theme and shell), 4 (site management), one branch and review each. The
    Preview checks (item 1) still block hosted testing and run in parallel.
-5. Track 1 and Track 3 were parked polish (see the note above). Build only the parts the rehearsal shows editors
+5. Track 1 and Track 3 were parked polish (see the note above). The parked login attempt is
+   commit `Hawksprey420/login-screen` (not for merge). With SSO on it passed the SSO and
+   login specs (10/10). Without explicit SSO variables, 7 of 8 admin tests failed: the local
+   `.env` enables Google sign-in on the dev server, and `tests/helpers/login.ts` clicks the
+   first `button[type="submit"]`, which became the Google button and left for Google's real
+   sign-in page. Any Google-first sign-in must change the helper to click the "Login" button
+   by name, and `login-screen.e2e.spec.ts` must read SSO state from the page, not from the
+   test process. Build only the parts the rehearsal shows editors
    need. Track 1's first attempt (`Hawksprey420/login-screen`, uncommitted) is not merged; the
    shadcn/ui sign-in options are on the canvas and await the owner's choice.
