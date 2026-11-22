@@ -1,0 +1,34 @@
+.add-issuance {
+  margin-bottom: 1rem;
+}
+
+// Issuance drawers open as a centered dialog (owner choice, 23 Nov 2026) instead of Payload's
+// right-hand panel. The backdrop button still closes it on click.
+.drawer[id^='doc-drawer_issuances_'] {
+  align-items: center;
+  justify-content: center;
+
+  .drawer__close {
+    position: absolute;
+    inset: 0;
+  }
+
+  .drawer__content {
+    // 960px leaves room for the status panel beside the document controls.
+    width: min(960px, calc(100% - 32px)) !important;
+    height: auto;
+    max-height: calc(100vh - 64px);
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 25%);
+    transform: translateY(16px);
+  }
+
+  .drawer__content-children {
+    max-height: calc(100vh - 64px);
+  }
+
+  &.drawer--is-open .drawer__content {
+    transform: none;
+  }
+}

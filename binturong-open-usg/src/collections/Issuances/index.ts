@@ -33,7 +33,10 @@ export const Issuances: CollectionConfig = {
   admin: {
     group: 'Records',
     description: 'Executive orders, resolutions, memoranda and other issuances.',
-    components: domainTransitionComponents,
+    components: {
+      ...domainTransitionComponents,
+      beforeListTable: ['@/collections/Issuances/AddIssuance'],
+    },
     useAsTitle: 'title',
     defaultColumns: ['title', 'type', 'documentNumber', 'seriesYear', '_status'],
   },
