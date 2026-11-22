@@ -157,6 +157,15 @@ types, the executive orders page (G4 unanswered).
 
 ## Order and the one next action
 
-Track 1, then Track 2 (after the storage smoke passes), then Track 3 slices 1–4. Next
-action: build Track 1 on its own branch and show the owner screenshots of the new login page
-in light and dark.
+Re-ordered 23 Nov 2026 against the Phase 3 goal (a staff editor, unaided, publishes one real
+resolution and one memo on production), after the owner asked to be steered back to the plan:
+
+1. Preview checks (owner): campus Google sign-in, then the storage smoke (runbook Step 9).
+2. Track 2, the sample seed, so the Preview shows real-looking content.
+3. Production path: domain (G5), production Supabase project and variables, first account,
+   production deploy.
+4. Staff rehearsal: an editor publishes one resolution and one memo on production unaided.
+   Record what blocked them.
+5. Track 1 and Track 3 are parked polish. Build only the parts the rehearsal shows editors
+   need. Track 1's first attempt (`Hawksprey420/login-screen`, uncommitted) is not merged; the
+   shadcn/ui sign-in options are on the canvas and await the owner's choice.
