@@ -14,6 +14,12 @@ goal, not as code to copy.
 
 ## Track 1: login screen (smallest, do first)
 
+**Owner rule (23 Nov 2026), on a first attempt that kept Payload's form and added a header:
+"slop UI. I told you to use shadcn/ui?"** Build staff-facing screens from the project's
+shadcn/ui components (`src/components/ui/`, site tokens in `src/app/(frontend)/tokens.css`)
+rather than restyling Payload's own components. How the sign-in page uses them (its own page,
+or a restyle) awaits the owner's choice; options are on the admin canvas.
+
 **Today.** `src/components/BeforeLogin` still shows the Payload template text ("Welcome to
 your dashboard! This is where site admins will log in…"). Payload's email/password form comes
 next, and the Google button (`src/admin/GoogleSignIn.tsx`, registered as `afterLogin`) sits
