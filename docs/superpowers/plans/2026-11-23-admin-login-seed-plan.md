@@ -166,6 +166,14 @@ resolution and one memo on production), after the owner asked to be steered back
    production deploy.
 4. Staff rehearsal: an editor publishes one resolution and one memo on production unaided.
    Record what blocked them.
-5. Track 1 and Track 3 are parked polish. Build only the parts the rehearsal shows editors
+   **Superseded the same day:** the owner chose admin usability first ("lets push for the
+   admin usability first, because the admin one is so barebones..") and all of Track 3 ("All
+   of it.."), with shadcn/ui on custom screens only ("Custom screens only"): screens we own
+   (dashboard, issuance dialog shell, site management) use shadcn/ui with Tailwind scoped to
+   them; Payload's field editors stay Payload's, restyled through its theme variables, so
+   validation, drafts and version history keep working. Order: slice 3 (issuance flow), then
+   2 (dashboard), 1 (theme and shell), 4 (site management), one branch and review each. The
+   Preview checks (item 1) still block hosted testing and run in parallel.
+5. Track 1 and Track 3 were parked polish (see the note above). Build only the parts the rehearsal shows editors
    need. Track 1's first attempt (`Hawksprey420/login-screen`, uncommitted) is not merged; the
    shadcn/ui sign-in options are on the canvas and await the owner's choice.
