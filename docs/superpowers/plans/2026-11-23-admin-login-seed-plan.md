@@ -174,6 +174,17 @@ resolution and one memo on production), after the owner asked to be steered back
    validation, drafts and version history keep working. Order: slice 3 (issuance flow), then
    2 (dashboard), 1 (theme and shell), 4 (site management), one branch and review each. The
    Preview checks (item 1) still block hosted testing and run in parallel.
+   **Slice 3 status (23 Nov 2026):** branch `Hawksprey420/issuance-flow` (worktree
+   `orca/workspaces/Binturong/login-screen`), commits `99b1995` (Signed PDF inside the form,
+   shared upload hook, "Issued by", live citation; no schema change) and `b31d378` (centered
+   dialog from an "Add an issuance" list button, 960 px). Checks: tsc and lint on changed files
+   clean; browser `documents` 2/2 (existing large upload plus the new in-form upload),
+   `issuance-dialog` 1/1, `admin-usability` + `domain` + `domain-transitions` 11/11. Not
+   tested: the citation line with an academic year set. Known leftover for slice 1: Payload's
+   "[Untitled]" drawer title and the status panel squeezing "Creating new Issuance". The local
+   storage container points at the host `binturong-domain-review-db-56322`, which resolves
+   only while `binturong-db-45322` runs; `docs/local-development.md` does not say so. Awaiting
+   the owner's OK to merge into `dev`.
 5. Track 1 and Track 3 were parked polish (see the note above). The parked login attempt is
    commit `Hawksprey420/login-screen` (not for merge). With SSO on it passed the SSO and
    login specs (10/10). Without explicit SSO variables, 7 of 8 admin tests failed: the local
