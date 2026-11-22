@@ -1,0 +1,85 @@
+// USG orange carries black text (9.1:1); see the contrast notes in src/app/(frontend)/tokens.css.
+.login-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  &__org {
+    margin: 0;
+    color: var(--theme-elevation-800);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1.75rem;
+    line-height: 1.2;
+  }
+
+  &__notice {
+    margin: 0;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--theme-elevation-400);
+    border-radius: 4px;
+    background: var(--theme-elevation-50);
+    color: var(--theme-text);
+
+    &--error {
+      border-color: var(--theme-error-500);
+      background: var(--theme-error-50);
+    }
+  }
+
+  &__google {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 0;
+    border-radius: 4px;
+    background: #f6931e;
+    color: #000000;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:hover {
+      background: #e0841a;
+    }
+  }
+
+  &__divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.5rem 0 0;
+    color: var(--theme-elevation-800);
+    font-size: 0.9375rem;
+
+    &::before,
+    &::after {
+      content: '';
+      flex: 1;
+      border-top: 1px solid var(--theme-elevation-200);
+    }
+  }
+}
+
+.login-help {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  color: var(--theme-elevation-800);
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    align-self: flex-start;
+    color: var(--theme-text);
+    text-decoration: underline;
+  }
+}

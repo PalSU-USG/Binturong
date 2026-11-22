@@ -37,8 +37,8 @@ import { RowLabel as RowLabel_1f6ff6ff633e3695d348f4f3c58f1466 } from '@/Footer/
 import { default as default_586723811577fcd570b153bacaa81664 } from '@/admin/graphics/Icon'
 import { default as default_fb41377240e79a3f427000f9c4717644 } from '@/admin/graphics/Logo'
 import { default as default_6daf87a36a4c35d3b6fc4bd62719752e } from '@/admin/viewSite'
-import { default as default_81326abe97eae339cb67d771c1be1cad } from '@/admin/GoogleSignIn'
-import { default as default_8a7ab0eb7ab5c511aba12e68480bfe5e } from '@/components/BeforeLogin'
+import { default as default_c84c9c7a4f96a2a951a496687a4cf586 } from '@/admin/login/Help'
+import { default as default_bafc8a7568d34fff87e9f7017125c5aa } from '@/admin/login/Intro'
 import { default as default_9b311d46516cfb4456fe0cd8d3560c84 } from '@/admin/dashboard'
 import { default as default_25f044e2bce047a88886d35cb39064ad } from '@/admin/howTo'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
@@ -85,8 +85,8 @@ export const importMap = {
   "@/admin/graphics/Icon#default": default_586723811577fcd570b153bacaa81664,
   "@/admin/graphics/Logo#default": default_fb41377240e79a3f427000f9c4717644,
   "@/admin/viewSite#default": default_6daf87a36a4c35d3b6fc4bd62719752e,
-  "@/admin/GoogleSignIn#default": default_81326abe97eae339cb67d771c1be1cad,
-  "@/components/BeforeLogin#default": default_8a7ab0eb7ab5c511aba12e68480bfe5e,
+  "@/admin/login/Help#default": default_c84c9c7a4f96a2a951a496687a4cf586,
+  "@/admin/login/Intro#default": default_bafc8a7568d34fff87e9f7017125c5aa,
   "@/admin/dashboard#default": default_9b311d46516cfb4456fe0cd8d3560c84,
   "@/admin/howTo#default": default_25f044e2bce047a88886d35cb39064ad,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,

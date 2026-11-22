@@ -156,6 +156,41 @@ test.describe('staff Google sign-in', () => {
     ])
   })
 
+  test('puts Google first and shows only known sign-in messages', async ({ page }) => {
+    // Payload keeps its own empty status region on the page, so look inside the intro only.
+    const notice = page.locator('.login-intro').getByRole('status')
+    await page.goto('/admin/login')
+    const google = page.getByRole('button', { name: 'Sign in with Google' })
+    await expect(page.getByText('or use your password')).toBeVisible({ timeout: 60_000 })
+    const googleFirst = await google.evaluate((button) => {
+      const email = document.querySelector('input[name="email"]')
+      return Boolean(
+        email && button.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING,
+      )
+    })
+    expect(googleFirst).toBe(true)
+    await google.focus()
+    await page.keyboard.press('Tab')
+    await expect(page.locator('input[name="email"]')).toBeFocused()
+    await expect(notice).toHaveCount(0)
+
+    const notices = {
+      requested: 'Your request was sent. Ask an administrator about access.',
+      disabled: 'Your staff account is disabled. Contact an administrator.',
+      denied: 'Use your verified campus Google account.',
+      retry: 'Google sign-in could not finish. Try again.',
+    }
+    for (const [status, text] of Object.entries(notices)) {
+      await page.goto(`/admin/login?sso=${status}`)
+      await expect(notice).toHaveText(text)
+    }
+    for (const status of ['unknown', 'constructor', '__proto__']) {
+      await page.goto(`/admin/login?sso=${status}`)
+      await expect(page.getByRole('heading', { level: 1, name: 'Staff sign-in' })).toBeVisible()
+      await expect(notice).toHaveCount(0)
+    }
+  })
+
   test('signs in an existing editor, keeps password login and signs out both sessions', async ({
     page,
     request,

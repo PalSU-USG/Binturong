@@ -3,6 +3,12 @@
  * place so it can be reviewed for plain language (see the jargon test) and translated later.
  */
 export const adminCopy = {
+  loginOrg: 'PSU University Student Government',
+  loginTitle: 'Staff sign-in',
+  loginGoogle: 'Sign in with Google',
+  loginDivider: 'or use your password',
+  loginHelpGoogle: 'No account yet? Sign in with your campus Google account to ask for access.',
+  loginHelpPassword: 'No account yet? Ask a USG administrator.',
   homeTitle: 'What do you want to do?',
   homeIntro: 'Pick a task. Nothing goes live until a publisher approves it.',
   taskPost: 'Post a notice',
