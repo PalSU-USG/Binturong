@@ -296,4 +296,51 @@ test.describe('private official documents end to end', () => {
     const restored = await request.get(`/api/documents/${firstID}/file`)
     expect(sha256Hex(new Uint8Array(await restored.body()))).toBe(largeHash)
   })
+
+  test('an editor uploads the signed PDF inside the issuance form', async ({ page }) => {
+    const bytes = await syntheticPDF('Synthetic in-form memorandum')
+    await signIn(page, 'editor')
+    await page.goto('/admin/collections/issuances/create')
+    const blocked = page.getByText('First, fill in “Issued by” above.')
+    await expect(blocked).toBeVisible({ timeout: 60000 })
+    await expect(page.getByText('The citation appears here')).toBeVisible()
+
+    await page.locator('#field-title').fill('Synthetic in-form memorandum')
+    await page.locator('#field-organization').click()
+    await page.getByRole('option', { name: new RegExp(orgName) }).click()
+    await expect(blocked).toHaveCount(0)
+
+    const field = page.locator('.issuance-file')
+    await field.locator('input[type="file"]').setInputFiles({
+      name: 'in-form.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from(bytes),
+    })
+    await field.getByRole('button', { name: 'Upload PDF', exact: true }).click()
+    await expect(field.getByText('Checked and attached')).toBeVisible({ timeout: 120000 })
+    await expect(field.getByText('in-form.pdf')).toBeVisible()
+
+    const attached = (
+      await payload.db.find({
+        collection: 'documents',
+        where: {
+          and: [
+            { organization: { equals: orgID } },
+            { originalFilename: { equals: 'in-form.pdf' } },
+          ],
+        },
+        pagination: false,
+      })
+    ).docs as { id: number; state: string; sha256?: string }[]
+    expect(attached).toHaveLength(1)
+    expect(attached[0]).toMatchObject({ state: 'ready', sha256: sha256Hex(bytes) })
+
+    // Remove clears the choice; the file stays in Official documents for reuse.
+    await field.getByRole('button', { name: 'Remove', exact: true }).click()
+    await expect(field.getByLabel('Or use a file already uploaded')).toBeVisible()
+    await field
+      .getByLabel('Or use a file already uploaded')
+      .selectOption({ label: 'Synthetic in-form memorandum' })
+    await expect(field.getByText('Checked and attached')).toBeVisible()
+  })
 })

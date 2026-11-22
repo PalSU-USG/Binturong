@@ -45,6 +45,11 @@ export const Issuances: CollectionConfig = {
     delete: deleteDraftContent,
   },
   fields: [
+    {
+      name: 'citationPreview',
+      type: 'ui',
+      admin: { components: { Field: '@/collections/Issuances/CitationPreview' } },
+    },
     ...plainFields(
       [
         { name: 'title', type: 'text', required: true },
@@ -91,6 +96,7 @@ export const Issuances: CollectionConfig = {
           relationTo: 'documents',
           required: true,
           index: true,
+          admin: { components: { Field: '@/collections/Issuances/IssuanceFileField' } },
         },
         { name: 'attachments', type: 'relationship', relationTo: 'documents', hasMany: true },
         {
@@ -102,7 +108,10 @@ export const Issuances: CollectionConfig = {
       ],
       {
         title: { label: 'Title', help: 'The full title as written on the document.' },
-        organization: { label: 'Organization', help: 'The organization that issued it.' },
+        organization: {
+          label: 'Issued by',
+          help: 'Who signed this paper, for example University Student Government.',
+        },
         issuingOffice: { label: 'Issuing office', help: 'Optional. The office that issued it.' },
         type: {
           label: 'Kind of issuance',
@@ -137,8 +146,8 @@ export const Issuances: CollectionConfig = {
           help: 'Optional. A few sentences readers will see before opening the file.',
         },
         mainDocument: {
-          label: 'Issuance file',
-          help: 'The uploaded PDF. Upload it first under Official documents.',
+          label: 'Signed PDF',
+          help: 'Upload the signed copy here. It is checked before it can be attached.',
         },
         attachments: {
           label: 'Extra files',

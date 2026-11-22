@@ -1090,7 +1090,7 @@ export interface Issuance {
    */
   title: string;
   /**
-   * The organization that issued it.
+   * Who signed this paper, for example University Student Government.
    */
   organization: number | Organization;
   /**
@@ -1141,7 +1141,7 @@ export interface Issuance {
     [k: string]: unknown;
   } | null;
   /**
-   * The uploaded PDF. Upload it first under Official documents.
+   * Upload the signed copy here. It is checked before it can be attached.
    */
   mainDocument: number | Document;
   /**
