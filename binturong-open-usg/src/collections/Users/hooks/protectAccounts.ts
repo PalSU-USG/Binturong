@@ -12,7 +12,7 @@ import {
 import { getActiveAccount } from '@/access/activeAccount'
 import { canManageRole, hasRole } from '@/access/roles'
 import type { User } from '@/payload-types'
-import { isAccountProvisioning, lockAccounts } from '../accountProvisioning'
+import { isAccountProvisioning, lockAccounts, markAccountProvisioning } from '../accountProvisioning'
 
 const forbidden = () => new APIError('You do not have permission to manage this account', 403)
 const recoveryWrites = new WeakSet<PayloadRequest>()
@@ -96,6 +96,19 @@ export const protectAccountOperation: CollectionBeforeOperationHook<'users'> = a
   await lockAccounts(req)
   if (isAccountProvisioning(req)) return
   const data = 'data' in args ? (args.data ?? {}) : {}
+  if (operation === 'create' && !(await getActiveAccount(req))) {
+    const { totalDocs } = await req.payload.count({
+      collection: 'users',
+      req,
+      overrideAccess: true,
+    })
+    if (totalDocs === 0) {
+      data.role = 'super_admin'
+      data.disabled = false
+      markAccountProvisioning(req)
+      return
+    }
+  }
   if (
     'authRevision' in data &&
     !(operation === 'create' && req.payloadAPI === 'local' && data.authRevision === 0)

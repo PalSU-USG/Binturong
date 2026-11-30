@@ -482,7 +482,7 @@ export interface Category {
 export interface User {
   id: number;
   name?: string | null;
-  role: 'editor' | 'publisher' | 'admin' | 'super_admin';
+  role?: ('editor' | 'publisher' | 'admin' | 'super_admin') | null;
   disabled: boolean;
   authRevision: number;
   updatedAt: string;
