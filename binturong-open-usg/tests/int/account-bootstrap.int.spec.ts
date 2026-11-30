@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process'
 
 import config from '@/payload.config'
 import { bootstrapSuperAdmin, createFirstSuperAdmin } from '@/collections/Users/bootstrap'
+import { Users } from '@/collections/Users'
 import {
   assertLocalAccountDatabase,
   withAccountProvisioning,
@@ -45,6 +46,19 @@ describe('explicit local super-admin bootstrap', () => {
       child.stdin.end(input)
     })
   }
+
+  it('role_field_is_hidden_on_create_first_user_and_shown_for_admins', () => {
+    const role = Users.fields.find((f) => 'name' in f && f.name === 'role')
+    expect(role).toBeDefined()
+    const condition = role?.admin?.condition
+    expect(typeof condition).toBe('function')
+    expect(condition!({}, {}, { blockData: {}, operation: 'create', path: ['role'], user: null })).toBe(
+      false,
+    )
+    expect(
+      condition!({}, {}, { blockData: {}, operation: 'update', path: ['role'], user: { id: 1 } as never }),
+    ).toBe(true)
+  })
 
   it('rejects_unknown_disabled_and_secondary_bootstrap_targets', async () => {
     const req = await createLocalReq({}, payload)
@@ -191,6 +205,33 @@ describe('explicit local super-admin bootstrap', () => {
       fixtures.users.editor.id,
     )
   })
+
+  it('admin_first_user_page_forces_an_active_super_admin_only_in_the_empty_table', async () => {
+    const req = await createLocalReq({}, payload)
+    await initTransaction(req)
+    try {
+      await payload.db.deleteMany({ collection: 'users', where: {}, req })
+      const created = await payload.create({
+        collection: 'users',
+        data: {
+          email: firstAccount.email,
+          password: firstAccount.password,
+          name: firstAccount.name,
+          role: 'editor',
+          disabled: true,
+          authRevision: 0,
+        },
+        overrideAccess: true,
+        req,
+      })
+      expect(created).toMatchObject({ role: 'super_admin', disabled: false })
+    } finally {
+      await killTransaction(req)
+    }
+    expect((await payload.findByID({ collection: 'users', id: fixtures.users.editor.id })).id).toBe(
+      fixtures.users.editor.id,
+    )
+  }, 60000)
 
   it('first_account_cli_needs_the_typed_host_and_stops_when_accounts_exist', async () => {
     const script = 'scripts/create-first-account.ts'

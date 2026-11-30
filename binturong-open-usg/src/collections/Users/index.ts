@@ -60,8 +60,11 @@ export const Users: CollectionConfig = {
       name: 'role',
       type: 'select',
       required: true,
-      defaultValue: 'editor',
+      defaultValue: 'super_admin',
       options: userRoles.map((value) => ({ label: roleLabels[value], value })),
+      admin: {
+        condition: (_data, _siblingData, { user }) => Boolean(user),
+      },
       access: { create: createAccounts, update: createAccounts },
     },
     {
@@ -69,6 +72,7 @@ export const Users: CollectionConfig = {
       type: 'checkbox',
       required: true,
       defaultValue: false,
+      admin: { hidden: true },
       access: { create: createAccounts, update: createAccounts },
     },
     {
