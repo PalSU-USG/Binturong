@@ -65,6 +65,11 @@ export default buildConfig({
       views: {
         dashboard: { Component: '@/admin/dashboard' },
         howTo: { Component: '@/admin/howTo', path: '/how-to', exact: true },
+        createFirstUser: {
+          Component: '@/admin/createFirstUser',
+          path: '/create-first-user',
+          exact: true,
+        },
       },
     },
     importMap: {
