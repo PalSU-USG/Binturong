@@ -62,6 +62,7 @@ export default buildConfig({
       // Feel free to delete this at any time. Simply remove the line below.
       beforeLogin: ['@/components/BeforeLogin'],
       afterLogin: ['@/admin/GoogleSignIn'],
+      logout: { Button: '@/admin/logout' },
       views: {
         dashboard: { Component: '@/admin/dashboard' },
         howTo: { Component: '@/admin/howTo', path: '/how-to', exact: true },

@@ -39,4 +39,19 @@ test.describe('Admin Panel', () => {
     const editViewArtifact = page.locator('input[name="title"]')
     await expect(editViewArtifact).toBeVisible()
   })
+
+  test('sidebar logout is a text nav item, not an icon', async () => {
+    await page.goto('/admin/browse-by-folder')
+    await expect(page).toHaveURL(/\/admin\/browse-by-folder/)
+    // The custom logout renders as a nav__link inside the nav__controls area.
+    const logout = page.locator('.nav__controls a.nav__link')
+    await expect(logout).toBeVisible()
+    await expect(logout).toHaveText('Log out')
+    await expect(logout.locator('svg')).toHaveCount(0)
+    await expect(logout).toHaveAttribute('href', '/admin/logout')
+    // It must span the sidebar like the other nav list items, not shrink to content.
+    const logoutBox = await logout.boundingBox()
+    const pagesBox = await page.locator('a.nav__link#nav-pages').boundingBox()
+    expect(logoutBox?.width).toBeCloseTo(pagesBox?.width ?? 0, 0)
+  })
 })

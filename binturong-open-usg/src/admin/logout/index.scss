@@ -1,0 +1,8 @@
+// Loaded on every admin page. Payload's `.nav__controls` sits under a nav wrap
+// that uses `align-items: flex-start`, so without this rule the controls (and
+// the logout link inside it) shrink to their content width instead of spanning
+// the sidebar like the nav list items above. The controls holds only the
+// settings gear and this logout link, so making it full width is safe.
+.nav__controls {
+  width: 100%;
+}
