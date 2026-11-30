@@ -55,6 +55,23 @@ describe('explicit local super-admin bootstrap', () => {
     expect(view?.exact).toBe(true)
   })
 
+  it('role_defaults_to_editor_for_admin_creates_and_disabled_is_visible_for_admins', () => {
+    const users = payload.config.collections.find((c) => c.slug === 'users')!
+    const role = users.fields.find((f) => 'name' in f && f.name === 'role')
+    const disabled = users.fields.find((f) => 'name' in f && f.name === 'disabled')
+
+    expect(role && 'defaultValue' in role ? role.defaultValue : undefined).toBe('editor')
+
+    const disabledCondition = disabled && 'admin' in disabled && disabled.admin ? disabled.admin.condition : undefined
+    expect(typeof disabledCondition).toBe('function')
+    expect(
+      disabledCondition!({}, {}, { blockData: {}, operation: 'create', path: ['disabled'], user: null }),
+    ).toBe(false)
+    expect(
+      disabledCondition!({}, {}, { blockData: {}, operation: 'update', path: ['disabled'], user: { id: 1 } as never }),
+    ).toBe(true)
+  })
+
   it('role_field_is_hidden_on_create_first_user_and_shown_for_admins', () => {
     const role = Users.fields.find((f) => 'name' in f && f.name === 'role')
     expect(role).toBeDefined()

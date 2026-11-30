@@ -483,7 +483,7 @@ export interface User {
   id: number;
   name?: string | null;
   role?: ('editor' | 'publisher' | 'admin' | 'super_admin') | null;
-  disabled: boolean;
+  disabled?: boolean | null;
   authRevision: number;
   updatedAt: string;
   createdAt: string;
