@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createLocalReq, getPayload, initTransaction, killTransaction, type Payload } from 'payload'
 import { spawn } from 'node:child_process'
 
-import config from '@/payload.config'
 import { bootstrapSuperAdmin, createFirstSuperAdmin } from '@/collections/Users/bootstrap'
+import config from '@/payload.config'
 import { Users } from '@/collections/Users'
 import {
   assertLocalAccountDatabase,
@@ -46,6 +46,14 @@ describe('explicit local super-admin bootstrap', () => {
       child.stdin.end(input)
     })
   }
+
+  it('create_first_user_view_is_branded_and_delegates', () => {
+    const view = payload.config.admin.components?.views?.createFirstUser
+    expect(view).toBeDefined()
+    expect(view?.Component).toBe('@/admin/createFirstUser')
+    expect(view?.path).toBe('/create-first-user')
+    expect(view?.exact).toBe(true)
+  })
 
   it('role_field_is_hidden_on_create_first_user_and_shown_for_admins', () => {
     const role = Users.fields.find((f) => 'name' in f && f.name === 'role')
