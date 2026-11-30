@@ -70,6 +70,57 @@ change before it can merge:
 Also give the empty migration `20261130_035258` a name that says what it's for (it only
 carries the schema snapshot).
 
+## Backup super admin (in case we get locked out)
+
+If the only super admin forgets their password, gets disabled, or Google sign-in breaks,
+nobody can manage accounts. Set up the backup **before** that happens. Do it on the test site
+first, then again on production right after the first admin is created.
+
+**Plan A: make a second super admin now (the normal way).**
+
+1. Sign in as the current super admin with **email and password**, not the Google button.
+2. Go to Accounts and create a new account. Use a USG-controlled email that isn't the same
+   person's everyday account. Set a strong password (12+ characters) and set **Role** to
+   **Super admin**. Only a super admin can hand out the Super admin role; admins can only
+   make editors and publishers.
+3. Save the email and password in the USG password manager, not in chat or a doc.
+4. Sign out, sign in as the backup once to prove it works, then sign out again.
+5. Keep at least two active super admins at all times. Never disable one until the other
+   has been tested.
+
+The backup uses the password form on purpose. If Google or Supabase sign-in ever breaks, the
+password form still works.
+
+**Don't count on "Forgot password".** No email sender is set up in `src/payload.config.ts`,
+so on the hosted site the reset email never arrives. Until someone sets up email and tests
+it, Plan A is the real backup.
+
+**Plan B: everyone is locked out (last resort, untested).**
+
+The repo scripts can't help here: `create:first-account` only works on an empty accounts
+table, and `bootstrap:super-admin` only runs against local databases. What's left is a direct
+fix in the database, done by the owner (or whoever has the production Supabase login):
+
+1. Back up first: in Supabase, check the latest backup exists, or take a `pg_dump`.
+2. In the Supabase SQL Editor, run this as **one** block, using an existing account whose
+   password someone still knows:
+
+   ```sql
+   BEGIN;
+   -- The database refuses role changes unless this account lock is held.
+   SELECT pg_advisory_xact_lock(20261020, 1);
+   UPDATE users SET role = 'super_admin', disabled = false
+   WHERE email = 'backup-account@example.com';
+   COMMIT;
+   ```
+
+3. Sign in with that account and check Accounts opens. Then do Plan A again right away.
+
+This has **not been tested yet**. Before we need it, try it on a local copy of the database
+and write down what happened here. If nobody knows any account's password, this won't work
+either, because passwords are stored hashed. That case needs a small new local-only script,
+and nobody has built it.
+
 ## Rules that keep us safe
 
 - **Ask the owner first** before you push to `dev` or `main`, deploy, run migrations on a
