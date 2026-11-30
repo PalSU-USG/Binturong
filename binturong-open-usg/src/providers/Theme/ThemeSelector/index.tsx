@@ -1,12 +1,8 @@
 'use client'
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+import { Moon, Sun } from 'lucide-react'
 import React, { useState } from 'react'
 
 import type { Theme } from './types'
@@ -16,36 +12,30 @@ import { themeLocalStorageKey } from './types'
 
 export const ThemeSelector: React.FC = () => {
   const { setTheme } = useTheme()
-  const [value, setValue] = useState('')
-
-  const onThemeChange = (themeToSet: Theme & 'auto') => {
-    if (themeToSet === 'auto') {
-      setTheme(null)
-      setValue('auto')
-    } else {
-      setTheme(themeToSet)
-      setValue(themeToSet)
-    }
-  }
+  const [checked, setChecked] = useState(false)
 
   React.useEffect(() => {
     const preference = window.localStorage.getItem(themeLocalStorageKey)
-    setValue(preference ?? 'auto')
+    setChecked(preference === 'dark')
   }, [])
 
   return (
-    <Select onValueChange={onThemeChange} value={value}>
-      <SelectTrigger
+    <div className="flex h-full items-center gap-2">
+      <Label className="text-white" htmlFor="theme-switch">
+        Theme
+      </Label>
+      <Switch
+        id="theme-switch"
         aria-label="Select a theme"
-        className="min-h-[var(--target-hit)] w-auto gap-2 border-none bg-transparent text-on-brand-deep [&_svg]:text-on-brand-deep! [&_svg]:opacity-100!"
-      >
-        <SelectValue placeholder="Theme" />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="auto">Theme: match device</SelectItem>
-        <SelectItem value="light">Theme: light</SelectItem>
-        <SelectItem value="dark">Theme: dark</SelectItem>
-      </SelectContent>
-    </Select>
+        checked={checked}
+        uncheckedIcon={<Sun className="size-3.5" />}
+        checkedIcon={<Moon className="size-3.5" />}
+        onCheckedChange={(next) => {
+          const themeToSet: Theme = next ? 'dark' : 'light'
+          setChecked(next)
+          setTheme(themeToSet)
+        }}
+      />
+    </div>
   )
 }
