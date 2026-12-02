@@ -32,3 +32,12 @@ html {
 .nav-group__toggle {
   font-weight: 700;
 }
+
+// Official-document upload drawer: space out the action buttons (e.g. Upload and verify PDF / Close).
+.document-upload__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
