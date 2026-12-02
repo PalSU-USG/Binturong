@@ -132,7 +132,7 @@ export const Pages: CollectionConfig<'pages'> = {
           type: 'date',
           label: 'Date shown to readers',
           admin: {
-            date: { pickerAppearance: 'dayAndTime' },
+            date: { pickerAppearance: 'dayAndTime', displayFormat: 'MMMM d, yyyy' },
             description:
               'The date readers see on the page. Leave empty to use the day it goes live.',
           },

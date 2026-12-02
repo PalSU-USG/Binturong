@@ -45,8 +45,8 @@ export const People: CollectionConfig = {
               required: true,
               index: true,
             },
-            { name: 'startDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly' } } },
-            { name: 'endDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly' } } },
+            { name: 'startDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'MMMM d, yyyy' } } },
+            { name: 'endDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'MMMM d, yyyy' } } },
             {
               name: 'academicYear',
               type: 'relationship',

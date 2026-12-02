@@ -46,7 +46,7 @@ export const Activities: CollectionConfig = {
           name: 'eventDate',
           type: 'date',
           required: true,
-          admin: { date: { pickerAppearance: 'dayOnly' } },
+          admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'MMMM d, yyyy' } },
         },
         { name: 'time', type: 'text' },
         { name: 'location', type: 'text' },

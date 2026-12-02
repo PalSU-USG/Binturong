@@ -81,8 +81,8 @@ export const Issuances: CollectionConfig = {
             'Enter the source series year as a positive integer.',
         },
         { name: 'normalizedNumber', type: 'text', admin: { readOnly: true, hidden: true } },
-        { name: 'issuedDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly' } } },
-        { name: 'effectiveDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly' } } },
+        { name: 'issuedDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'MMMM d, yyyy' } } },
+        { name: 'effectiveDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'MMMM d, yyyy' } } },
         { name: 'academicYear', type: 'relationship', relationTo: 'academic-years', index: true },
         { name: 'summary', type: 'richText' },
         {
