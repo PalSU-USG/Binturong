@@ -1396,6 +1396,7 @@ export interface Person {
    * The name as it should appear on the site.
    */
   name: string;
+  corporateEmail: string;
   /**
    * Each time this person held an office. Add one row per position.
    */
@@ -1405,6 +1406,10 @@ export interface Person {
          * The office held.
          */
         office: number | Office;
+        /**
+         * The role or position held.
+         */
+        position: string;
         /**
          * Optional. The first day in this position.
          */
@@ -1420,6 +1425,12 @@ export interface Person {
         id?: string | null;
       }[]
     | null;
+  socialLinks: {
+    label?: string | null;
+    url: string;
+    id?: string | null;
+  }[];
+  profilePicture: number | Media;
   /**
    * Set by the site when a publisher first makes this live. It cannot be edited.
    */
@@ -2116,15 +2127,25 @@ export interface AcademicYearsSelect<T extends boolean = true> {
  */
 export interface PeopleSelect<T extends boolean = true> {
   name?: T;
+  corporateEmail?: T;
   terms?:
     | T
     | {
         office?: T;
+        position?: T;
         startDate?: T;
         endDate?: T;
         academicYear?: T;
         id?: T;
       };
+  socialLinks?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        id?: T;
+      };
+  profilePicture?: T;
   publishedAt?: T;
   lastTransition?:
     | T

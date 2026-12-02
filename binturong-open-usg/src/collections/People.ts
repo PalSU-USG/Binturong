@@ -34,6 +34,7 @@ export const People: CollectionConfig = {
     ...plainFields(
       [
         { name: 'name', type: 'text', required: true },
+        { name: 'corporateEmail', type: 'email', required: true },
         {
           name: 'terms',
           type: 'array',
@@ -45,6 +46,7 @@ export const People: CollectionConfig = {
               required: true,
               index: true,
             },
+            { name: 'position', type: 'text', required: true },
             { name: 'startDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'MMMM d, yyyy' } } },
             { name: 'endDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'MMMM d, yyyy' } } },
             {
@@ -63,6 +65,7 @@ export const People: CollectionConfig = {
           help: 'Each time this person held an office. Add one row per position.',
         },
         'terms.office': { label: 'Office', help: 'The office held.' },
+        'terms.position': { label: 'Position', help: 'The role or position held.' },
         'terms.startDate': {
           label: 'Started on',
           help: 'Optional. The first day in this position.',
@@ -77,6 +80,16 @@ export const People: CollectionConfig = {
         },
       },
     ),
+    {
+      name: 'socialLinks',
+      type: 'array',
+      required: true,
+      fields: [
+        { name: 'label', type: 'text' },
+        { name: 'url', type: 'text', required: true },
+      ],
+    },
+    { name: 'profilePicture', type: 'upload', relationTo: 'media', required: true },
     ...domainHistory('name'),
   ],
   hooks: {
