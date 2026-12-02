@@ -42,7 +42,7 @@ export const Pages: CollectionConfig<'pages'> = {
     title: true,
     slug: true,
   },
-  labels: { singular: 'Page', plural: 'Pages' },
+  labels: { singular: 'Service', plural: 'Student Services' },
   admin: {
     group: 'Publish',
     description: 'Standalone pages such as About or Contact.',
