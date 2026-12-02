@@ -71,6 +71,11 @@ export default buildConfig({
           path: '/create-first-user',
           exact: true,
         },
+        forgot: {
+          Component: '@/admin/forgot',
+          path: '/forgot',
+          exact: true,
+        },
       },
     },
     importMap: {
