@@ -14,6 +14,12 @@ goal, not as code to copy.
 
 ## Track 1: login screen (smallest, do first)
 
+**Owner rule (23 Nov 2026), on a first attempt that kept Payload's form and added a header:
+"slop UI. I told you to use shadcn/ui?"** Build staff-facing screens from the project's
+shadcn/ui components (`src/components/ui/`, site tokens in `src/app/(frontend)/tokens.css`)
+rather than restyling Payload's own components. How the sign-in page uses them (its own page,
+or a restyle) awaits the owner's choice; options are on the admin canvas.
+
 **Today.** `src/components/BeforeLogin` still shows the Payload template text ("Welcome to
 your dashboard! This is where site admins will log in…"). Payload's email/password form comes
 next, and the Google button (`src/admin/GoogleSignIn.tsx`, registered as `afterLogin`) sits
@@ -151,6 +157,41 @@ types, the executive orders page (G4 unanswered).
 
 ## Order and the one next action
 
-Track 1, then Track 2 (after the storage smoke passes), then Track 3 slices 1–4. Next
-action: build Track 1 on its own branch and show the owner screenshots of the new login page
-in light and dark.
+Re-ordered 23 Nov 2026 against the Phase 3 goal (a staff editor, unaided, publishes one real
+resolution and one memo on production), after the owner asked to be steered back to the plan:
+
+1. Preview checks (owner): campus Google sign-in, then the storage smoke (runbook Step 9).
+2. Track 2, the sample seed, so the Preview shows real-looking content.
+3. Production path: domain (G5), production Supabase project and variables, first account,
+   production deploy.
+4. Staff rehearsal: an editor publishes one resolution and one memo on production unaided.
+   Record what blocked them.
+   **Superseded the same day:** the owner chose admin usability first ("lets push for the
+   admin usability first, because the admin one is so barebones..") and all of Track 3 ("All
+   of it.."), with shadcn/ui on custom screens only ("Custom screens only"): screens we own
+   (dashboard, issuance dialog shell, site management) use shadcn/ui with Tailwind scoped to
+   them; Payload's field editors stay Payload's, restyled through its theme variables, so
+   validation, drafts and version history keep working. Order: slice 3 (issuance flow), then
+   2 (dashboard), 1 (theme and shell), 4 (site management), one branch and review each. The
+   Preview checks (item 1) still block hosted testing and run in parallel.
+   **Slice 3 status (23 Nov 2026):** branch `Hawksprey420/issuance-flow` (worktree
+   `orca/workspaces/Binturong/login-screen`), commits `99b1995` (Signed PDF inside the form,
+   shared upload hook, "Issued by", live citation; no schema change) and `b31d378` (centered
+   dialog from an "Add an issuance" list button, 960 px). Checks: tsc and lint on changed files
+   clean; browser `documents` 2/2 (existing large upload plus the new in-form upload),
+   `issuance-dialog` 1/1, `admin-usability` + `domain` + `domain-transitions` 11/11. Not
+   tested: the citation line with an academic year set. Known leftover for slice 1: Payload's
+   "[Untitled]" drawer title and the status panel squeezing "Creating new Issuance". The local
+   storage container points at the host `binturong-domain-review-db-56322`, which resolves
+   only while `binturong-db-45322` runs; `docs/local-development.md` does not say so. Awaiting
+   the owner's OK to merge into `dev`.
+5. Track 1 and Track 3 were parked polish (see the note above). The parked login attempt is
+   commit `Hawksprey420/login-screen` (not for merge). With SSO on it passed the SSO and
+   login specs (10/10). Without explicit SSO variables, 7 of 8 admin tests failed: the local
+   `.env` enables Google sign-in on the dev server, and `tests/helpers/login.ts` clicks the
+   first `button[type="submit"]`, which became the Google button and left for Google's real
+   sign-in page. Any Google-first sign-in must change the helper to click the "Login" button
+   by name, and `login-screen.e2e.spec.ts` must read SSO state from the page, not from the
+   test process. Build only the parts the rehearsal shows editors
+   need. Track 1's first attempt (`Hawksprey420/login-screen`, uncommitted) is not merged; the
+   shadcn/ui sign-in options are on the canvas and await the owner's choice.
