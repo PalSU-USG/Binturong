@@ -82,6 +82,8 @@
     border: 1px solid var(--dash-border);
     border-radius: 6px;
     min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
 
     &--accent {
       border-top: 3px solid var(--dash-accent);

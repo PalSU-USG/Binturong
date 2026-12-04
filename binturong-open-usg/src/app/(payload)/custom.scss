@@ -119,8 +119,8 @@ html {
   .hamburger__wrapper,
   .app-header__mobile-nav-toggler {
     color: var(--usg-top-text);
-    background: transparent;
-    border-color: rgba(255, 255, 255, 0.25);
+    background: transparent !important;
+    border-color: rgba(255, 255, 255, 0.28);
   }
 
   .hamburger__line {

@@ -25,6 +25,17 @@
       outline: 3px solid var(--usg-accent);
       outline-offset: 2px;
     }
+
+    @media (max-width: 34rem) {
+      gap: 0.25rem;
+      padding: 0 0.5rem;
+    }
+  }
+
+  &__role-label {
+    @media (max-width: 34rem) {
+      display: none;
+    }
   }
 
   &__popover {
@@ -87,6 +98,17 @@
     &:focus-visible {
       outline: 3px solid var(--usg-accent);
       outline-offset: 2px;
+    }
+
+    @media (max-width: 34rem) {
+      gap: 0.25rem;
+      padding: 0 0.5rem;
+    }
+  }
+
+  &__role-label {
+    @media (max-width: 34rem) {
+      display: none;
     }
   }
 }

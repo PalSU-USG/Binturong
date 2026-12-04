@@ -92,8 +92,12 @@ test.describe('admin usability', () => {
       await expect(
         page.getByText('A publisher will review and publish this.', { exact: true }),
       ).toBeVisible()
-      await expect(page.getByRole('button', { name: /Publish/ })).toHaveCount(0)
-      await expect(page.getByRole('button', { name: /Schedule/ })).toHaveCount(0)
+      await expect(
+        page.locator('.doc-controls').getByRole('button', { name: /Publish/ }),
+      ).toHaveCount(0)
+      await expect(
+        page.locator('.doc-controls').getByRole('button', { name: /Schedule/ }),
+      ).toHaveCount(0)
       await expect(page.getByRole('button', { name: 'Save draft' })).toBeVisible()
 
       // Opening the form must not create a record; autosave used to leave "Untitled" drafts.

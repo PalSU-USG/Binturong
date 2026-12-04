@@ -77,9 +77,7 @@ function DraftsCard({
             <tbody>
               {result.items.map((item) => (
                 <tr key={item.href}>
-                  <td className="admin-home__cell-title">
-                    <a href={item.href}>{item.title || 'Untitled'}</a>
-                  </td>
+                  <td className="admin-home__cell-title">{item.title || 'Untitled'}</td>
                   <td>{item.type}</td>
                   <td className="admin-home__cell-muted">{when(item.updatedAt)}</td>
                   <td className="admin-home__cell-action">

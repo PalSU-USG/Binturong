@@ -67,12 +67,13 @@ export default function AccountMenu() {
       <button
         type="button"
         className="account-menu__trigger"
+        aria-label={`Account menu (${role})`}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
       >
         <UserCircle2 size={16} aria-hidden="true" />
-        <span>{role}</span>
+        <span className="account-menu__role-label">{role}</span>
         <ChevronDown size={13} aria-hidden="true" />
       </button>
 
