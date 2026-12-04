@@ -5,11 +5,13 @@ import type { HomeEntry, HomeLink, HomeNotice } from '@/home/getHomeData'
 import { formatInstantDate, formatLongDate } from '@/components/records/format'
 
 const sectionTitle =
-  'text-[length:var(--text-section)] font-semibold leading-tight [overflow-wrap:anywhere]'
-const linkClass = 'inline-flex min-h-[var(--target-hit)] items-center text-link underline underline-offset-4'
+  'border-l-4 border-brand pl-3 text-[length:var(--text-section)] font-semibold leading-tight [overflow-wrap:anywhere]'
+const linkClass =
+  'group inline-flex min-h-[var(--target-hit)] items-center text-link underline underline-offset-4 transition-colors hover:text-foreground'
 export const actionClass = `${linkClass} font-heading font-semibold`
 const metaClass = 'text-[length:var(--text-meta)] text-muted-foreground'
-const rowClass = 'grid gap-x-6 gap-y-1 border-t border-border py-4 first:border-t-0'
+const rowClass =
+  'grid gap-x-6 gap-y-1.5 border-t border-border px-2 py-4 transition-colors first:border-t-0 hover:bg-card/60'
 
 const rowDate = (entry: HomeEntry) =>
   (entry.instant ? formatInstantDate : formatLongDate)(entry.date)
@@ -57,18 +59,23 @@ export function HomeSection({
 }) {
   return (
     <section aria-labelledby={id} className="pt-12">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 border-b-2 border-brand pb-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-border pb-3">
         <h2 className={sectionTitle} id={id}>
           {title}
         </h2>
         {all && (
           <SmartLink className={actionClass} href={all.href}>
             {all.label}
-            <span aria-hidden="true">&nbsp;→</span>
+            <span
+              aria-hidden="true"
+              className="inline-block transition-transform group-hover:translate-x-0.5"
+            >
+              &nbsp;→
+            </span>
           </SmartLink>
         )}
       </div>
-      <div className="mt-4">{children}</div>
+      <div className="mt-5">{children}</div>
     </section>
   )
 }
@@ -107,86 +114,151 @@ export function HomeNoticeBlock({ notice }: { notice: HomeNotice }) {
 
 function TypeTag({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-block rounded-sm border border-link px-2 py-0.5 font-heading text-[length:var(--text-label)] font-semibold uppercase tracking-wide text-link">
+    <span className="inline-block rounded-sm border border-border bg-card px-2 py-0.5 font-heading text-[length:var(--text-label)] font-semibold uppercase tracking-wide text-muted-foreground">
       {children}
     </span>
   )
 }
 
-/** Latest updates: date, type tag, title and the actions that fit the record. */
+/** Latest updates: featured lead item + scannable ruled ledger for remaining items. */
 export function UpdateList({ entries }: { entries: HomeEntry[] }) {
+  const [lead, ...rest] = entries
+  if (!lead) return null
+  const leadDate = rowDate(lead)
+
   return (
-    <ul className="m-0 list-none p-0">
-      {entries.map((entry) => {
-        const date = rowDate(entry)
-        return (
-          <li className={`${rowClass} sm:grid-cols-[8.5rem_minmax(0,1fr)_auto]`} key={entry.key}>
+    <div className="space-y-4">
+      <article className="rounded-md border border-border border-l-4 border-l-brand bg-card p-5 transition-colors hover:border-link">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {lead.label && <TypeTag>{lead.label}</TypeTag>}
+          {leadDate && (
             <p className={`${metaClass} m-0`}>
-              {date ? (
-                <>
-                  <span className="sr-only">{entry.dateLabel}: </span>
-                  <time dateTime={entry.date ?? undefined}>{date}</time>
-                </>
-              ) : null}
+              <span className="sr-only">{lead.dateLabel}: </span>
+              <time dateTime={lead.date ?? undefined}>{leadDate}</time>
             </p>
-            <div className="min-w-0">
-              {entry.label && <TypeTag>{entry.label}</TypeTag>}
-              <p className="m-0 mt-1 font-heading text-[length:var(--text-record-title)] font-semibold leading-snug [overflow-wrap:anywhere]">
-                {entry.title}
-              </p>
-              {entry.meta && (
-                <p className={`${metaClass} m-0 [overflow-wrap:anywhere]`}>{entry.meta}</p>
-              )}
-            </div>
-            <p className="m-0 flex flex-wrap items-center gap-x-5">
-              <SmartLink className={actionClass} href={entry.href}>
-                {entry.kind === 'record' ? 'Record' : 'Read update'}
-                <span className="sr-only">: {entry.title}</span>
-                <span aria-hidden="true">&nbsp;→</span>
-              </SmartLink>
-              {entry.fileHref && (
-                <a className={actionClass} href={entry.fileHref} download>
-                  PDF<span className="sr-only">: {entry.title}</span>
-                  <span aria-hidden="true">&nbsp;↓</span>
-                </a>
-              )}
-            </p>
-          </li>
-        )
-      })}
-    </ul>
+          )}
+        </div>
+        <h3 className="m-0 mt-2 font-heading text-[length:var(--text-section)] font-semibold leading-snug [overflow-wrap:anywhere]">
+          <SmartLink
+            className="text-foreground underline-offset-4 transition-colors hover:text-link hover:underline"
+            href={lead.href}
+          >
+            {lead.title}
+          </SmartLink>
+        </h3>
+        {lead.meta && (
+          <p className={`${metaClass} m-0 mt-1.5 [overflow-wrap:anywhere]`}>{lead.meta}</p>
+        )}
+        <p className="m-0 mt-3 flex flex-wrap items-center gap-x-5">
+          <SmartLink className={actionClass} href={lead.href}>
+            {lead.kind === 'record' ? 'Open record' : 'Read update'}
+            <span className="sr-only">: {lead.title}</span>
+            <span
+              aria-hidden="true"
+              className="inline-block transition-transform group-hover:translate-x-0.5"
+            >
+              &nbsp;→
+            </span>
+          </SmartLink>
+          {lead.fileHref && (
+            <a className={actionClass} href={lead.fileHref} download>
+              PDF<span className="sr-only">: {lead.title}</span>
+              <span aria-hidden="true">&nbsp;↓</span>
+            </a>
+          )}
+        </p>
+      </article>
+
+      {rest.length > 0 && (
+        <ul className="m-0 list-none p-0">
+          {rest.map((entry) => {
+            const date = rowDate(entry)
+            return (
+              <li
+                className={`${rowClass} sm:grid-cols-[8.5rem_minmax(0,1fr)_auto]`}
+                key={entry.key}
+              >
+                <p className={`${metaClass} m-0 pt-0.5`}>
+                  {date ? (
+                    <>
+                      <span className="sr-only">{entry.dateLabel}: </span>
+                      <time dateTime={entry.date ?? undefined}>{date}</time>
+                    </>
+                  ) : null}
+                </p>
+                <div className="min-w-0">
+                  {entry.label && <TypeTag>{entry.label}</TypeTag>}
+                  <p className="m-0 mt-1 font-heading text-[length:var(--text-record-title)] font-semibold leading-snug [overflow-wrap:anywhere]">
+                    <SmartLink
+                      className="text-foreground underline-offset-4 transition-colors hover:text-link hover:underline"
+                      href={entry.href}
+                    >
+                      {entry.title}
+                    </SmartLink>
+                  </p>
+                  {entry.meta && (
+                    <p className={`${metaClass} m-0 mt-0.5 [overflow-wrap:anywhere]`}>
+                      {entry.meta}
+                    </p>
+                  )}
+                </div>
+                <p className="m-0 flex flex-wrap items-center gap-x-5">
+                  <SmartLink className={actionClass} href={entry.href}>
+                    {entry.kind === 'record' ? 'Record' : 'Read'}
+                    <span className="sr-only">: {entry.title}</span>
+                    <span
+                      aria-hidden="true"
+                      className="inline-block transition-transform group-hover:translate-x-0.5"
+                    >
+                      &nbsp;→
+                    </span>
+                  </SmartLink>
+                  {entry.fileHref && (
+                    <a className={actionClass} href={entry.fileHref} download>
+                      PDF<span className="sr-only">: {entry.title}</span>
+                      <span aria-hidden="true">&nbsp;↓</span>
+                    </a>
+                  )}
+                </p>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
   )
 }
 
-/** Activities: date, linked title and time/place. */
+/** Activities: date badge tile, linked title and time/place. */
 export function EntryList({ entries }: { entries: HomeEntry[] }) {
   return (
-    <ul className="m-0 list-none p-0">
+    <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
       {entries.map((entry) => {
         const date = rowDate(entry)
         return (
-          <li className={`${rowClass} sm:grid-cols-[8.5rem_minmax(0,1fr)]`} key={entry.key}>
-            <p className={`${metaClass} m-0`}>
-              {date ? (
-                <>
+          <li
+            className="flex flex-col justify-between gap-2 rounded-md border border-border bg-card p-4 transition-colors hover:border-link"
+            key={entry.key}
+          >
+            <div>
+              {date && (
+                <p className="m-0 font-heading text-[length:var(--text-label)] font-semibold uppercase tracking-wide text-link">
                   <span className="sr-only">{entry.dateLabel}: </span>
                   <time dateTime={entry.date ?? undefined}>{date}</time>
-                </>
-              ) : null}
-            </p>
-            <div className="min-w-0">
-              <p className="m-0 font-heading text-[length:var(--text-record-title)] font-semibold leading-snug [overflow-wrap:anywhere]">
+                </p>
+              )}
+              <p className="m-0 mt-1 font-heading text-[length:var(--text-record-title)] font-semibold leading-snug [overflow-wrap:anywhere]">
                 <SmartLink
-                  className="inline-block py-1 text-link underline underline-offset-4"
+                  className="text-foreground underline-offset-4 transition-colors hover:text-link hover:underline"
                   href={entry.href}
                 >
                   {entry.title}
                 </SmartLink>
               </p>
-              {entry.meta && (
-                <p className={`${metaClass} m-0 [overflow-wrap:anywhere]`}>{entry.meta}</p>
-              )}
             </div>
+            {entry.meta && (
+              <p className={`${metaClass} m-0 [overflow-wrap:anywhere]`}>{entry.meta}</p>
+            )}
           </li>
         )
       })}
@@ -194,20 +266,20 @@ export function EntryList({ entries }: { entries: HomeEntry[] }) {
   )
 }
 
-/** Latest issuances: number, linked title, date. */
+/** Latest issuances: citation, linked title, date. */
 export function IssuanceList({ entries }: { entries: HomeEntry[] }) {
   return (
     <ul className="m-0 list-none p-0">
       {entries.map((entry) => {
         const date = rowDate(entry)
         return (
-          <li className={`${rowClass} sm:grid-cols-[10rem_minmax(0,1fr)_auto]`} key={entry.key}>
-            <p className="m-0 font-heading font-semibold [overflow-wrap:anywhere]">
+          <li className={`${rowClass} sm:grid-cols-[11rem_minmax(0,1fr)_auto]`} key={entry.key}>
+            <p className="m-0 font-heading font-semibold text-foreground [overflow-wrap:anywhere]">
               {entry.meta ?? entry.label}
             </p>
             <p className="m-0 min-w-0 [overflow-wrap:anywhere]">
               <SmartLink
-                className="inline-block py-1 text-link underline underline-offset-4"
+                className="inline-block py-1 text-link underline underline-offset-4 transition-colors hover:text-foreground"
                 href={entry.href}
               >
                 {entry.title}
@@ -228,14 +300,24 @@ export function IssuanceList({ entries }: { entries: HomeEntry[] }) {
   )
 }
 
+/** Interactive service & transparency link cards. */
 export function LinkList({ links }: { links: HomeLink[] }) {
   return (
-    <ul className="m-0 flex list-none flex-wrap gap-x-8 p-0">
+    <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
       {links.map((link) => (
         <li key={`${link.label}-${link.href}`}>
-          <SmartLink className={actionClass} href={link.href} newTab={link.newTab}>
-            {link.label}
-            <span aria-hidden="true">&nbsp;→</span>
+          <SmartLink
+            className="group flex min-h-[var(--target-hit)] items-center justify-between gap-4 rounded-md border border-border bg-card px-5 py-4 font-heading font-semibold text-foreground no-underline transition-colors hover:border-link hover:text-link"
+            href={link.href}
+            newTab={link.newTab}
+          >
+            <span>{link.label}</span>
+            <span
+              aria-hidden="true"
+              className="text-link transition-transform group-hover:translate-x-1"
+            >
+              →
+            </span>
           </SmartLink>
         </li>
       ))}
