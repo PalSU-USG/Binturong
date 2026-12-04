@@ -4,7 +4,6 @@ import { spawn } from 'node:child_process'
 
 import { bootstrapSuperAdmin, createFirstSuperAdmin } from '@/collections/Users/bootstrap'
 import config from '@/payload.config'
-import { Users } from '@/collections/Users'
 import {
   assertLocalAccountDatabase,
   withAccountProvisioning,
@@ -47,7 +46,7 @@ describe('explicit local super-admin bootstrap', () => {
     })
   }
 
-  it('create_first_user_view_is_branded_and_delegates', () => {
+  it('create_first_user_view_uses_the_branded_setup_page', () => {
     const view = payload.config.admin.components?.views?.createFirstUser
     expect(view).toBeDefined()
     expect(view?.Component).toBe('@/admin/createFirstUser')
@@ -55,36 +54,14 @@ describe('explicit local super-admin bootstrap', () => {
     expect(view?.exact).toBe(true)
   })
 
-  it('role_defaults_to_editor_for_admin_creates_and_disabled_is_visible_for_admins', () => {
-    const users = payload.config.collections.find((c) => c.slug === 'users')!
-    const role = users.fields.find((f) => 'name' in f && f.name === 'role')
-    const disabled = users.fields.find((f) => 'name' in f && f.name === 'disabled')
+  it('defaults new accounts to active editors', () => {
+    const users = payload.config.collections.find((collection) => collection.slug === 'users')
+    const role = users?.fields.find((field) => 'name' in field && field.name === 'role')
+    const disabled = users?.fields.find((field) => 'name' in field && field.name === 'disabled')
 
-    expect(role && 'defaultValue' in role ? role.defaultValue : undefined).toBe('editor')
-
-    const disabledCondition = disabled && 'admin' in disabled && disabled.admin ? disabled.admin.condition : undefined
-    expect(typeof disabledCondition).toBe('function')
-    expect(
-      disabledCondition!({}, {}, { blockData: {}, operation: 'create', path: ['disabled'], user: null }),
-    ).toBe(false)
-    expect(
-      disabledCondition!({}, {}, { blockData: {}, operation: 'update', path: ['disabled'], user: { id: 1 } as never }),
-    ).toBe(true)
+    expect(role).toMatchObject({ defaultValue: 'editor', required: true })
+    expect(disabled).toMatchObject({ defaultValue: false, required: true })
   })
-
-  it('role_field_is_hidden_on_create_first_user_and_shown_for_admins', () => {
-    const role = Users.fields.find((f) => 'name' in f && f.name === 'role')
-    expect(role).toBeDefined()
-    const condition = role?.admin?.condition
-    expect(typeof condition).toBe('function')
-    expect(condition!({}, {}, { blockData: {}, operation: 'create', path: ['role'], user: null })).toBe(
-      false,
-    )
-    expect(
-      condition!({}, {}, { blockData: {}, operation: 'update', path: ['role'], user: { id: 1 } as never }),
-    ).toBe(true)
-  })
-
   it('rejects_unknown_disabled_and_secondary_bootstrap_targets', async () => {
     const req = await createLocalReq({}, payload)
     for (const id of [0, -1, 1.5, Number.MAX_SAFE_INTEGER, fixtures.users.editor.id]) {
@@ -230,33 +207,6 @@ describe('explicit local super-admin bootstrap', () => {
       fixtures.users.editor.id,
     )
   })
-
-  it('admin_first_user_page_forces_an_active_super_admin_only_in_the_empty_table', async () => {
-    const req = await createLocalReq({}, payload)
-    await initTransaction(req)
-    try {
-      await payload.db.deleteMany({ collection: 'users', where: {}, req })
-      const created = await payload.create({
-        collection: 'users',
-        data: {
-          email: firstAccount.email,
-          password: firstAccount.password,
-          name: firstAccount.name,
-          role: 'editor',
-          disabled: true,
-          authRevision: 0,
-        },
-        overrideAccess: true,
-        req,
-      })
-      expect(created).toMatchObject({ role: 'super_admin', disabled: false })
-    } finally {
-      await killTransaction(req)
-    }
-    expect((await payload.findByID({ collection: 'users', id: fixtures.users.editor.id })).id).toBe(
-      fixtures.users.editor.id,
-    )
-  }, 60000)
 
   it('first_account_cli_needs_the_typed_host_and_stops_when_accounts_exist', async () => {
     const script = 'scripts/create-first-account.ts'

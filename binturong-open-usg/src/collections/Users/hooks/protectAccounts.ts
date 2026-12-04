@@ -12,12 +12,7 @@ import {
 import { getActiveAccount } from '@/access/activeAccount'
 import { canManageRole, hasRole } from '@/access/roles'
 import type { User } from '@/payload-types'
-import {
-  assertLocalAccountDatabase,
-  isAccountProvisioning,
-  lockAccounts,
-  markAccountProvisioning,
-} from '../accountProvisioning'
+import { isAccountProvisioning, lockAccounts } from '../accountProvisioning'
 
 const forbidden = () => new APIError('You do not have permission to manage this account', 403)
 const recoveryWrites = new WeakSet<PayloadRequest>()
@@ -101,29 +96,6 @@ export const protectAccountOperation: CollectionBeforeOperationHook<'users'> = a
   await lockAccounts(req)
   if (isAccountProvisioning(req)) return
   const data = 'data' in args ? (args.data ?? {}) : {}
-  if (operation === 'create' && !(await getActiveAccount(req))) {
-    const { totalDocs } = await req.payload.count({
-      collection: 'users',
-      req,
-      overrideAccess: true,
-    })
-    if (totalDocs === 0) {
-      // First-admin provisioning is a local-only bootstrap, never a public web path.
-      // Keep the local `npm run create:first-account` path; block hosted/empty-DB takeover.
-      try {
-        assertLocalAccountDatabase()
-      } catch {
-        throw new APIError(
-          'First-admin setup is only allowed on an isolated local database; use `npm run create:first-account`.',
-          403,
-        )
-      }
-      data.role = 'super_admin'
-      data.disabled = false
-      markAccountProvisioning(req)
-      return
-    }
-  }
   if (
     'authRevision' in data &&
     !(operation === 'create' && req.payloadAPI === 'local' && data.authRevision === 0)

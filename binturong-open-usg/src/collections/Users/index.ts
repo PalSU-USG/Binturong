@@ -62,9 +62,6 @@ export const Users: CollectionConfig = {
       required: true,
       defaultValue: 'editor',
       options: userRoles.map((value) => ({ label: roleLabels[value], value })),
-      admin: {
-        condition: (_data, _siblingData, { user }) => Boolean(user),
-      },
       access: { create: createAccounts, update: createAccounts },
     },
     {
@@ -72,9 +69,6 @@ export const Users: CollectionConfig = {
       type: 'checkbox',
       required: true,
       defaultValue: false,
-      admin: {
-        condition: (_data, _siblingData, { user }) => Boolean(user),
-      },
       access: { create: createAccounts, update: createAccounts },
     },
     {

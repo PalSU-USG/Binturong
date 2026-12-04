@@ -7,10 +7,6 @@ export function isAccountProvisioning(req: PayloadRequest): boolean {
   return provisioning.has(req)
 }
 
-export function markAccountProvisioning(req: PayloadRequest): void {
-  provisioning.add(req)
-}
-
 export function assertLocalAccountDatabase(): void {
   const target = new URL(process.env.DATABASE_URL || '')
   if (
