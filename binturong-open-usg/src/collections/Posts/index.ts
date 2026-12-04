@@ -54,7 +54,7 @@ export const Posts: CollectionConfig<'posts'> = {
       description: true,
     },
   },
-  labels: { singular: 'Post', plural: 'Latest update' },
+  labels: { singular: 'Post', plural: 'Posts' },
   admin: {
     group: 'Publish',
     description: 'News, notices and announcements.',
