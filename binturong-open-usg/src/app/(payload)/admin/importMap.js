@@ -46,6 +46,7 @@ import { default as default_10d62ba7bb7feda0c37ef77f50cabf1d } from '@/admin/acc
 import { default as default_81326abe97eae339cb67d771c1be1cad } from '@/admin/GoogleSignIn'
 import { default as default_93bdad233afdc01ac753c7e5747fe153 } from '@/admin/siteManagement/NavLink'
 import { default as default_8a7ab0eb7ab5c511aba12e68480bfe5e } from '@/components/BeforeLogin'
+import { default as default_c8b9c50177c84087488ee55ccb70f314 } from '@/admin/dashboard/NavLink'
 import { default as default_9b311d46516cfb4456fe0cd8d3560c84 } from '@/admin/dashboard'
 import { default as default_25f044e2bce047a88886d35cb39064ad } from '@/admin/howTo'
 import { default as default_1ee3ea7d334316582e4310051de691d7 } from '@/admin/siteManagement'
@@ -104,6 +105,7 @@ export const importMap = {
   "@/admin/GoogleSignIn#default": default_81326abe97eae339cb67d771c1be1cad,
   "@/admin/siteManagement/NavLink#default": default_93bdad233afdc01ac753c7e5747fe153,
   "@/components/BeforeLogin#default": default_8a7ab0eb7ab5c511aba12e68480bfe5e,
+  "@/admin/dashboard/NavLink#default": default_c8b9c50177c84087488ee55ccb70f314,
   "@/admin/dashboard#default": default_9b311d46516cfb4456fe0cd8d3560c84,
   "@/admin/howTo#default": default_25f044e2bce047a88886d35cb39064ad,
   "@/admin/siteManagement#default": default_1ee3ea7d334316582e4310051de691d7,

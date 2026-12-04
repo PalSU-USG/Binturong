@@ -57,6 +57,7 @@ export default buildConfig({
   admin: {
     components: {
       actions: ['@/admin/viewSite', '@/admin/headerHelp', '@/admin/accountMenu'],
+      beforeNavLinks: ['@/admin/dashboard/NavLink'],
       afterNavLinks: ['@/admin/siteManagement/NavLink'],
       graphics: { Logo: '@/admin/graphics/Logo', Icon: '@/admin/graphics/Icon' },
       // The `BeforeLogin` component renders a message that you see while logging into your admin panel.

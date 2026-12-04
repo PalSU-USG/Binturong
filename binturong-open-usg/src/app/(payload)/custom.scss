@@ -140,7 +140,7 @@ body {
   }
 }
 
-// Dark warm sidebar.
+// Dark warm sidebar: compact vertical rhythm so all groups scan at a glance.
 .nav {
   background: var(--usg-side) !important;
   color: var(--usg-side-text) !important;
@@ -148,11 +148,17 @@ body {
 
   &__scroll {
     background: var(--usg-side);
-    padding-inline: 0.5rem;
+    padding-inline: 0.625rem;
+  }
+
+  .nav-group {
+    margin-bottom: 0.75rem;
   }
 
   .nav-group__toggle {
-    font-size: 0.75rem;
+    padding: 0.25rem 0.625rem;
+    margin-bottom: 0.125rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -163,14 +169,26 @@ body {
     }
   }
 
+  .nav-group__content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
   .nav-group__indicator svg {
     color: var(--usg-side-muted);
   }
 
   &__link {
-    min-height: 38px;
-    padding: 0 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 32px;
+    padding: 0.25rem 0.625rem;
+    margin: 0;
     border-radius: 6px;
+    font-size: 0.875rem;
+    line-height: 1.35;
     color: var(--usg-side-text);
     text-decoration: none;
 
@@ -184,6 +202,10 @@ body {
       background: var(--usg-accent);
       color: var(--usg-on-accent) !important;
       font-weight: 700;
+    }
+
+    &--dashboard {
+      margin-bottom: 0.75rem;
     }
   }
 

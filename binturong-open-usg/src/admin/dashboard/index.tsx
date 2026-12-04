@@ -153,10 +153,7 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
   return (
     <div className="admin-home">
       <header className="admin-home__top">
-        <div>
-          <h1 className="admin-home__title">Dashboard</h1>
-          <p className="admin-home__intro">{adminCopy.homeIntro}</p>
-        </div>
+        <h1 className="admin-home__title">Dashboard</h1>
         {can('issuances') && (
           <Link className="admin-home__primary-btn" href="/admin/collections/issuances">
             <FilePlus2 size={18} aria-hidden="true" />
