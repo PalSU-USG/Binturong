@@ -3,38 +3,22 @@
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Moon, Sun } from 'lucide-react'
-import React, { useState } from 'react'
-
-import type { Theme } from './types'
+import type { FC } from 'react'
 
 import { useTheme } from '..'
-import { themeLocalStorageKey } from './types'
 
-export const ThemeSelector: React.FC = () => {
-  const { setTheme } = useTheme()
-  const [checked, setChecked] = useState(false)
-
-  React.useEffect(() => {
-    const preference = window.localStorage.getItem(themeLocalStorageKey)
-    setChecked(preference === 'dark')
-  }, [])
+export const ThemeSelector: FC = () => {
+  const { theme, setTheme } = useTheme()
 
   return (
     <div className="flex h-full items-center gap-2">
-      <Label className="text-white" htmlFor="theme-switch">
-        Theme
-      </Label>
+      <Label htmlFor="theme-switch">Dark mode</Label>
       <Switch
         id="theme-switch"
-        aria-label="Select a theme"
-        checked={checked}
-        uncheckedIcon={<Sun className="size-3.5" />}
-        checkedIcon={<Moon className="size-3.5" />}
-        onCheckedChange={(next) => {
-          const themeToSet: Theme = next ? 'dark' : 'light'
-          setChecked(next)
-          setTheme(themeToSet)
-        }}
+        checked={theme === 'dark'}
+        uncheckedIcon={<Sun className="size-3.5" aria-hidden="true" />}
+        checkedIcon={<Moon className="size-3.5" aria-hidden="true" />}
+        onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}
       />
     </div>
   )

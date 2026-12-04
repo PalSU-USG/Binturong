@@ -18,7 +18,7 @@ function Switch({
     <SwitchPrimitive.Root
       data-slot="switch"
       className={cn(
-        'peer data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:border-ring focus-visible:ring-ring/50 dark:data-[state=unchecked]:bg-input/80 inline-flex h-[1.25rem] w-9 max-h-full shrink-0 data-[state=unchecked]:text-black items-center rounded-full border border-transparent shadow-xs transition-all outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50',
+        'relative inline-flex size-[var(--target-hit)] shrink-0 items-center rounded-full px-[5px] focus-visible:outline-accent-gold before:pointer-events-none before:absolute before:inset-x-1 before:h-5 before:rounded-full before:bg-input data-[state=checked]:before:bg-primary disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       {...props}
@@ -26,7 +26,7 @@ function Switch({
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
         className={cn(
-          'bg-background dark:data-[state=unchecked]:bg-foreground dark:data-[state=checked]:bg-primary-foreground pointer-events-none group flex size-[1.125rem] items-center justify-center rounded-full ring-0 transition-transform data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0',
+          'pointer-events-none relative group flex size-[1.125rem] items-center justify-center rounded-full bg-background text-foreground motion-safe:transition-transform data-[state=checked]:translate-x-4 data-[state=checked]:bg-primary-foreground data-[state=checked]:text-primary',
         )}
       >
         {uncheckedIcon ? (
