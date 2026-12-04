@@ -273,7 +273,11 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
       </article>
 
       {rest.length > 0 && (
-        <ul className="m-0 grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+        <ul
+          className={`m-0 grid list-none gap-5 p-0 sm:grid-cols-2${
+            rest.length >= 3 ? ' lg:grid-cols-3' : ''
+          }`}
+        >
           {rest.map((entry) => {
             const date = rowDate(entry)
             return (
