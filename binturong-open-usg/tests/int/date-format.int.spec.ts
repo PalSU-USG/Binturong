@@ -72,7 +72,7 @@ describe('Admin date fields display format', () => {
   })
 
   // Posts
-  it('displays Posts publishedAt with full month name, year and time', () => {
+  it('displays Posts publishedAt with full month name and year', () => {
     const posts = config.collections.find((c) => c.slug === 'posts')!
     const publishedAt = posts.fields.find(
       (f) => 'name' in f && f.name === 'publishedAt',
@@ -94,5 +94,20 @@ describe('Admin date fields display format', () => {
     }
     expect(publishedAt.admin?.date?.displayFormat).toBe('MMMM d, yyyy')
     expect(publishedAt.admin?.date?.pickerAppearance).toBe('dayAndTime')
+  })
+})
+
+describe('people term dates (US2)', () => {
+  it('terms.startDate and terms.endDate use full month, day, four-digit year', async () => {
+    const resolved = await configPromise
+    const people = resolved.collections.find((c) => c.slug === 'people')!
+    const terms = people.fields.find(
+      (f) => 'name' in f && f.name === 'terms' && f.type === 'array',
+    ) as { fields: { name?: string; admin?: { date?: { displayFormat?: string; pickerAppearance?: string } } }[] }
+    for (const name of ['startDate', 'endDate']) {
+      const field = terms.fields.find((f) => f.name === name)!
+      expect(field.admin?.date?.displayFormat).toBe('MMMM d, yyyy')
+      expect(field.admin?.date?.pickerAppearance).toBe('dayOnly')
+    }
   })
 })

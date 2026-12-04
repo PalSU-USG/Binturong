@@ -84,7 +84,7 @@ describe('government and activity pages', () => {
     )
   })
 
-  it('show_office_holders_with_unrecorded_dates_and_no_contact_details', async () => {
+  it('show_office_holders_with_unrecorded_dates_and_profile_details', async () => {
     readOffice.mockResolvedValue({
       name: 'Office',
       slug: 'office',
@@ -99,15 +99,48 @@ describe('government and activity pages', () => {
           end: null,
           academicYear: 'AY',
           current: true,
+          // US1: published holders show all four details.
+          position: 'President',
+          profilePicture: { url: '/media/cur.png', alt: 'Cur portrait' },
+          socialLinks: [{ label: 'Website', url: 'https://cur.example' }],
+          corporateEmail: 'cur@example.org',
         },
         { name: 'Unk', start: null, end: null, academicYear: null, current: false },
       ],
     })
     const out = await html(OfficeDetailPage({ params: Promise.resolve({ slug: 'office' }) }))
+    // preserved date assertions
     expect(out).toContain('Cur</span> (current)')
     expect(out).toContain('From 1 June 2026')
     expect(out).toContain('Term dates not recorded')
-    expect(out).not.toMatch(/mailto:|tel:|@/)
+    // INVERTED (was: expect(out).not.toMatch(/mailto:|tel:|@/)):
+    // published holder shows position title, profile picture, social links, corporate email
+    expect(out).toContain('President')
+    expect(out).toContain('src="/media/cur.png"')
+    expect(out).toContain('alt="Cur portrait"')
+    expect(out).toMatch(/mailto:cur@example\.org/)
+    expect(out).toContain('cur@example.org')
+    expect(out).toContain('href="https://cur.example"')
+    expect(out).toContain('Website')
+    // a holder lacking the four details renders none of them (and readOffice only returns published)
+    const unk = out.slice(out.indexOf('Unk'))
+    expect(unk).not.toContain('mailto:')
+    expect(unk).not.toContain('President')
+  })
+
+  it('a term with no end date renders no end and no substituted or default date', async () => {
+    readOffice.mockResolvedValue({
+      name: 'Office', slug: 'office', branch: 'executive', organization: 'USG',
+      parent: null, children: [],
+      holders: [{
+        name: 'Open', start: '2026-06-01T12:00:00.000Z', end: null, academicYear: null, current: true,
+      }],
+    })
+    const out = await html(OfficeDetailPage({ params: Promise.resolve({ slug: 'office' }) }))
+    // start shown, no end date rendered, nothing substituted or defaulted
+    expect(out).toContain('From 1 June 2026')
+    expect(out).not.toContain(' to ')
+    expect(out).not.toContain('Until ')
   })
 
   it('return_not_found_for_missing_offices_and_activities_without_echoing_the_slug', async () => {

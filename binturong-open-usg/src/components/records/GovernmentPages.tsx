@@ -197,13 +197,49 @@ export async function OfficeDetailPage({ params }: { params: Promise<{ slug?: st
           <ul className="mt-2">
             {office.holders.map((holder, index) => (
               <li className="py-2" key={`${holder.name}-${index}`}>
+                {holder.profilePicture?.url ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={holder.profilePicture.url}
+                    alt={holder.profilePicture.alt ?? `Photo of ${holder.name}`}
+                    className="mb-1 h-16 w-16 rounded object-cover"
+                  />
+                ) : null}
                 <span className="font-semibold">{holder.name}</span>
                 {holder.current && ' (current)'}
+                {holder.position ? (
+                  <span className="text-sm text-muted-foreground"> · {holder.position}</span>
+                ) : null}
                 <br />
                 <span className="text-sm text-muted-foreground">
                   {range(holder.start, holder.end)}
                   {holder.academicYear ? ` · ${holder.academicYear}` : ''}
                 </span>
+                {holder.corporateEmail ? (
+                  <>
+                    <br />
+                    <a className="text-sm" href={`mailto:${holder.corporateEmail}`}>
+                      {holder.corporateEmail}
+                    </a>
+                  </>
+                ) : null}
+                {(holder.socialLinks ?? []).length > 0 ? (
+                  <>
+                    <br />
+                    <span className="text-sm">
+                      {(holder.socialLinks ?? []).map((link, i) => (
+                        <a
+                          className="mr-2"
+                          href={link.url}
+                          key={`${link.url}-${i}`}
+                          rel="noreferrer noopener"
+                        >
+                          {link.label ?? link.url}
+                        </a>
+                      ))}
+                    </span>
+                  </>
+                ) : null}
               </li>
             ))}
           </ul>
