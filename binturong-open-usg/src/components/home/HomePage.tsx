@@ -27,25 +27,26 @@ export const HOME_STATEMENT = siteDescription
 export function HomePage({ data }: { data: HomeData }) {
   return (
     <>
-      {/* Split institutional hero on deep USG brown: keeps the campus gate arch 100% framed at
-          every viewport width (375px to ultrawide) and guarantees 8.4:1 text contrast. */}
-      <section aria-labelledby="home-statement" className="bg-brand-deep text-on-brand-deep">
-        <div className="container grid items-center gap-6 py-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-10 lg:py-9">
-          <div className="overflow-clip rounded-md border border-accent-gold/70 bg-brand-deep">
-            <Image
-              alt=""
-              className="aspect-[16/10] w-full object-cover object-[50%_38%]"
-              fetchPriority="high"
-              height={768}
-              priority
-              sizes="(min-width: 64rem) 44vw, 100vw"
-              src="/brand/campus-gate.png"
-              width={1024}
-            />
-          </div>
-          <div className="min-w-0 text-center lg:text-left">
+      {/* Full-bleed campus gate hero with a contained deep-rust statement bar anchored near the
+          bottom so the gate arch stays visible above it and text contrast stays 8.4:1. */}
+      <section
+        aria-labelledby="home-statement"
+        className="relative isolate flex min-h-[clamp(20rem,34vw,30rem)] items-end pb-6 pt-24 md:pb-8"
+      >
+        <Image
+          alt=""
+          className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_35%]"
+          fetchPriority="high"
+          height={768}
+          priority
+          sizes="100vw"
+          src="/brand/campus-gate.png"
+          width={1024}
+        />
+        <div className="container">
+          <div className="mx-auto max-w-[56rem] rounded-md border-l-4 border-accent-gold bg-brand-deep px-6 py-4 text-center text-on-brand-deep md:px-8 md:py-5">
             <h1
-              className="m-0 text-[clamp(1.625rem,1.15rem+2vw,2.75rem)] font-semibold leading-tight [overflow-wrap:anywhere]"
+              className="m-0 text-[clamp(1.5rem,1.1rem+2vw,2.75rem)] font-semibold leading-tight [overflow-wrap:anywhere]"
               id="home-statement"
             >
               {HOME_STATEMENT}
