@@ -18,7 +18,10 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ children }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname])
 
-  if (headerTheme && headerTheme !== theme) setTheme(headerTheme)
+  useEffect(() => {
+    if (headerTheme && headerTheme !== theme) setTheme(headerTheme)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [headerTheme])
 
   return (
     <header className="site-header" {...(theme ? { 'data-theme': theme } : {})}>
