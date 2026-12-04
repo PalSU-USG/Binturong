@@ -31,18 +31,19 @@ export function HomePage({ data }: { data: HomeData }) {
           (checked in design-tokens.int.spec.ts). */}
       <section
         aria-labelledby="home-statement"
-        className="relative isolate flex min-h-[clamp(18rem,48vh,30rem)] items-center"
+        className="relative isolate flex min-h-[clamp(16rem,38vh,24rem)] items-end"
       >
         <Image
           alt=""
-          className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_40%]"
+          className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_20%]"
+          fetchPriority="high"
           height={768}
           priority
           sizes="100vw"
           src="/brand/campus-gate.png"
           width={1024}
         />
-        <div className="w-full bg-brand-deep py-5 text-center text-on-brand-deep md:py-7">
+        <div className="w-full bg-brand-deep py-4 text-center text-on-brand-deep md:py-5">
           <div className="container">
             <h1
               className="mx-auto max-w-[64rem] text-[clamp(1.75rem,1.2rem+2.2vw,3rem)] font-semibold leading-tight [overflow-wrap:anywhere]"

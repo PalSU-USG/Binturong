@@ -274,7 +274,7 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
 
       {rest.length > 0 && (
         <ul
-          className={`m-0 grid list-none gap-5 p-0 sm:grid-cols-2${
+          className={`m-0 grid list-none items-start gap-5 p-0 sm:grid-cols-2${
             rest.length >= 3 ? ' lg:grid-cols-3' : ''
           }`}
         >
@@ -352,7 +352,7 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
   )
 }
 
-/** Activities: date badge tile, linked title and time/place. */
+/** Activities: calendar date block, linked title and time/place. */
 export function EntryList({
   entries,
   compact = false,
@@ -363,16 +363,32 @@ export function EntryList({
   surface?: 'card' | 'background'
 }) {
   const cardBg = surface === 'background' ? 'bg-background' : 'bg-card'
+  const badgeBg = surface === 'background' ? 'bg-card' : 'bg-background'
   return (
     <ul className={`m-0 grid list-none gap-3 p-0${compact ? '' : ' sm:grid-cols-2'}`}>
       {entries.map((entry) => {
         const date = rowDate(entry)
+        const parts = date ? date.split(' ') : []
+        const hasDateBlock = parts.length >= 3
         return (
           <li
-            className={`flex flex-col justify-between gap-1.5 rounded-md border border-border ${cardBg} p-4 transition-colors hover:border-link`}
+            className={`flex items-start gap-4 rounded-md border border-border ${cardBg} p-4 transition-colors hover:border-link`}
             key={entry.key}
           >
-            <div>
+            {hasDateBlock && (
+              <div
+                aria-hidden="true"
+                className={`flex w-14 shrink-0 flex-col items-center justify-center rounded-sm border border-border ${badgeBg} px-1.5 py-2 text-center font-heading`}
+              >
+                <span className="text-[length:var(--text-record-title)] font-bold leading-none text-link">
+                  {parts[0]}
+                </span>
+                <span className="mt-1 text-[length:var(--text-label)] font-semibold uppercase leading-none text-muted-foreground">
+                  {parts[1]?.slice(0, 3)}
+                </span>
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
               {date && (
                 <p className="m-0 font-heading text-[length:var(--text-label)] font-semibold uppercase tracking-wide text-link">
                   <span className="sr-only">{entry.dateLabel}: </span>
@@ -387,10 +403,10 @@ export function EntryList({
                   {entry.title}
                 </SmartLink>
               </p>
+              {entry.meta && (
+                <p className={`${metaClass} m-0 mt-1 [overflow-wrap:anywhere]`}>{entry.meta}</p>
+              )}
             </div>
-            {entry.meta && (
-              <p className={`${metaClass} m-0 [overflow-wrap:anywhere]`}>{entry.meta}</p>
-            )}
           </li>
         )
       })}

@@ -34,16 +34,28 @@ function subscribeToPreference(notify: () => void) {
   }
 }
 
+function readStoredTheme(): string | null {
+  try {
+    return window.localStorage.getItem(themeLocalStorageKey)
+  } catch {
+    return null
+  }
+}
+
 function getPreference(): ThemePreference {
-  const stored = window.localStorage.getItem(themeLocalStorageKey)
+  const stored = readStoredTheme()
   return themeIsValid(stored) ? stored : 'system'
 }
 
 function setTheme(theme: Theme | null) {
-  if (theme) {
-    window.localStorage.setItem(themeLocalStorageKey, theme)
-  } else {
-    window.localStorage.removeItem(themeLocalStorageKey)
+  try {
+    if (theme) {
+      window.localStorage.setItem(themeLocalStorageKey, theme)
+    } else {
+      window.localStorage.removeItem(themeLocalStorageKey)
+    }
+  } catch {
+    // Restricted storage contexts still apply the theme in-memory for the current session.
   }
   document.documentElement.setAttribute(
     'data-theme',
@@ -62,7 +74,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     const apply = () => {
-      const stored = window.localStorage.getItem(themeLocalStorageKey)
+      const stored = readStoredTheme()
       document.documentElement.setAttribute(
         'data-theme',
         themeIsValid(stored) ? stored : (getImplicitPreference() ?? defaultTheme),
