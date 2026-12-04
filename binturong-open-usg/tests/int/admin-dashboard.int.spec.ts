@@ -24,11 +24,12 @@ describe('dashboard queries', () => {
   let fixtures: Awaited<ReturnType<typeof createAccessFixtures>>
   const created: { collection: 'posts' | 'people' | 'issuances'; id: number }[] = []
   const tag = randomUUID().slice(0, 8)
-  const user = (role: 'editor' | 'publisher') => ({
+  const user = (role: 'editor' | 'publisher' | 'admin') => ({
     ...fixtures.users[role],
     collection: 'users' as const,
   })
-  const reqFor = (role: 'editor' | 'publisher') => createLocalReq({ user: user(role) }, payload)
+  const reqFor = (role: 'editor' | 'publisher' | 'admin') =>
+    createLocalReq({ user: user(role) }, payload)
 
   async function post(role: 'editor' | 'publisher', title: string, published = false) {
     const doc = await payload.create({
