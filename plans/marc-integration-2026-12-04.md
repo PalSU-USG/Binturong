@@ -58,4 +58,17 @@ requires a publisher or higher for publication.
 4. Run the real production acceptance check. Content and credentials belong
    in their approved application and secret stores.
 
-Next action is to obtain approval for the GitHub Preview push and arrange the staff dry run. Keep future changes on task-scoped branches cut from local dev.
+## Admin redesign and issuance flow integration
+
+Integrated on `Hawksprey420/admin-redesign` (cut from `dev` `ad74697`) and fast-forwarded into local `dev`:
+
+- Cherry-picked Claude's `Hawksprey420/issuance-flow` (`57ff0d3`, `e99e473`): inline signed PDF upload, "Issued by" label, live citation preview, and centered issuance dialog.
+- Fixed missing editor help text on Marc's new People fields (`f79b34d`) and fixed status-panel clipping/wrapping inside `.doc-controls`.
+- Implemented Track 3 Slice 2 (`65377f3`): two-column USG dashboard with task cards, drafts/waiting tables, recently live list, and access-checked setup checklist.
+- Implemented Track 3 Slice 1 (`eed9e32`): USG warm light/dark theme tokens, brown top bar, dark warm sidebar, Montserrat, `?` help link, and account dropdown with theme toggle and sign-out.
+- Implemented Track 3 Slice 4 (`b6e2ac3`): server-gated `/admin/site-management` view (admin/super-admin only) with accounts table, role help popover, Access Requests and Invite modals, failed-PDF check, and tools.
+- Fixed mobile 360px header/card overflow and single-link draft rows (`130040d`).
+
+Verification on `Hawksprey420/admin-redesign`: `tsc --noEmit` clean, scoped ESLint clean, 107/107 Vitest tests passed (`site-management`, `admin-dashboard`, `admin-config`, `design-tokens`), 7/7 Playwright E2E tests passed (`admin-usability.e2e.spec.ts` 6/6 + `issuance-dialog.e2e.spec.ts` 1/1), and `npm run build` + `next-sitemap` exited 0.
+
+Next action is to review the redesigned admin locally at `http://127.0.0.1:3000/admin`, obtain approval for the GitHub `dev` Preview push, and arrange the staff dry run. Keep future changes on task-scoped branches cut from local dev.
