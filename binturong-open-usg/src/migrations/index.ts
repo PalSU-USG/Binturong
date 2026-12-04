@@ -17,7 +17,6 @@ import * as migration_20261119_162009_draft_autosave_off from './20261119_162009
 import * as migration_20261121_051921_media_storage_fields from './20261121_051921_media_storage_fields';
 import * as migration_20261121_112130_staff_access_requests from './20261121_112130_staff_access_requests';
 import * as migration_20261130_035258 from './20261130_035258';
-import * as migration_20261203_153623_people_profile_fields from './20261203_153623_people_profile_fields';
 
 export const migrations = [
   {
@@ -113,11 +112,6 @@ export const migrations = [
   {
     up: migration_20261130_035258.up,
     down: migration_20261130_035258.down,
-    name: '20261130_035258',
-  },
-  {
-    up: migration_20261203_153623_people_profile_fields.up,
-    down: migration_20261203_153623_people_profile_fields.down,
-    name: '20261203_153623_people_profile_fields'
+    name: '20261130_035258'
   },
 ];
