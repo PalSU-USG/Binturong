@@ -11,6 +11,7 @@ import {
   HelpCircle,
   Megaphone,
   Menu,
+  Settings,
   UserPlus,
 } from 'lucide-react'
 
@@ -130,6 +131,7 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
   const { req, permissions } = initPageResult
   const role = req.user?.role
   const canPublish = hasRole(role, 'publisher')
+  const isAdmin = hasRole(role, 'admin')
   const can = (slug: string) =>
     allowed((permissions?.collections?.[slug] as { create?: Permission } | undefined)?.create)
   const canEditMenu = allowed(
@@ -181,13 +183,25 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
               <span className="admin-home__stat-label">Published notices</span>
               <strong className="admin-home__stat-value">{stats.stats.publishedPosts}</strong>
             </Link>
-            <a
-              className="admin-home__stat admin-home__stat--pending"
-              href={canPublish ? '#waiting-section' : '#your-drafts-section'}
-            >
-              <span className="admin-home__stat-label">Pending review</span>
-              <strong className="admin-home__stat-value">{stats.stats.pendingDrafts}</strong>
-            </a>
+            {canPublish ? (
+              <a className="admin-home__stat admin-home__stat--pending" href="#waiting-section">
+                <span className="admin-home__stat-label">Pending review</span>
+                <strong className="admin-home__stat-value">{stats.stats.pendingDrafts}</strong>
+              </a>
+            ) : (
+              <a className="admin-home__stat admin-home__stat--pending" href="#your-drafts-section">
+                <span className="admin-home__stat-label">Your drafts</span>
+                <strong className="admin-home__stat-value">{stats.stats.myDrafts}</strong>
+              </a>
+            )}
+            {isAdmin && stats.stats.pendingAccessRequests !== null && (
+              <Link className="admin-home__stat" href="/admin/site-management">
+                <span className="admin-home__stat-label">Access requests</span>
+                <strong className="admin-home__stat-value">
+                  {stats.stats.pendingAccessRequests}
+                </strong>
+              </Link>
+            )}
           </>
         )}
       </section>
@@ -251,6 +265,19 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                   <span className="admin-home__task-body">
                     <strong className="admin-home__task-label">{adminCopy.taskMenu}</strong>
                     <span className="admin-home__task-help">{adminCopy.taskMenuHelp}</span>
+                  </span>
+                </Link>
+              )}
+              {isAdmin && (
+                <Link className="admin-home__task-row" href="/admin/site-management">
+                  <span className="admin-home__task-icon" aria-hidden="true">
+                    <Settings size={18} />
+                  </span>
+                  <span className="admin-home__task-body">
+                    <strong className="admin-home__task-label">Site management</strong>
+                    <span className="admin-home__task-help">
+                      Staff accounts, access requests, and tools.
+                    </span>
                   </span>
                 </Link>
               )}

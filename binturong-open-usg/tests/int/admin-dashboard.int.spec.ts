@@ -229,14 +229,20 @@ describe('dashboard queries', () => {
     }
   })
 
-  it('loads real portal stats for staff and refuses anonymous requests', async () => {
-    const staff = await loadDashboardStats(await reqFor('editor'))
-    expect(staff.ok).toBe(true)
-    if (staff.ok) {
-      expect(staff.stats.publishedIssuances).toBeGreaterThanOrEqual(0)
-      expect(staff.stats.publishedReports).toBeGreaterThanOrEqual(0)
-      expect(staff.stats.publishedPosts).toBeGreaterThanOrEqual(0)
-      expect(staff.stats.pendingDrafts).toBeGreaterThanOrEqual(0)
+  it('loads role-appropriate portal stats for staff and refuses anonymous requests', async () => {
+    const editorStats = await loadDashboardStats(await reqFor('editor'))
+    expect(editorStats.ok).toBe(true)
+    if (editorStats.ok) {
+      expect(editorStats.stats.publishedIssuances).toBeGreaterThanOrEqual(0)
+      expect(editorStats.stats.publishedReports).toBeGreaterThanOrEqual(0)
+      expect(editorStats.stats.publishedPosts).toBeGreaterThanOrEqual(0)
+      expect(editorStats.stats.myDrafts).toBeGreaterThanOrEqual(0)
+      expect(editorStats.stats.pendingAccessRequests).toBeNull()
+    }
+    const adminStats = await loadDashboardStats(await reqFor('admin'))
+    expect(adminStats.ok).toBe(true)
+    if (adminStats.ok) {
+      expect(adminStats.stats.pendingAccessRequests).toBeGreaterThanOrEqual(0)
     }
     const anonymous = { payload, user: null } as unknown as PayloadRequest
     expect((await loadDashboardStats(anonymous)).ok).toBe(false)

@@ -125,18 +125,23 @@ export type DashboardStats = {
   publishedReports: number
   publishedPosts: number
   pendingDrafts: number
+  myDrafts: number
+  pendingAccessRequests: number | null
 }
 
 /**
- * Counts live institutional records and pending drafts using the signed-in staff member's
- * own access permissions. Fails visibly rather than inventing zero counts.
+ * Counts live institutional records, drafts, and (for admins) pending access requests
+ * using the signed-in staff member's own access permissions. Fails visibly rather than
+ * inventing zero counts.
  */
 export async function loadDashboardStats(
   req: PayloadRequest,
 ): Promise<{ ok: true; stats: DashboardStats } | { ok: false; error: string }> {
   try {
-    if (!(await getActiveAccount(req))) return failure
-    const count = async (collection: CollectionSlug, where: Where, draft = false) =>
+    const actor = await getActiveAccount(req)
+    if (!actor) return failure
+    const isAdmin = actor.role === 'admin' || actor.role === 'super_admin'
+    const count = async (collection: CollectionSlug, where?: Where, draft = false) =>
       (
         await req.payload.find({
           collection,
@@ -149,11 +154,27 @@ export async function loadDashboardStats(
         })
       ).totalDocs
 
-    const [publishedIssuances, publishedReports, publishedPosts, ...draftCounts] = await Promise.all([
+    const [
+      publishedIssuances,
+      publishedReports,
+      publishedPosts,
+      pendingAccessRequests,
+      ...draftPairs
+    ] = await Promise.all([
       count('issuances', { _status: { equals: 'published' } }),
       count('reports', { _status: { equals: 'published' } }),
       count('posts', { _status: { equals: 'published' } }),
-      ...sources.map((slug) => count(slug as CollectionSlug, { _status: { equals: 'draft' } }, true)),
+      isAdmin ? count('access-requests') : Promise.resolve(null),
+      ...sources.map((slug) =>
+        Promise.all([
+          count(slug as CollectionSlug, { _status: { equals: 'draft' } }, true),
+          count(
+            slug as CollectionSlug,
+            { and: [{ _status: { equals: 'draft' } }, { lastEditedBy: { equals: actor.id } }] },
+            true,
+          ),
+        ]),
+      ),
     ])
 
     return {
@@ -162,7 +183,9 @@ export async function loadDashboardStats(
         publishedIssuances,
         publishedReports,
         publishedPosts,
-        pendingDrafts: draftCounts.reduce((sum, n) => sum + n, 0),
+        pendingDrafts: draftPairs.reduce((sum, [all]) => sum + all, 0),
+        myDrafts: draftPairs.reduce((sum, [, mine]) => sum + mine, 0),
+        pendingAccessRequests,
       },
     }
   } catch {

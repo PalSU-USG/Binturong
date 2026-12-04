@@ -227,23 +227,33 @@ export default function SiteManagementClient({ data }: { data: SiteManagementDat
                     </tr>
                   </thead>
                   <tbody>
-                    {data.accounts.map((account) => (
-                      <tr key={account.id}>
-                        <td className="site-mgmt__cell-strong">
-                          <a href={account.href}>{account.name}</a>
-                        </td>
-                        <td>{account.email}</td>
-                        <td>
-                          <span className="site-mgmt__inline">
-                            <Shield size={13} className="site-mgmt__icon" aria-hidden="true" />
-                            <span>{roleLabels[account.role] ?? account.role}</span>
-                          </span>
-                        </td>
-                        <td className="site-mgmt__cell-muted">
-                          {account.disabled ? 'Disabled' : 'Active'}
-                        </td>
-                      </tr>
-                    ))}
+                    {data.accounts.map((account) => {
+                      const canManageAccount =
+                        data.isSuperAdmin ||
+                        account.role === 'editor' ||
+                        account.role === 'publisher'
+                      return (
+                        <tr key={account.id}>
+                          <td className="site-mgmt__cell-strong">
+                            {canManageAccount ? (
+                              <a href={account.href}>{account.name}</a>
+                            ) : (
+                              <span>{account.name}</span>
+                            )}
+                          </td>
+                          <td>{account.email}</td>
+                          <td>
+                            <span className="site-mgmt__inline">
+                              <Shield size={13} className="site-mgmt__icon" aria-hidden="true" />
+                              <span>{roleLabels[account.role] ?? account.role}</span>
+                            </span>
+                          </td>
+                          <td className="site-mgmt__cell-muted">
+                            {account.disabled ? 'Disabled' : 'Active'}
+                          </td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>
