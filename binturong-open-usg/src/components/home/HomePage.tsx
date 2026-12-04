@@ -27,26 +27,25 @@ export const HOME_STATEMENT = siteDescription
 export function HomePage({ data }: { data: HomeData }) {
   return (
     <>
-      {/* The statement sits on a solid deep-rust band so its contrast never depends on the photo
-          (checked in design-tokens.int.spec.ts). */}
-      <section
-        aria-labelledby="home-statement"
-        className="relative isolate flex min-h-[clamp(16rem,38vh,24rem)] items-end"
-      >
-        <Image
-          alt=""
-          className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_20%]"
-          fetchPriority="high"
-          height={768}
-          priority
-          sizes="100vw"
-          src="/brand/campus-gate.png"
-          width={1024}
-        />
+      {/* Photo frame above the solid deep-rust statement band: adapts cleanly across all viewports
+          without the statement ever overlapping the gate lettering (contrast checked in design-tokens). */}
+      <section aria-labelledby="home-statement" className="flex flex-col">
+        <div className="relative h-[clamp(11rem,24vw,19rem)] w-full overflow-clip bg-brand-deep">
+          <Image
+            alt=""
+            className="h-full w-full object-cover object-[50%_38%]"
+            fetchPriority="high"
+            height={768}
+            priority
+            sizes="100vw"
+            src="/brand/campus-gate.png"
+            width={1024}
+          />
+        </div>
         <div className="w-full bg-brand-deep py-4 text-center text-on-brand-deep md:py-5">
           <div className="container">
             <h1
-              className="mx-auto max-w-[64rem] text-[clamp(1.75rem,1.2rem+2.2vw,3rem)] font-semibold leading-tight [overflow-wrap:anywhere]"
+              className="mx-auto max-w-[64rem] text-[clamp(1.5rem,1.1rem+2vw,2.75rem)] font-semibold leading-tight [overflow-wrap:anywhere]"
               id="home-statement"
             >
               {HOME_STATEMENT}
