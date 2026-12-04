@@ -6,7 +6,7 @@ import config from '@/payload.config'
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 describe('people fields', () => {
-  it('requires a text position inside terms', async () => {
+  it('supports an optional text position inside terms', async () => {
     const resolved = await config
     const people = resolved.collections.find((c) => c.slug === 'people')
     expect(people).toBeDefined()
@@ -17,24 +17,24 @@ describe('people fields', () => {
     const position = terms!.fields.find((f) => 'name' in f && f.name === 'position')
     expect(position).toBeDefined()
     expect(position!.type).toBe('text')
-    expect((position as { required?: boolean }).required).toBe(true)
+    expect((position as { required?: boolean }).required).toBeFalsy()
   })
 })
 
 describe('people fields', () => {
-  it('requires a corporateEmail email field at person level', async () => {
+  it('supports an optional corporateEmail email field at person level', async () => {
     const resolved = await config
     const people = resolved.collections.find((c) => c.slug === 'people')
     expect(people).toBeDefined()
     const corporateEmail = people!.fields.find((f) => 'name' in f && f.name === 'corporateEmail')
     expect(corporateEmail).toBeDefined()
     expect(corporateEmail!.type).toBe('email')
-    expect((corporateEmail as { required?: boolean }).required).toBe(true)
+    expect((corporateEmail as { required?: boolean }).required).toBeFalsy()
   })
 })
 
 describe('people fields', () => {
-  it('requires a profilePicture upload related to media at person level', async () => {
+  it('supports an optional profilePicture upload related to media at person level', async () => {
     const resolved = await config
     const people = resolved.collections.find((c) => c.slug === 'people')
     expect(people).toBeDefined()
@@ -42,12 +42,12 @@ describe('people fields', () => {
     expect(profilePicture).toBeDefined()
     expect(profilePicture!.type).toBe('upload')
     expect((profilePicture as { relationTo?: string }).relationTo).toBe('media')
-    expect((profilePicture as { required?: boolean }).required).toBe(true)
+    expect((profilePicture as { required?: boolean }).required).toBeFalsy()
   })
 })
 
 describe('people fields', () => {
-  it('requires a socialLinks array at person level with required inner url', async () => {
+  it('supports an optional socialLinks array at person level with required inner url', async () => {
     const resolved = await config
     const people = resolved.collections.find((c) => c.slug === 'people')
     expect(people).toBeDefined()
@@ -56,7 +56,7 @@ describe('people fields', () => {
     )
     expect(socialLinks).toBeDefined()
     expect(socialLinks!.type).toBe('array')
-    expect((socialLinks as { required?: boolean }).required).toBe(true)
+    expect((socialLinks as { required?: boolean }).required).toBeFalsy()
     const url = socialLinks!.fields.find((f) => 'name' in f && f.name === 'url')
     expect(url).toBeDefined()
     expect((url as { required?: boolean }).required).toBe(true)

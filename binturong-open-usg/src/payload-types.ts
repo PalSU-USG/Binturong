@@ -482,8 +482,8 @@ export interface Category {
 export interface User {
   id: number;
   name?: string | null;
-  role?: ('editor' | 'publisher' | 'admin' | 'super_admin') | null;
-  disabled?: boolean | null;
+  role: 'editor' | 'publisher' | 'admin' | 'super_admin';
+  disabled: boolean;
   authRevision: number;
   updatedAt: string;
   createdAt: string;
@@ -1396,7 +1396,7 @@ export interface Person {
    * The name as it should appear on the site.
    */
   name: string;
-  corporateEmail: string;
+  corporateEmail?: string | null;
   /**
    * Each time this person held an office. Add one row per position.
    */
@@ -1409,7 +1409,7 @@ export interface Person {
         /**
          * The role or position held.
          */
-        position: string;
+        position?: string | null;
         /**
          * Optional. The first day in this position.
          */
@@ -1425,12 +1425,14 @@ export interface Person {
         id?: string | null;
       }[]
     | null;
-  socialLinks: {
-    label?: string | null;
-    url: string;
-    id?: string | null;
-  }[];
-  profilePicture: number | Media;
+  socialLinks?:
+    | {
+        label?: string | null;
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  profilePicture?: (number | null) | Media;
   /**
    * Set by the site when a publisher first makes this live. It cannot be edited.
    */

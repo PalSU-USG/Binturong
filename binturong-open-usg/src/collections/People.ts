@@ -7,6 +7,7 @@ import {
 import { domainTransitionEndpoints } from './shared/domainTransitionEndpoints'
 import type { CollectionConfig } from 'payload'
 import { authenticated } from '@/access/authenticated'
+import { getActiveAccount } from '@/access/activeAccount'
 import { deleteDraftContent, readPublishedOrStaff } from '@/access/contentAccess'
 import { plainFields } from '@/admin/plainFields'
 import { protectDomainWrites } from './shared/protectDomainWrites'
@@ -34,7 +35,11 @@ export const People: CollectionConfig = {
     ...plainFields(
       [
         { name: 'name', type: 'text', required: true },
-        { name: 'corporateEmail', type: 'email', required: true },
+        {
+          name: 'corporateEmail',
+          type: 'email',
+          access: { read: async ({ req }) => Boolean(await getActiveAccount(req)) },
+        },
         {
           name: 'terms',
           type: 'array',
@@ -46,7 +51,7 @@ export const People: CollectionConfig = {
               required: true,
               index: true,
             },
-            { name: 'position', type: 'text', required: true },
+            { name: 'position', type: 'text' },
             { name: 'startDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'MMMM d, yyyy' } } },
             { name: 'endDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'MMMM d, yyyy' } } },
             {
@@ -83,13 +88,12 @@ export const People: CollectionConfig = {
     {
       name: 'socialLinks',
       type: 'array',
-      required: true,
       fields: [
         { name: 'label', type: 'text' },
         { name: 'url', type: 'text', required: true },
       ],
     },
-    { name: 'profilePicture', type: 'upload', relationTo: 'media', required: true },
+    { name: 'profilePicture', type: 'upload', relationTo: 'media' },
     ...domainHistory('name'),
   ],
   hooks: {

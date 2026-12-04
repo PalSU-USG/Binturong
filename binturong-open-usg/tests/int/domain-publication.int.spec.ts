@@ -1107,6 +1107,7 @@ describe('reviewed domain publication', () => {
     await transition('offices', office.id)
     const person = await create('people', {
       name: 'Synthetic public office holder',
+      corporateEmail: 'synthetic-private-person@example.invalid',
       terms: [{ office: office.id }],
     })
     await transition('people', person.id)
@@ -1125,6 +1126,22 @@ describe('reviewed domain publication', () => {
       overrideAccess: false,
     })
     expect(publicPerson.terms?.[0].office).toMatchObject({ name: officeName })
+    const readPerson = (role?: UserRole) =>
+      handleEndpoints({
+        config,
+        request: new Request(`http://127.0.0.1:3003/api/people/${person.id}`, {
+          headers: role ? { Authorization: `JWT ${fixtures.tokens[role]}` } : undefined,
+        }),
+      })
+    const publicResponse = await readPerson()
+    expect(publicResponse.status).toBe(200)
+    expect(await publicResponse.json()).not.toHaveProperty('corporateEmail')
+    const staffResponse = await readPerson('publisher')
+    expect(staffResponse.status).toBe(200)
+    expect(await staffResponse.json()).toHaveProperty(
+      'corporateEmail',
+      'synthetic-private-person@example.invalid',
+    )
     expect(JSON.stringify(publicPerson)).not.toContain('Synthetic private office draft')
     const graphql = async (query: string, role?: UserRole) =>
       (

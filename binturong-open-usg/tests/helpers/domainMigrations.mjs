@@ -127,8 +127,10 @@ if (!process.argv[3]) {
       alter default privileges for role postgres in schema public grant all on sequences to anon, authenticated, service_role;
       alter default privileges for role postgres in schema public grant all on functions to anon, authenticated, service_role;
     `)
-    const accessRequestsMigration = migrations.at(-1)
-    assert.equal(accessRequestsMigration.name, '20261121_112130_staff_access_requests')
+    const accessRequestsMigration = migrations.find(({ name }) => name === '20261121_112130_staff_access_requests')
+    assert(accessRequestsMigration, 'staff access requests migration is registered')
+    const peopleContactMigration = migrations.find(({ name }) => name.endsWith('_people_contact_fields'))
+    assert(peopleContactMigration, 'People contact fields migration is registered')
     let baseline, predecessor, beforeDocumentSessions, beforeNavigation, userID, searchID
     if (mode === 'populated') {
       await payload.db.migrate({ migrations: migrations.slice(0, 1) })
@@ -347,6 +349,7 @@ if (!process.argv[3]) {
     )
     await assert.rejects(
       payload.db.drizzle.transaction(async (db) => {
+        await peopleContactMigration.down({ db })
         await accessRequestsMigration.down({ db })
         await migrations[14].down({ db })
         const restored = await db.execute(sql.raw(dataAPIExposure))
