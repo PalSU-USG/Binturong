@@ -172,6 +172,7 @@ describe('plain language', () => {
             }
           | undefined
         if (admin?.hidden === true || admin?.disabled === true) continue
+        if (field.type === 'ui') continue
         if ('name' in field && field.name === '_status') continue // supplied and translated by the admin itself
         if (field.type === 'tabs' || field.type === 'row' || field.type === 'collapsible') {
           if (field.type === 'tabs') for (const tab of field.tabs) check(where, tab.fields, deep)

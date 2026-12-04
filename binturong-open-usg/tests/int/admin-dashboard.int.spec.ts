@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { createLocalReq, getPayload, type Payload } from 'payload'
+import { createLocalReq, getPayload, type Payload, type PayloadRequest } from 'payload'
 
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import config from '@/payload.config'
 import AdminHome from '@/admin/dashboard'
-import { loadDrafts, loadRecentChanges } from '@/admin/dashboard/queries'
+import { loadDrafts, loadRecentChanges, loadSetupStatus } from '@/admin/dashboard/queries'
 import { syntheticContent as content } from '../helpers/contentFixtures'
 import { createAccessFixtures, removeTestAccounts } from '../helpers/accessFixtures'
 
@@ -197,7 +197,7 @@ describe('dashboard queries', () => {
     expect(result.items.find((item) => item.id === live.id)?.type).toBe('Post')
   })
 
-  it('renders_each_home_row_with_type_age_and_one_action_button', async () => {
+  it('renders_each_home_row_with_type_age_and_action_button', async () => {
     const draft = await issuance('resolution', 'Rendered resolution')
     const render = async (role: 'editor' | 'publisher') =>
       renderToStaticMarkup(
@@ -207,24 +207,31 @@ describe('dashboard queries', () => {
       )
     const section = (html: string, id: string) =>
       html.match(new RegExp(`id="${id}-section".*?</section>`, 's'))?.[0] ?? ''
-    const rows = (html: string) => html.match(/<li>.*?<\/li>/gs) ?? []
+    const rows = (html: string) =>
+      (html.match(/<tbody>(.*?)<\/tbody>/s)?.[1] ?? '').match(/<tr>.*?<\/tr>/gs) ?? []
 
     const mine = rows(section(await render('editor'), 'your-drafts')).find((row) =>
       row.includes(draft.title),
     )
     expect(mine).toBeDefined()
-    expect(mine).toContain('Resolution. Saved ')
-    const mineLinks = mine!.match(/<a [^>]*>(.*?)<\/a>/gs) ?? []
-    expect(mineLinks).toHaveLength(1)
-    expect(mineLinks[0]).toMatch(/^<a [^>]*>Continue/)
-    expect(mineLinks[0]).toContain(draft.title)
+    expect(mine).toContain('<td>Resolution</td>')
+    expect(mine).toMatch(/Continue<span[^>]*>: .*Rendered resolution/)
 
     const waiting = rows(section(await render('publisher'), 'waiting'))
     expect(waiting.length).toBeGreaterThan(0)
     for (const row of waiting) {
-      const links = row.match(/<a [^>]*>(.*?)<\/a>/gs) ?? []
-      expect(links).toHaveLength(1)
-      expect(links[0]).toMatch(/^<a [^>]*>Open and review/)
+      expect(row).toContain('Open and review')
     }
+  })
+
+  it('checks setup status with staff access and refuses anonymous requests', async () => {
+    const staff = await loadSetupStatus(await reqFor('editor'))
+    expect(staff.ok).toBe(true)
+    if (staff.ok) {
+      expect(typeof staff.status.hasOrganizations).toBe('boolean')
+      expect(typeof staff.status.hasAcademicYears).toBe('boolean')
+    }
+    const anonymous = { payload, user: null } as unknown as PayloadRequest
+    expect((await loadSetupStatus(anonymous)).ok).toBe(false)
   })
 })

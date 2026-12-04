@@ -1,51 +1,124 @@
 import React from 'react'
 import type { AdminViewServerProps } from 'payload'
+import {
+  BarChart3,
+  Building2,
+  CheckCircle2,
+  Circle,
+  Clock,
+  FilePlus2,
+  Gavel,
+  HelpCircle,
+  Megaphone,
+  Menu,
+  UserPlus,
+} from 'lucide-react'
 
 import { hasRole } from '@/access/roles'
 import { adminCopy } from '@/admin/copy'
-import { loadDrafts, loadRecentChanges, type DashboardResult } from './queries'
+import {
+  loadDrafts,
+  loadRecentChanges,
+  loadSetupStatus,
+  type DashboardResult,
+  type DraftItem,
+  type RecentItem,
+} from './queries'
 import './index.scss'
 
 type Permission = boolean | { permission?: boolean } | undefined
 const allowed = (value: Permission) =>
   value === true || (typeof value === 'object' && value.permission === true)
 
-type Task = { label: string; help: string; href: string; show: boolean }
+const when = (value: string) =>
+  new Date(value).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })
 
-function List<T extends { href: string; title?: string }>({
+function DraftsCard({
   heading,
   id,
   result,
   empty,
   linkLabel,
-  detail,
 }: {
   heading: string
   id: string
-  result: DashboardResult<T>
+  result: DashboardResult<DraftItem>
   empty: string
   linkLabel: string
-  detail: (item: T) => string
 }) {
   return (
-    <section aria-labelledby={id} className="admin-home__section" id={`${id}-section`}>
-      <h2 id={id}>{heading}</h2>
+    <section aria-labelledby={id} className="admin-home__card" id={`${id}-section`}>
+      <div className="admin-home__card-header">
+        <h2 id={id}>{heading}</h2>
+      </div>
       {!result.ok ? (
         <p role="alert" className="admin-home__error">
           {result.error}
         </p>
       ) : result.items.length === 0 ? (
-        <p>{empty}</p>
+        <p className="admin-home__empty">
+          <Clock size={15} aria-hidden="true" />
+          <span>{empty}</span>
+        </p>
       ) : (
-        <ul>
+        <div className="admin-home__table-wrap">
+          <table className="admin-home__table">
+            <thead>
+              <tr>
+                <th scope="col">Title</th>
+                <th scope="col">Type</th>
+                <th scope="col">Saved</th>
+                <th scope="col">
+                  <span className="visually-hidden">Action</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.items.map((item) => (
+                <tr key={item.href}>
+                  <td className="admin-home__cell-title">
+                    <a href={item.href}>{item.title || 'Untitled'}</a>
+                  </td>
+                  <td>{item.type}</td>
+                  <td className="admin-home__cell-muted">{when(item.updatedAt)}</td>
+                  <td className="admin-home__cell-action">
+                    <a className="admin-home__btn" href={item.href}>
+                      {linkLabel}
+                      <span className="visually-hidden">: {item.title || 'Untitled'}</span>
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function RecentCard({ result }: { result: DashboardResult<RecentItem> }) {
+  return (
+    <section aria-labelledby="recent" className="admin-home__card" id="recent-section">
+      <div className="admin-home__card-header">
+        <h2 id="recent">{adminCopy.recentTitle}</h2>
+      </div>
+      {!result.ok ? (
+        <p role="alert" className="admin-home__error">
+          {result.error}
+        </p>
+      ) : result.items.length === 0 ? (
+        <p className="admin-home__empty">{adminCopy.recentEmpty}</p>
+      ) : (
+        <ul className="admin-home__recent-list">
           {result.items.map((item) => (
             <li key={item.href}>
-              <span className="admin-home__item-title">{item.title || 'Untitled'}</span>
-              <span className="admin-home__detail">{detail(item)}</span>
-              <a className="admin-home__action" href={item.href}>
-                {linkLabel}
-                <span className="visually-hidden">: {item.title || 'Untitled'}</span>
+              <a className="admin-home__recent-link" href={item.href}>
+                {item.title || 'Untitled'}
               </a>
+              <span className="admin-home__recent-meta">
+                {item.type} · {item.action} {when(item.at)}
+              </span>
             </li>
           ))}
         </ul>
@@ -53,9 +126,6 @@ function List<T extends { href: string; title?: string }>({
     </section>
   )
 }
-
-const when = (value: string) =>
-  new Date(value).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })
 
 export default async function AdminHome({ initPageResult }: AdminViewServerProps) {
   const { req, permissions } = initPageResult
@@ -67,99 +137,194 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
     (permissions?.globals?.header as { update?: Permission } | undefined)?.update,
   )
 
-  const [mine, waiting, recent] = await Promise.all([
+  const [mine, waiting, recent, setup] = await Promise.all([
     loadDrafts(req, { mine: true }),
     canPublish ? loadDrafts(req, { oldestFirst: true }) : Promise.resolve(null),
     loadRecentChanges(req),
+    loadSetupStatus(req),
   ])
 
-  const tasks: Task[] = [
-    {
-      label: adminCopy.taskPost,
-      help: adminCopy.taskPostHelp,
-      href: '/admin/collections/posts/create',
-      show: can('posts'),
-    },
-    {
-      label: adminCopy.taskIssuance,
-      help: adminCopy.taskIssuanceHelp,
-      href: '/admin/collections/issuances/create',
-      show: can('issuances'),
-    },
-    {
-      label: adminCopy.taskReport,
-      help: adminCopy.taskReportHelp,
-      href: '/admin/collections/documents',
-      show: can('reports'),
-    },
-    {
-      label: adminCopy.taskPerson,
-      help: adminCopy.taskPersonHelp,
-      href: '/admin/collections/people/create',
-      show: can('people'),
-    },
-    {
-      label: adminCopy.taskMenu,
-      help: adminCopy.taskMenuHelp,
-      href: '/admin/globals/header',
-      show: canEditMenu,
-    },
-    {
-      label: adminCopy.taskWaiting,
-      help: adminCopy.taskWaitingHelp,
-      href: '#waiting-section',
-      show: canPublish,
-    },
-    {
-      label: adminCopy.taskHowTo,
-      help: adminCopy.taskHowToHelp,
-      href: '/admin/how-to',
-      show: true,
-    },
-  ]
+  const showSetup =
+    setup.ok && (!setup.status.hasOrganizations || !setup.status.hasAcademicYears)
+  const setupDoneCount = setup.ok
+    ? Number(setup.status.hasOrganizations) + Number(setup.status.hasAcademicYears)
+    : 0
 
   return (
     <div className="admin-home">
-      <h1>{adminCopy.homeTitle}</h1>
-      <p>{adminCopy.homeIntro}</p>
-      <ul className="admin-home__tasks">
-        {tasks
-          .filter((task) => task.show)
-          .map((task) => (
-            <li key={task.label}>
-              <a className="admin-home__task" href={task.href}>
-                <span className="admin-home__task-label">{task.label}</span>
-                <span className="admin-home__task-help">{task.help}</span>
-              </a>
-            </li>
-          ))}
-      </ul>
-      <List
-        heading={adminCopy.yourDrafts}
-        id="your-drafts"
-        result={mine}
-        empty={adminCopy.yourDraftsEmpty}
-        linkLabel={adminCopy.continue}
-        detail={(item) => `${item.type}. Saved ${when(item.updatedAt)}`}
-      />
-      {waiting && (
-        <List
-          heading={adminCopy.waitingTitle}
-          id="waiting"
-          result={waiting}
-          empty={adminCopy.waitingEmpty}
-          linkLabel={adminCopy.openAndReview}
-          detail={(item) => `${item.type}. Saved ${when(item.updatedAt)}`}
-        />
-      )}
-      <List
-        heading={adminCopy.recentTitle}
-        id="recent"
-        result={recent}
-        empty={adminCopy.recentEmpty}
-        linkLabel={adminCopy.open}
-        detail={(item) => `${item.type}. ${item.action} ${when(item.at)}`}
-      />
+      <header className="admin-home__top">
+        <div>
+          <h1 className="admin-home__title">Dashboard</h1>
+          <p className="admin-home__intro">{adminCopy.homeIntro}</p>
+        </div>
+        {can('issuances') && (
+          <a className="admin-home__primary-btn" href="/admin/collections/issuances">
+            <FilePlus2 size={16} aria-hidden="true" />
+            <span>{adminCopy.taskIssuance}</span>
+          </a>
+        )}
+      </header>
+
+      <div className="admin-home__grid">
+        <div className="admin-home__col">
+          <section aria-labelledby="start-heading" className="admin-home__card">
+            <div className="admin-home__card-header">
+              <h2 id="start-heading">{adminCopy.homeTitle}</h2>
+            </div>
+            <div className="admin-home__task-list">
+              {can('issuances') && (
+                <a className="admin-home__task-row" href="/admin/collections/issuances/create">
+                  <span className="admin-home__task-icon" aria-hidden="true">
+                    <Gavel size={18} />
+                  </span>
+                  <span className="admin-home__task-body">
+                    <strong className="admin-home__task-label">Issuance</strong>
+                    <span className="admin-home__task-help">{adminCopy.taskIssuanceHelp}</span>
+                  </span>
+                </a>
+              )}
+              {can('posts') && (
+                <a className="admin-home__task-row" href="/admin/collections/posts/create">
+                  <span className="admin-home__task-icon" aria-hidden="true">
+                    <Megaphone size={18} />
+                  </span>
+                  <span className="admin-home__task-body">
+                    <strong className="admin-home__task-label">{adminCopy.taskPost}</strong>
+                    <span className="admin-home__task-help">{adminCopy.taskPostHelp}</span>
+                  </span>
+                </a>
+              )}
+              {can('reports') && (
+                <a className="admin-home__task-row" href="/admin/collections/documents">
+                  <span className="admin-home__task-icon" aria-hidden="true">
+                    <BarChart3 size={18} />
+                  </span>
+                  <span className="admin-home__task-body">
+                    <strong className="admin-home__task-label">{adminCopy.taskReport}</strong>
+                    <span className="admin-home__task-help">{adminCopy.taskReportHelp}</span>
+                  </span>
+                </a>
+              )}
+              <div className="admin-home__quick-pills">
+                {can('people') && (
+                  <a className="admin-home__pill" href="/admin/collections/people/create">
+                    <UserPlus size={14} aria-hidden="true" />
+                    <span>{adminCopy.taskPerson}</span>
+                  </a>
+                )}
+                {can('offices') && (
+                  <a className="admin-home__pill" href="/admin/collections/offices/create">
+                    <Building2 size={14} aria-hidden="true" />
+                    <span>{adminCopy.taskOffice}</span>
+                  </a>
+                )}
+                {canEditMenu && (
+                  <a className="admin-home__pill" href="/admin/globals/header">
+                    <Menu size={14} aria-hidden="true" />
+                    <span>{adminCopy.taskMenu}</span>
+                  </a>
+                )}
+                <a className="admin-home__pill" href="/admin/how-to">
+                  <HelpCircle size={14} aria-hidden="true" />
+                  <span>{adminCopy.taskHowTo}</span>
+                </a>
+              </div>
+            </div>
+          </section>
+
+          <DraftsCard
+            heading={adminCopy.yourDrafts}
+            id="your-drafts"
+            result={mine}
+            empty={adminCopy.yourDraftsEmpty}
+            linkLabel={adminCopy.continue}
+          />
+        </div>
+
+        <div className="admin-home__col">
+          {showSetup && (
+            <section
+              aria-labelledby="setup-heading"
+              className="admin-home__card admin-home__card--accent"
+            >
+              <div className="admin-home__card-header">
+                <h2 id="setup-heading">{adminCopy.setupTitle}</h2>
+                <span className="admin-home__badge">{setupDoneCount} of 2</span>
+              </div>
+              <ul className="admin-home__checklist">
+                <li>
+                  {setup.status.hasOrganizations ? (
+                    <>
+                      <CheckCircle2
+                        size={16}
+                        className="admin-home__check-done"
+                        aria-hidden="true"
+                      />
+                      <span className="admin-home__check-text admin-home__check-text--done">
+                        <span className="visually-hidden">Done: </span>
+                        {adminCopy.setupOrg}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Circle size={16} className="admin-home__check-todo" aria-hidden="true" />
+                      <span className="admin-home__check-text">{adminCopy.setupOrg}</span>
+                      {can('organizations') && (
+                        <a
+                          className="admin-home__strong-btn"
+                          href="/admin/collections/organizations/create"
+                        >
+                          {adminCopy.setupAdd}
+                        </a>
+                      )}
+                    </>
+                  )}
+                </li>
+                <li>
+                  {setup.status.hasAcademicYears ? (
+                    <>
+                      <CheckCircle2
+                        size={16}
+                        className="admin-home__check-done"
+                        aria-hidden="true"
+                      />
+                      <span className="admin-home__check-text admin-home__check-text--done">
+                        <span className="visually-hidden">Done: </span>
+                        {adminCopy.setupYear}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Circle size={16} className="admin-home__check-todo" aria-hidden="true" />
+                      <span className="admin-home__check-text">{adminCopy.setupYear}</span>
+                      {can('academic-years') && (
+                        <a
+                          className="admin-home__strong-btn"
+                          href="/admin/collections/academic-years/create"
+                        >
+                          {adminCopy.setupAdd}
+                        </a>
+                      )}
+                    </>
+                  )}
+                </li>
+              </ul>
+            </section>
+          )}
+
+          {waiting && (
+            <DraftsCard
+              heading={adminCopy.waitingTitle}
+              id="waiting"
+              result={waiting}
+              empty={adminCopy.waitingEmpty}
+              linkLabel={adminCopy.openAndReview}
+            />
+          )}
+
+          <RecentCard result={recent} />
+        </div>
+      </div>
     </div>
   )
 }

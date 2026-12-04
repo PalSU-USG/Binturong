@@ -1,124 +1,399 @@
 .admin-home {
-  max-width: 60rem;
-  padding: var(--base);
-  font-size: 1rem;
+  --dash-surface: var(--usg-surface, #ffffff);
+  --dash-border: var(--usg-border, #ddd5cc);
+  --dash-divider: var(--usg-divider, #eee8e2);
+  --dash-text: var(--usg-text, #1f1a16);
+  --dash-muted: var(--usg-muted, #5f564e);
+  --dash-btn-border: var(--usg-btn-border, #b9aea3);
+  --dash-accent: var(--usg-accent, #f6931e);
+  --dash-on-accent: var(--usg-on-accent, #1f1a16);
+  --dash-link: var(--usg-link, #70430c);
+  --dash-strong-bg: var(--usg-strong-bg, #1f1a16);
+  --dash-strong-text: var(--usg-strong-text, #ffffff);
+  --dash-ok: var(--usg-ok, #1f6b3a);
+  --dash-hover: rgba(112, 67, 12, 0.06);
 
-  h1 {
-    margin-bottom: 0.25rem;
+  max-width: 72rem;
+  padding: 1.25rem 1.5rem 2.5rem;
+  font-size: 0.875rem;
+  color: var(--dash-text);
+  box-sizing: border-box;
+
+  &__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1.125rem;
   }
 
-  &__tasks {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-    gap: 0.75rem;
-    list-style: none;
-    margin: 1rem 0 2rem;
-    padding: 0;
+  &__title {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.25;
   }
 
-  &__task {
-    display: block;
-    height: 100%;
-    padding: 1rem;
-    border: 2px solid var(--theme-elevation-300);
-    border-radius: 0.5rem;
-    background: var(--theme-elevation-50);
-    color: var(--theme-text);
+  &__intro {
+    margin: 0.25rem 0 0;
+    color: var(--dash-muted);
+    font-size: 0.875rem;
+  }
+
+  &__primary-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 34px;
+    padding: 0 0.875rem;
+    border-radius: 4px;
+    background: var(--dash-accent);
+    color: var(--dash-on-accent);
+    font-weight: 700;
     text-decoration: none;
 
     &:hover {
-      border-color: var(--theme-text);
+      filter: brightness(0.95);
     }
 
     &:focus-visible {
-      outline: 3px solid var(--theme-text);
+      outline: 3px solid var(--dash-text);
       outline-offset: 2px;
     }
   }
 
-  &__task-label {
-    display: block;
-    font-size: 1.125rem;
-    font-weight: 700;
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 1.125rem;
+    align-items: start;
   }
 
-  &__task-help {
-    display: block;
-    margin-top: 0.25rem;
+  &__col {
+    display: flex;
+    flex-direction: column;
+    gap: 1.125rem;
+    min-width: 0;
   }
 
-  &__section {
-    margin-bottom: 2rem;
+  &__card {
+    background: var(--dash-surface);
+    border: 1px solid var(--dash-border);
+    border-radius: 6px;
+    min-width: 0;
 
-    ul {
+    &--accent {
+      border-top: 3px solid var(--dash-accent);
+    }
+  }
+
+  &__card-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--dash-divider);
+
+    h2 {
       margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    // Title and detail stacked on the left, the one action button on the right.
-    li {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 0.25rem 1rem;
-      align-items: center;
-      padding: 0.5rem 0;
-      border-bottom: 1px solid var(--theme-elevation-150);
+      font-size: 0.875rem;
+      font-weight: 700;
+      line-height: 1.3;
     }
   }
 
-  &__item-title {
-    grid-column: 1;
-    font-weight: 600;
+  &__badge {
+    font-size: 0.75rem;
+    color: var(--dash-muted);
+    white-space: nowrap;
   }
 
-  &__detail {
-    grid-column: 1;
-    color: var(--theme-elevation-800);
+  &__task-list {
+    padding: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
 
-  &__action {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+  &__task-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.625rem;
+    border-radius: 4px;
+    color: var(--dash-text);
+    text-decoration: none;
+
+    &:hover {
+      background: var(--dash-hover);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--dash-text);
+      outline-offset: 2px;
+    }
+  }
+
+  &__task-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    // px, not rem: the admin root font size is Payload's, and the target must stay 44px.
-    min-height: 44px;
-    padding: 0 1rem;
-    border: 2px solid var(--theme-elevation-300);
-    border-radius: 0.25rem;
-    background: var(--theme-elevation-50);
-    color: var(--theme-text);
+    color: var(--dash-link);
+    flex-shrink: 0;
+  }
+
+  &__task-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__task-label {
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  &__task-help {
+    font-size: 0.8125rem;
+    color: var(--dash-muted);
+    margin-top: 2px;
+  }
+
+  &__quick-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.625rem 0.625rem 0.375rem;
+    margin-top: 0.25rem;
+    border-top: 1px solid var(--dash-divider);
+  }
+
+  &__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 30px;
+    padding: 0 0.625rem;
+    border: 1px solid var(--dash-btn-border);
+    border-radius: 4px;
+    background: var(--dash-surface);
+    color: var(--dash-text);
+    font-size: 0.8125rem;
     font-weight: 600;
     text-decoration: none;
 
     &:hover {
-      border-color: var(--theme-text);
+      border-color: var(--dash-text);
     }
 
     &:focus-visible {
-      outline: 3px solid var(--theme-text);
+      outline: 3px solid var(--dash-text);
       outline-offset: 2px;
     }
   }
 
-  @media (max-width: 30rem) {
-    &__section li {
-      grid-template-columns: 1fr;
+  &__table-wrap {
+    overflow-x: auto;
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+
+    th {
+      text-align: left;
+      padding: 0.5rem 1rem;
+      font-weight: 600;
+      color: var(--dash-muted);
     }
 
-    &__action {
-      grid-column: 1;
-      grid-row: auto;
+    td {
+      padding: 0.5rem 1rem;
+      border-top: 1px solid var(--dash-divider);
+      vertical-align: middle;
     }
+  }
+
+  &__cell-title {
+    font-weight: 600;
+
+    a {
+      color: var(--dash-text);
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  &__cell-muted {
+    color: var(--dash-muted);
+    white-space: nowrap;
+  }
+
+  &__cell-action {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    padding: 0 0.625rem;
+    border: 1px solid var(--dash-btn-border);
+    border-radius: 4px;
+    background: var(--dash-surface);
+    color: var(--dash-text);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      border-color: var(--dash-text);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--dash-text);
+      outline-offset: 2px;
+    }
+  }
+
+  &__strong-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    padding: 0 0.625rem;
+    border-radius: 4px;
+    background: var(--dash-strong-bg);
+    color: var(--dash-strong-text);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:focus-visible {
+      outline: 3px solid var(--dash-text);
+      outline-offset: 2px;
+    }
+  }
+
+  &__checklist {
+    margin: 0;
+    padding: 0.375rem 0.5rem;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      min-height: 36px;
+      padding: 0.25rem 0.5rem;
+    }
+  }
+
+  &__check-done {
+    color: var(--dash-ok);
+    flex-shrink: 0;
+  }
+
+  &__check-todo {
+    color: var(--dash-muted);
+    flex-shrink: 0;
+  }
+
+  &__check-text {
+    flex: 1;
+    font-weight: 600;
+
+    &--done {
+      font-weight: 400;
+      color: var(--dash-muted);
+      text-decoration: line-through;
+    }
+  }
+
+  &__empty {
+    margin: 0;
+    padding: 0.875rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--dash-muted);
+  }
+
+  &__recent-list {
+    margin: 0;
+    padding: 0.5rem 1rem 0.875rem;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.25rem 0.75rem;
+      padding-top: 0.375rem;
+      border-top: 1px solid var(--dash-divider);
+
+      &:first-child {
+        border-top: 0;
+        padding-top: 0;
+      }
+    }
+  }
+
+  &__recent-link {
+    color: var(--dash-link);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &__recent-meta {
+    font-size: 0.75rem;
+    color: var(--dash-muted);
   }
 
   &__error {
+    margin: 0.75rem 1rem;
     padding: 0.75rem;
     border: 2px solid var(--theme-error-500);
-    border-radius: 0.25rem;
+    border-radius: 4px;
   }
+
+  @media (max-width: 30rem) {
+    padding: 1rem 0.75rem 2rem;
+  }
+}
+
+[data-theme='dark'] .admin-home {
+  --dash-surface: var(--usg-surface, #201912);
+  --dash-border: var(--usg-border, #3a2e24);
+  --dash-divider: var(--usg-divider, #2e241c);
+  --dash-text: var(--usg-text, #f3ece4);
+  --dash-muted: var(--usg-muted, #c2b3a3);
+  --dash-btn-border: var(--usg-btn-border, #6b5a4a);
+  --dash-accent: var(--usg-accent, #f6931e);
+  --dash-on-accent: var(--usg-on-accent, #1f1a16);
+  --dash-link: var(--usg-link, #f2b366);
+  --dash-strong-bg: var(--usg-strong-bg, #f3ece4);
+  --dash-strong-text: var(--usg-strong-text, #1f1a16);
+  --dash-ok: var(--usg-ok, #6fcf97);
+  --dash-hover: rgba(242, 179, 102, 0.08);
 }
 
 .visually-hidden {

@@ -120,6 +120,38 @@ export async function loadDrafts(
   return { ok: true, items: items.slice(0, LIMIT) }
 }
 
+export type SetupStatus = {
+  hasOrganizations: boolean
+  hasAcademicYears: boolean
+}
+
+export async function loadSetupStatus(
+  req: PayloadRequest,
+): Promise<{ ok: true; status: SetupStatus } | { ok: false; error: string }> {
+  try {
+    if (!(await getActiveAccount(req))) return failure
+    const hasAny = async (collection: 'organizations' | 'academic-years') =>
+      (
+        await req.payload.find({
+          collection,
+          draft: true,
+          limit: 1,
+          depth: 0,
+          select: { updatedAt: true } as never,
+          overrideAccess: false,
+          req,
+        })
+      ).totalDocs > 0
+    const [hasOrganizations, hasAcademicYears] = await Promise.all([
+      hasAny('organizations'),
+      hasAny('academic-years'),
+    ])
+    return { ok: true, status: { hasOrganizations, hasAcademicYears } }
+  } catch {
+    return failure
+  }
+}
+
 export type StateCounts = { all: number; draft: number; published: number }
 
 /**
