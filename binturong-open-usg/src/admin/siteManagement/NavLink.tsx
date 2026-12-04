@@ -4,6 +4,7 @@ import React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useAuth } from '@payloadcms/ui'
+import { Settings } from 'lucide-react'
 
 import { hasRole } from '@/access/roles'
 
@@ -20,7 +21,7 @@ export default function SiteManagementNavLink() {
 
   return (
     <div className="nav-group" style={{ marginTop: '0.75rem' }}>
-      <div className="nav-group__toggle" style={{ padding: '0 0.625rem 0.25rem' }}>
+      <div className="nav-group__toggle" style={{ padding: '0.25rem 0.625rem' }}>
         Manage
       </div>
       <Link
@@ -28,7 +29,8 @@ export default function SiteManagementNavLink() {
         href="/admin/site-management"
         aria-current={active ? 'page' : undefined}
       >
-        Site management
+        <Settings size={15} aria-hidden="true" />
+        <span>Site management</span>
       </Link>
     </div>
   )

@@ -1,0 +1,86 @@
+.google-sso {
+  margin-top: 1.25rem;
+
+  &__divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    color: var(--usg-muted);
+    font-size: 0.8125rem;
+
+    &::before,
+    &::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--usg-border);
+    }
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  &__notice {
+    margin: 0;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--usg-border);
+    border-radius: 6px;
+    background: var(--usg-surface);
+    color: var(--usg-text);
+    font-size: 0.875rem;
+
+    &--error {
+      border-color: var(--theme-error-500);
+    }
+  }
+
+  // Google Sign-In Branding Guidelines (light theme default)
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid #747775;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #1f1f1f;
+    font-family: 'Roboto', var(--font-body), sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: 0.25px;
+    cursor: pointer;
+
+    &:hover {
+      background: #f8f9fa;
+      box-shadow: 0 1px 2px rgba(60, 64, 67, 0.3);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--usg-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  &__icon {
+    flex-shrink: 0;
+  }
+}
+
+[data-theme='dark'] .google-sso__btn {
+  background: #131314;
+  border-color: #8e918f;
+  color: #e3e3e3;
+
+  &:hover {
+    background: #1e1f20;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  }
+}

@@ -142,9 +142,8 @@ export async function loadDashboardStats(
           collection,
           draft,
           where,
-          limit: 1,
+          limit: 0,
           depth: 0,
-          select: { updatedAt: true } as never,
           overrideAccess: false,
           req,
         })
@@ -186,9 +185,8 @@ export async function loadSetupStatus(
         await req.payload.find({
           collection,
           draft: true,
-          limit: 1,
+          limit: 0,
           depth: 0,
-          select: { updatedAt: true } as never,
           overrideAccess: false,
           req,
         })
