@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, Contrast, LogOut, User, UserCircle2 } from 'lucide-react'
 import { useAuth, useConfig, useTheme } from '@payloadcms/ui'
 import { formatAdminURL } from 'payload/shared'
@@ -15,8 +15,8 @@ const roleLabels: Record<string, string> = {
 }
 
 /**
- * Compact account dropdown in the USG top bar: identity summary, My account,
- * Theme toggle (light / dark / match device), and Sign out.
+ * Disclosure popover in the USG top bar: identity summary, My account,
+ * Theme toggle (light / dark), and Sign out.
  */
 export default function AccountMenu() {
   const { user } = useAuth()
@@ -24,6 +24,7 @@ export default function AccountMenu() {
   const { theme, autoMode, setTheme } = useTheme()
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const panelId = useId()
 
   useEffect(() => {
     if (!open) return
@@ -58,7 +59,7 @@ export default function AccountMenu() {
       ? 'Theme: dark'
       : 'Theme: light'
 
-  const cycleTheme = () => {
+  const toggleTheme = () => {
     setTheme(theme === 'dark' ? 'light' : 'dark')
   }
 
@@ -67,9 +68,9 @@ export default function AccountMenu() {
       <button
         type="button"
         className="account-menu__trigger"
-        aria-label={`Account menu (${role})`}
-        aria-haspopup="menu"
+        aria-label={`Account (${role})`}
         aria-expanded={open}
+        aria-controls={panelId}
         onClick={() => setOpen((prev) => !prev)}
       >
         <UserCircle2 size={16} aria-hidden="true" />
@@ -78,7 +79,7 @@ export default function AccountMenu() {
       </button>
 
       {open && (
-        <div role="menu" aria-label="Account" className="account-menu__popover">
+        <div id={panelId} className="account-menu__popover">
           <div className="account-menu__identity">
             <div className="account-menu__name">{name}</div>
             <div className="account-menu__meta">
@@ -87,32 +88,17 @@ export default function AccountMenu() {
             </div>
           </div>
 
-          <a
-            role="menuitem"
-            className="account-menu__item"
-            href={accountHref}
-            onClick={() => setOpen(false)}
-          >
+          <a className="account-menu__item" href={accountHref} onClick={() => setOpen(false)}>
             <User size={15} aria-hidden="true" />
             <span>My account</span>
           </a>
 
-          <button
-            type="button"
-            role="menuitem"
-            className="account-menu__item"
-            onClick={cycleTheme}
-          >
+          <button type="button" className="account-menu__item" onClick={toggleTheme}>
             <Contrast size={15} aria-hidden="true" />
             <span>{themeLabel}</span>
           </button>
 
-          <a
-            role="menuitem"
-            className="account-menu__item"
-            href={logoutHref}
-            onClick={() => setOpen(false)}
-          >
+          <a className="account-menu__item" href={logoutHref} onClick={() => setOpen(false)}>
             <LogOut size={15} aria-hidden="true" />
             <span>Sign out</span>
           </a>

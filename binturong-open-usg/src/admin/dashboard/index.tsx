@@ -8,7 +8,6 @@ import {
   Circle,
   Clock,
   FilePlus2,
-  Gavel,
   HelpCircle,
   Megaphone,
   Menu,
@@ -58,7 +57,7 @@ function DraftsCard({
         </p>
       ) : result.items.length === 0 ? (
         <p className="admin-home__empty">
-          <Clock size={15} aria-hidden="true" />
+          <Clock size={16} aria-hidden="true" />
           <span>{empty}</span>
         </p>
       ) : (
@@ -158,7 +157,7 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
         </div>
         {can('issuances') && (
           <Link className="admin-home__primary-btn" href="/admin/collections/issuances">
-            <FilePlus2 size={16} aria-hidden="true" />
+            <FilePlus2 size={18} aria-hidden="true" />
             <span>{adminCopy.taskIssuance}</span>
           </Link>
         )}
@@ -171,17 +170,6 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
               <h2 id="start-heading">{adminCopy.homeTitle}</h2>
             </div>
             <div className="admin-home__task-list">
-              {can('issuances') && (
-                <Link className="admin-home__task-row" href="/admin/collections/issuances/create">
-                  <span className="admin-home__task-icon" aria-hidden="true">
-                    <Gavel size={18} />
-                  </span>
-                  <span className="admin-home__task-body">
-                    <strong className="admin-home__task-label">Issuance</strong>
-                    <span className="admin-home__task-help">{adminCopy.taskIssuanceHelp}</span>
-                  </span>
-                </Link>
-              )}
               {can('posts') && (
                 <Link className="admin-home__task-row" href="/admin/collections/posts/create">
                   <span className="admin-home__task-icon" aria-hidden="true">
@@ -204,30 +192,50 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                   </span>
                 </Link>
               )}
-              <div className="admin-home__quick-pills">
-                {can('people') && (
-                  <Link className="admin-home__pill" href="/admin/collections/people/create">
-                    <UserPlus size={14} aria-hidden="true" />
-                    <span>{adminCopy.taskPerson}</span>
-                  </Link>
-                )}
-                {can('offices') && (
-                  <Link className="admin-home__pill" href="/admin/collections/offices/create">
-                    <Building2 size={14} aria-hidden="true" />
-                    <span>{adminCopy.taskOffice}</span>
-                  </Link>
-                )}
-                {canEditMenu && (
-                  <Link className="admin-home__pill" href="/admin/globals/header">
-                    <Menu size={14} aria-hidden="true" />
-                    <span>{adminCopy.taskMenu}</span>
-                  </Link>
-                )}
-                <Link className="admin-home__pill" href="/admin/how-to">
-                  <HelpCircle size={14} aria-hidden="true" />
-                  <span>{adminCopy.taskHowTo}</span>
+              {can('people') && (
+                <Link className="admin-home__task-row" href="/admin/collections/people/create">
+                  <span className="admin-home__task-icon" aria-hidden="true">
+                    <UserPlus size={18} />
+                  </span>
+                  <span className="admin-home__task-body">
+                    <strong className="admin-home__task-label">{adminCopy.taskPerson}</strong>
+                    <span className="admin-home__task-help">{adminCopy.taskPersonHelp}</span>
+                  </span>
                 </Link>
-              </div>
+              )}
+              {can('offices') && (
+                <Link className="admin-home__task-row" href="/admin/collections/offices/create">
+                  <span className="admin-home__task-icon" aria-hidden="true">
+                    <Building2 size={18} />
+                  </span>
+                  <span className="admin-home__task-body">
+                    <strong className="admin-home__task-label">{adminCopy.taskOffice}</strong>
+                    <span className="admin-home__task-help">
+                      Add an office shown on the organizational chart.
+                    </span>
+                  </span>
+                </Link>
+              )}
+              {canEditMenu && (
+                <Link className="admin-home__task-row" href="/admin/globals/header">
+                  <span className="admin-home__task-icon" aria-hidden="true">
+                    <Menu size={18} />
+                  </span>
+                  <span className="admin-home__task-body">
+                    <strong className="admin-home__task-label">{adminCopy.taskMenu}</strong>
+                    <span className="admin-home__task-help">{adminCopy.taskMenuHelp}</span>
+                  </span>
+                </Link>
+              )}
+              <Link className="admin-home__task-row" href="/admin/how-to">
+                <span className="admin-home__task-icon" aria-hidden="true">
+                  <HelpCircle size={18} />
+                </span>
+                <span className="admin-home__task-body">
+                  <strong className="admin-home__task-label">{adminCopy.taskHowTo}</strong>
+                  <span className="admin-home__task-help">{adminCopy.taskHowToHelp}</span>
+                </span>
+              </Link>
             </div>
           </section>
 
@@ -255,7 +263,7 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                   {setup.status.hasOrganizations ? (
                     <>
                       <CheckCircle2
-                        size={16}
+                        size={18}
                         className="admin-home__check-done"
                         aria-hidden="true"
                       />
@@ -266,7 +274,7 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                     </>
                   ) : (
                     <>
-                      <Circle size={16} className="admin-home__check-todo" aria-hidden="true" />
+                      <Circle size={18} className="admin-home__check-todo" aria-hidden="true" />
                       <span className="admin-home__check-text">{adminCopy.setupOrg}</span>
                       {can('organizations') && (
                         <Link
@@ -283,7 +291,7 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                   {setup.status.hasAcademicYears ? (
                     <>
                       <CheckCircle2
-                        size={16}
+                        size={18}
                         className="admin-home__check-done"
                         aria-hidden="true"
                       />
@@ -294,7 +302,7 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                     </>
                   ) : (
                     <>
-                      <Circle size={16} className="admin-home__check-todo" aria-hidden="true" />
+                      <Circle size={18} className="admin-home__check-todo" aria-hidden="true" />
                       <span className="admin-home__check-text">{adminCopy.setupYear}</span>
                       {can('academic-years') && (
                         <Link

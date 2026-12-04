@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState, type FormEvent } from 'react'
+import React, { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useConfig } from '@payloadcms/ui'
@@ -40,18 +40,40 @@ export default function SiteManagementClient({ data }: { data: SiteManagementDat
   const [requestError, setRequestError] = useState('')
   const [invitePending, setInvitePending] = useState(false)
   const [inviteMessage, setInviteMessage] = useState('')
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const pressedOutsideRef = useRef(false)
+  const roleHelpId = useId()
 
   useEffect(() => {
-    if (!modal && !roleHelpOpen) return
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (modal) {
+      if (!dialog.open) dialog.showModal()
+    } else if (dialog.open) {
+      dialog.close()
+    }
+  }, [modal])
+
+  useEffect(() => {
+    if (!roleHelpOpen) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setModal(null)
-        setRoleHelpOpen(false)
-      }
+      if (event.key === 'Escape') setRoleHelpOpen(false)
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [modal, roleHelpOpen])
+  }, [roleHelpOpen])
+
+  const isOutsideDialog = (event: React.PointerEvent<HTMLDialogElement>) => {
+    const dialog = dialogRef.current
+    if (!dialog) return false
+    const r = dialog.getBoundingClientRect()
+    return (
+      event.clientX < r.left ||
+      event.clientX > r.right ||
+      event.clientY < r.top ||
+      event.clientY > r.bottom
+    )
+  }
 
   async function approveRequest(id: number | string, role: 'editor' | 'publisher') {
     setBusyId(id)
@@ -176,19 +198,14 @@ export default function SiteManagementClient({ data }: { data: SiteManagementDat
                             className="site-mgmt__help-btn"
                             aria-label="What can each role do?"
                             aria-expanded={roleHelpOpen}
-                            aria-controls="role-help"
+                            aria-controls={roleHelpId}
                             onClick={() => setRoleHelpOpen((prev) => !prev)}
                           >
                             ?
                           </button>
                         </span>
                         {roleHelpOpen && (
-                          <div
-                            id="role-help"
-                            role="dialog"
-                            aria-label="Roles"
-                            className="site-mgmt__popover"
-                          >
+                          <div id={roleHelpId} className="site-mgmt__popover">
                             <dl>
                               <div>
                                 <dt>Editor</dt> <dd>writes drafts.</dd>
@@ -318,139 +335,142 @@ export default function SiteManagementClient({ data }: { data: SiteManagementDat
         </div>
       </div>
 
-      {modal && (
-        <div
-          className="site-mgmt__backdrop"
-          role="presentation"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setModal(null)
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="site-mgmt-modal-title"
-            className="site-mgmt__dialog"
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="site-mgmt-modal-title"
+        className="site-mgmt__dialog"
+        onClose={() => {
+          if (dialogRef.current) dialogRef.current.returnValue = ''
+          setModal(null)
+        }}
+        onPointerDown={(event) => {
+          pressedOutsideRef.current = isOutsideDialog(event)
+        }}
+        onPointerUp={(event) => {
+          if (pressedOutsideRef.current && isOutsideDialog(event)) {
+            dialogRef.current?.close()
+          }
+          pressedOutsideRef.current = false
+        }}
+        {...({ closedby: 'any' } as Record<string, string>)}
+      >
+        <div className="site-mgmt__dialog-header">
+          <h1 id="site-mgmt-modal-title">
+            {modal === 'requests' && 'Access requests'}
+            {modal === 'invite' && 'Invite staff by campus email'}
+            {modal === 'recordTypes' && 'Record types'}
+          </h1>
+          <button
+            type="button"
+            className="site-mgmt__close"
+            aria-label="Close dialog"
+            onClick={() => dialogRef.current?.close()}
           >
-            <div className="site-mgmt__dialog-header">
-              <h2 id="site-mgmt-modal-title">
-                {modal === 'requests' && 'Access requests'}
-                {modal === 'invite' && 'Invite staff by campus email'}
-                {modal === 'recordTypes' && 'Record types'}
-              </h2>
-              <button
-                type="button"
-                className="site-mgmt__close"
-                aria-label="Close dialog"
-                onClick={() => setModal(null)}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="site-mgmt__dialog-body">
-              {modal === 'requests' && (
-                <>
-                  {requestError && (
-                    <p role="alert" className="site-mgmt__alert">
-                      {requestError}
-                    </p>
-                  )}
-                  {data.requests.length === 0 ? (
-                    <p className="site-mgmt__empty">No pending access requests.</p>
-                  ) : (
-                    <ul className="site-mgmt__request-list">
-                      {data.requests.map((reqItem) => (
-                        <li key={reqItem.id} className="site-mgmt__request-row">
-                          <div>
-                            <strong>{reqItem.name}</strong>
-                            <div className="site-mgmt__cell-muted">{reqItem.email}</div>
-                          </div>
-                          <div className="site-mgmt__request-actions">
-                            <button
-                              type="button"
-                              className="site-mgmt__btn site-mgmt__btn--accent"
-                              disabled={busyId === reqItem.id}
-                              onClick={() => approveRequest(reqItem.id, 'editor')}
-                            >
-                              Approve as Editor
-                            </button>
-                            <button
-                              type="button"
-                              className="site-mgmt__btn"
-                              disabled={busyId === reqItem.id}
-                              onClick={() => approveRequest(reqItem.id, 'publisher')}
-                            >
-                              Approve as Publisher
-                            </button>
-                            <button
-                              type="button"
-                              className="site-mgmt__btn"
-                              disabled={busyId === reqItem.id}
-                              onClick={() => dismissRequest(reqItem.id)}
-                            >
-                              Dismiss
-                            </button>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              )}
-
-              {modal === 'invite' && (
-                <form className="site-mgmt__form" onSubmit={submitInvite}>
-                  <label>
-                    <span>Campus email</span>
-                    <input autoComplete="email" name="email" required type="email" />
-                  </label>
-                  <label>
-                    <span>Name</span>
-                    <input autoComplete="name" name="name" maxLength={160} />
-                  </label>
-                  <label>
-                    <span>Role</span>
-                    <select name="role" defaultValue="editor">
-                      <option value="editor">Editor</option>
-                      <option value="publisher">Publisher</option>
-                    </select>
-                  </label>
-                  <div className="site-mgmt__form-actions">
-                    <button
-                      type="submit"
-                      className="site-mgmt__btn site-mgmt__btn--accent"
-                      disabled={invitePending}
-                    >
-                      {invitePending ? 'Creating...' : 'Create account'}
-                    </button>
-                  </div>
-                  {inviteMessage && (
-                    <p role="status" className="site-mgmt__status">
-                      {inviteMessage}
-                    </p>
-                  )}
-                </form>
-              )}
-
-              {modal === 'recordTypes' && (
-                <>
-                  <p className="site-mgmt__cell-muted">
-                    Current official issuance types (read-only list).
-                  </p>
-                  <ul className="site-mgmt__types">
-                    {issuanceTypes.map((type) => (
-                      <li key={type.value}>
-                        <strong>{type.label}</strong>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
-          </div>
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
-      )}
+
+        <div className="site-mgmt__dialog-body">
+          {modal === 'requests' && (
+            <>
+              {requestError && (
+                <p role="alert" className="site-mgmt__alert">
+                  {requestError}
+                </p>
+              )}
+              {data.requests.length === 0 ? (
+                <p className="site-mgmt__empty">No pending access requests.</p>
+              ) : (
+                <ul className="site-mgmt__request-list">
+                  {data.requests.map((reqItem) => (
+                    <li key={reqItem.id} className="site-mgmt__request-row">
+                      <div>
+                        <strong>{reqItem.name}</strong>
+                        <div className="site-mgmt__cell-muted">{reqItem.email}</div>
+                      </div>
+                      <div className="site-mgmt__request-actions">
+                        <button
+                          type="button"
+                          className="site-mgmt__btn site-mgmt__btn--accent"
+                          disabled={busyId === reqItem.id}
+                          onClick={() => approveRequest(reqItem.id, 'editor')}
+                        >
+                          Approve as Editor
+                        </button>
+                        <button
+                          type="button"
+                          className="site-mgmt__btn"
+                          disabled={busyId === reqItem.id}
+                          onClick={() => approveRequest(reqItem.id, 'publisher')}
+                        >
+                          Approve as Publisher
+                        </button>
+                        <button
+                          type="button"
+                          className="site-mgmt__btn"
+                          disabled={busyId === reqItem.id}
+                          onClick={() => dismissRequest(reqItem.id)}
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+
+          {modal === 'invite' && (
+            <form className="site-mgmt__form" onSubmit={submitInvite}>
+              <label>
+                <span>Campus email</span>
+                <input autoComplete="email" name="email" required type="email" />
+              </label>
+              <label>
+                <span>Name</span>
+                <input autoComplete="name" name="name" maxLength={160} />
+              </label>
+              <label>
+                <span>Role</span>
+                <select name="role" defaultValue="editor">
+                  <option value="editor">Editor</option>
+                  <option value="publisher">Publisher</option>
+                </select>
+              </label>
+              <div className="site-mgmt__form-actions">
+                <button
+                  type="submit"
+                  className="site-mgmt__btn site-mgmt__btn--accent"
+                  disabled={invitePending}
+                >
+                  {invitePending ? 'Creating...' : 'Create account'}
+                </button>
+              </div>
+              {inviteMessage && (
+                <p role="status" className="site-mgmt__status">
+                  {inviteMessage}
+                </p>
+              )}
+            </form>
+          )}
+
+          {modal === 'recordTypes' && (
+            <>
+              <p className="site-mgmt__cell-muted">
+                Current official issuance types (read-only list).
+              </p>
+              <ul className="site-mgmt__types">
+                {issuanceTypes.map((type) => (
+                  <li key={type.value}>
+                    <strong>{type.label}</strong>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </dialog>
     </div>
   )
 }
