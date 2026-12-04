@@ -46,25 +46,108 @@ export function SmartLink({
   )
 }
 
+const quickLinks = [
+  {
+    label: 'Archives',
+    detail: 'Orders, resolutions & memoranda',
+    href: '/archives',
+  },
+  {
+    label: 'Transparency',
+    detail: 'Financial & accomplishment reports',
+    href: '/transparency',
+  },
+  {
+    label: 'Government',
+    detail: 'Officers, offices & commissions',
+    href: '/government',
+  },
+  {
+    label: 'Search',
+    detail: 'Find records & notices',
+    href: '/search',
+  },
+] as const
+
+/** Akademya-inspired 4-tile quick-access band directly below the hero. */
+export function QuickAccessStrip() {
+  return (
+    <nav
+      aria-label="Quick access"
+      className="border-b border-border border-t-2 border-t-brand bg-card"
+    >
+      <div className="container py-4">
+        <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
+          {quickLinks.map((item) => (
+            <li key={item.href}>
+              <SmartLink
+                className="group flex h-full items-center justify-between gap-3 rounded-md border border-border bg-background px-4 py-3 no-underline transition-colors hover:border-link"
+                href={item.href}
+              >
+                <span className="min-w-0">
+                  <span className="block font-heading text-[length:var(--text-body)] font-semibold text-foreground transition-colors group-hover:text-link">
+                    {item.label}
+                  </span>
+                  <span className="block text-[length:var(--text-label)] text-muted-foreground">
+                    {item.detail}
+                  </span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="shrink-0 font-semibold text-link transition-transform group-hover:translate-x-1"
+                >
+                  →
+                </span>
+              </SmartLink>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </nav>
+  )
+}
+
 export function HomeSection({
   id,
   title,
   all,
+  className = 'pt-12',
+  inverted = false,
   children,
 }: {
   id: string
   title: string
   all?: { label: string; href: string }
+  className?: string
+  inverted?: boolean
   children: React.ReactNode
 }) {
   return (
-    <section aria-labelledby={id} className="pt-12">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-border pb-3">
-        <h2 className={sectionTitle} id={id}>
+    <section aria-labelledby={id} className={className}>
+      <div
+        className={`flex flex-wrap items-baseline justify-between gap-x-6 border-b pb-3 ${
+          inverted ? 'border-accent-gold' : 'border-border'
+        }`}
+      >
+        <h2
+          className={
+            inverted
+              ? 'border-l-4 border-accent-gold pl-3 text-[length:var(--text-section)] font-semibold leading-tight text-on-brand-deep [overflow-wrap:anywhere]'
+              : sectionTitle
+          }
+          id={id}
+        >
           {title}
         </h2>
         {all && (
-          <SmartLink className={actionClass} href={all.href}>
+          <SmartLink
+            className={
+              inverted
+                ? 'group inline-flex min-h-[var(--target-hit)] items-center font-heading font-semibold text-on-brand-deep underline underline-offset-4 transition-opacity hover:opacity-85'
+                : actionClass
+            }
+            href={all.href}
+          >
             {all.label}
             <span
               aria-hidden="true"
@@ -266,14 +349,20 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
 }
 
 /** Activities: date badge tile, linked title and time/place. */
-export function EntryList({ entries }: { entries: HomeEntry[] }) {
+export function EntryList({
+  entries,
+  compact = false,
+}: {
+  entries: HomeEntry[]
+  compact?: boolean
+}) {
   return (
-    <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
+    <ul className={`m-0 grid list-none gap-3 p-0${compact ? '' : ' sm:grid-cols-2'}`}>
       {entries.map((entry) => {
         const date = rowDate(entry)
         return (
           <li
-            className="flex flex-col justify-between gap-2 rounded-md border border-border bg-card p-4 transition-colors hover:border-link"
+            className="flex flex-col justify-between gap-1.5 rounded-md border border-border bg-card p-4 transition-colors hover:border-link"
             key={entry.key}
           >
             <div>
@@ -337,20 +426,40 @@ export function IssuanceList({ entries }: { entries: HomeEntry[] }) {
 }
 
 /** Interactive service & transparency link cards. */
-export function LinkList({ links }: { links: HomeLink[] }) {
+export function LinkList({
+  links,
+  compact = false,
+  inverted = false,
+}: {
+  links: HomeLink[]
+  compact?: boolean
+  inverted?: boolean
+}) {
   return (
-    <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
+    <ul
+      className={`m-0 grid list-none gap-3 p-0${
+        compact ? '' : ' sm:grid-cols-2 lg:grid-cols-3'
+      }`}
+    >
       {links.map((link) => (
         <li key={`${link.label}-${link.href}`}>
           <SmartLink
-            className="group flex min-h-[var(--target-hit)] items-center justify-between gap-4 rounded-md border border-border bg-card px-5 py-4 font-heading font-semibold text-foreground no-underline transition-colors hover:border-link hover:text-link"
+            className={
+              inverted
+                ? 'group flex min-h-[var(--target-hit)] items-center justify-between gap-4 rounded-md border border-accent-gold bg-brand-deep px-5 py-4 font-heading font-semibold text-on-brand-deep no-underline transition-colors hover:bg-brand hover:text-on-brand'
+                : 'group flex min-h-[var(--target-hit)] items-center justify-between gap-4 rounded-md border border-border bg-card px-5 py-4 font-heading font-semibold text-foreground no-underline transition-colors hover:border-link hover:text-link'
+            }
             href={link.href}
             newTab={link.newTab}
           >
             <span>{link.label}</span>
             <span
               aria-hidden="true"
-              className="text-link transition-transform group-hover:translate-x-1"
+              className={
+                inverted
+                  ? 'text-accent-gold transition-transform group-hover:translate-x-1 group-hover:text-on-brand'
+                  : 'text-link transition-transform group-hover:translate-x-1'
+              }
             >
               →
             </span>

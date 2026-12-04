@@ -10,6 +10,7 @@ import {
   HomeSection,
   IssuanceList,
   LinkList,
+  QuickAccessStrip,
   SmartLink,
   UpdateList,
   actionClass,
@@ -19,9 +20,9 @@ import {
 export const HOME_STATEMENT = siteDescription
 
 /**
- * Institutional front page in `docs/design.md` order: hero, notice, Latest updates, Student
- * services, General plan of activities, Transparency, Latest issuances. Flat rows; an empty section
- * says so honestly, and only the notice and the issuances list are omitted when absent.
+ * Institutional front page with alternating band rhythm (Akademya quick-access strip,
+ * GOV.UK 2/3 + 1/3 editorial split, full-bleed USG brown Transparency band, and
+ * warm-tinted Issuances ledger). Preserves the canonical h2 order and honest empty states.
  */
 export function HomePage({ data }: { data: HomeData }) {
   return (
@@ -30,7 +31,7 @@ export function HomePage({ data }: { data: HomeData }) {
           (checked in design-tokens.int.spec.ts). */}
       <section
         aria-labelledby="home-statement"
-        className="relative isolate flex min-h-[clamp(18rem,50vh,32rem)] items-center"
+        className="relative isolate flex min-h-[clamp(18rem,48vh,30rem)] items-center"
       >
         <Image
           alt=""
@@ -41,7 +42,7 @@ export function HomePage({ data }: { data: HomeData }) {
           src="/brand/campus-gate.png"
           width={1024}
         />
-        <div className="w-full bg-brand-deep py-4 text-center text-on-brand-deep md:py-6">
+        <div className="w-full bg-brand-deep py-5 text-center text-on-brand-deep md:py-7">
           <div className="container">
             <h1
               className="mx-auto max-w-[64rem] text-[clamp(1.75rem,1.2rem+2.2vw,3rem)] font-semibold leading-tight [overflow-wrap:anywhere]"
@@ -55,69 +56,96 @@ export function HomePage({ data }: { data: HomeData }) {
 
       {data.notice && <HomeNoticeBlock notice={data.notice} />}
 
-      <div className="container pb-16">
-        <HomeSection
-          all={{ label: 'All updates', href: '/posts' }}
-          id="home-updates"
-          title="Latest updates"
-        >
-          {data.updates.length ? (
-            <>
-              {!data.updatesFresh && (
-                <Empty>No updates in the last 30 days; showing the most recent.</Empty>
-              )}
-              <UpdateList entries={data.updates} />
-            </>
-          ) : (
-            <Empty>No updates have been published yet.</Empty>
-          )}
-        </HomeSection>
+      <QuickAccessStrip />
 
-        <HomeSection id="home-services" title="Student services">
-          {data.services.length ? (
-            <LinkList links={data.services} />
-          ) : (
-            <Empty>No student service links have been published yet.</Empty>
-          )}
-        </HomeSection>
-
-        <HomeSection
-          all={{ label: 'All activities', href: '/activities' }}
-          id="home-activities"
-          title="General plan of activities"
-        >
-          {data.activities.length ? (
-            <EntryList entries={data.activities} />
-          ) : (
-            <Empty>No upcoming activities have been published.</Empty>
-          )}
-        </HomeSection>
-
-        <HomeSection id="home-transparency" title="Transparency">
-          {data.transparency.length ? (
-            <LinkList links={data.transparency} />
-          ) : (
-            <Empty>No transparency links have been published yet.</Empty>
-          )}
-        </HomeSection>
-
-        {data.records && (
-          <HomeSection id="home-records" title="Latest issuances">
-            {data.records.length ? (
+      {/* Band 1: Asymmetric 2/3 + 1/3 editorial split on clean paper ground. */}
+      <div className="container py-12">
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+          <HomeSection
+            all={{ label: 'All updates', href: '/posts' }}
+            className="pt-0"
+            id="home-updates"
+            title="Latest updates"
+          >
+            {data.updates.length ? (
               <>
-                <IssuanceList entries={data.records} />
-                <p className="m-0 mt-2 text-right">
-                  <SmartLink className={actionClass} href="/archives">
-                    Browse all records<span aria-hidden="true">&nbsp;→</span>
-                  </SmartLink>
-                </p>
+                {!data.updatesFresh && (
+                  <Empty>No updates in the last 30 days; showing the most recent.</Empty>
+                )}
+                <UpdateList entries={data.updates} />
               </>
             ) : (
-              <Empty>No issuances have been published yet.</Empty>
+              <Empty>No updates have been published yet.</Empty>
             )}
           </HomeSection>
-        )}
+
+          <div className="space-y-10">
+            <HomeSection className="pt-0" id="home-services" title="Student services">
+              {data.services.length ? (
+                <LinkList compact links={data.services} />
+              ) : (
+                <Empty>No student service links have been published yet.</Empty>
+              )}
+            </HomeSection>
+
+            <HomeSection
+              all={{ label: 'All activities', href: '/activities' }}
+              className="pt-0"
+              id="home-activities"
+              title="General plan of activities"
+            >
+              {data.activities.length ? (
+                <EntryList compact entries={data.activities} />
+              ) : (
+                <Empty>No upcoming activities have been published.</Empty>
+              )}
+            </HomeSection>
+          </div>
+        </div>
       </div>
+
+      {/* Band 2: Full-bleed PalSU USG deep-brown authority band for Transparency & Public Records. */}
+      <div className="border-y-2 border-accent-gold bg-brand-deep text-on-brand-deep">
+        <div className="container py-12">
+          <HomeSection
+            all={{ label: 'All reports', href: '/transparency' }}
+            className="pt-0"
+            id="home-transparency"
+            inverted
+            title="Transparency"
+          >
+            {data.transparency.length ? (
+              <LinkList inverted links={data.transparency} />
+            ) : (
+              <p className="m-0 text-on-brand-deep/85">
+                No transparency links have been published yet.
+              </p>
+            )}
+          </HomeSection>
+        </div>
+      </div>
+
+      {/* Band 3: Warm tinted surface for the Latest issuances ledger. */}
+      {data.records && (
+        <div className="border-t border-border bg-card">
+          <div className="container py-12">
+            <HomeSection className="pt-0" id="home-records" title="Latest issuances">
+              {data.records.length ? (
+                <>
+                  <IssuanceList entries={data.records} />
+                  <p className="m-0 mt-4 text-right">
+                    <SmartLink className={actionClass} href="/archives">
+                      Browse all records<span aria-hidden="true">&nbsp;→</span>
+                    </SmartLink>
+                  </p>
+                </>
+              ) : (
+                <Empty>No issuances have been published yet.</Empty>
+              )}
+            </HomeSection>
+          </div>
+        </div>
+      )}
     </>
   )
 }

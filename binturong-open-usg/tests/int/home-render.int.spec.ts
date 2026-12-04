@@ -190,11 +190,18 @@ describe('front page', () => {
     expect(out).toContain('(opens in a new tab)')
   })
 
-  it('uses flat rows: no card surfaces, shadows or raw colors, and only the hero image', () => {
+  it('uses semantic tokens without shadows or raw colors, and renders post photos when present', () => {
     const out = html(data({ notice: { title: 'N', href: '/posts/n', date: null } }))
-    expect(out).not.toMatch(/class="[^"]*\b(card|shadow|rounded-(lg|xl|2xl))/)
+    expect(out).not.toMatch(/class="[^"]*\b(shadow|rounded-(lg|xl|2xl))/)
     expect(out.match(/<img/g)).toHaveLength(1)
     expect(out).not.toMatch(/#[0-9a-f]{3,8}\b|oklch\(|rgb\(/i)
+
+    const withPhoto = html(
+      data({
+        updates: [entry({ image: { url: '/media/sample.jpg', alt: 'USG oath' } }), memo],
+      }),
+    )
+    expect(withPhoto.match(/<img/g)).toHaveLength(2)
   })
 
   it('carries no starter copy and no hidden-until-script content', () => {
