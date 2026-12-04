@@ -34,15 +34,22 @@ test.describe('Public page consistency', () => {
           await expect(page.locator('main h1')).toHaveCount(1)
           expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
         }
-        const toggle = page.getByRole('switch', { name: 'Dark mode' })
-        await expect(toggle).toHaveAttribute('aria-checked', String(theme === 'dark'))
-        expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-        await toggle.focus()
-        await page.keyboard.press('Space')
+        const themeGroup = page.getByRole('group', { name: 'Color theme' })
+        const currentBtn = themeGroup.getByRole('button', { name: theme === 'dark' ? 'Dark' : 'Light' })
+        await expect(currentBtn).toHaveAttribute('aria-pressed', 'true')
         const switched = theme === 'dark' ? 'light' : 'dark'
+        const targetBtn = themeGroup.getByRole('button', { name: switched === 'dark' ? 'Dark' : 'Light' })
+        expect((await targetBtn.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+        await targetBtn.focus()
+        await page.keyboard.press('Space')
         await expect(page.locator('html')).toHaveAttribute('data-theme', switched)
         await page.goto('/search')
         await expect(page.locator('html')).toHaveAttribute('data-theme', switched)
+        const systemBtn = page.getByRole('group', { name: 'Color theme' }).getByRole('button', { name: 'System' })
+        expect((await systemBtn.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+        await systemBtn.click()
+        await expect(systemBtn).toHaveAttribute('aria-pressed', 'true')
+        expect(await page.evaluate(() => localStorage.getItem('payload-theme'))).toBeNull()
         for (const control of [page.getByRole('searchbox'), page.getByRole('button', { name: 'Search', exact: true })]) {
           expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44)
         }

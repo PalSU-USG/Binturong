@@ -1,3 +1,4 @@
+import { SearchIcon } from 'lucide-react'
 import Link from 'next/link'
 import { draftMode } from 'next/headers'
 import React from 'react'
@@ -17,8 +18,9 @@ export function MinimalNavigation({ unavailable = false }: { unavailable?: boole
             </Link>
           </li>
         </ul>
-        <Link className="site-nav-link site-nav-search" href="/search">
-          Search
+        <Link className="site-nav-link site-nav-search gap-1.5" href="/search">
+          <SearchIcon aria-hidden="true" className="size-4 shrink-0" />
+          <span>Search</span>
         </Link>
       </div>
       {unavailable && (

@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDownIcon } from 'lucide-react'
+import { ChevronDownIcon, SearchIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import React, { useEffect, useRef } from 'react'
@@ -168,8 +168,9 @@ export function PrimaryNavigation({ items }: { items: NavItem[] }) {
             ))}
           </ul>
         </details>
-        <Link className="site-nav-link site-nav-search" href="/search">
-          Search
+        <Link className="site-nav-link site-nav-search gap-1.5" href="/search">
+          <SearchIcon aria-hidden="true" className="size-4 shrink-0" />
+          <span>Search</span>
         </Link>
       </div>
     </nav>

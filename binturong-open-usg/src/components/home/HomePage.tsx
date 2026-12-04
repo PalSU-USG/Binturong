@@ -58,31 +58,34 @@ export function HomePage({ data }: { data: HomeData }) {
 
       <QuickAccessStrip />
 
-      {/* Band 1: Asymmetric 2/3 + 1/3 editorial split on clean paper ground. */}
+      {/* Band 1: Full-width Latest updates (featured lead card + 3-up photo cards). */}
       <div className="container py-12">
-        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-          <HomeSection
-            all={{ label: 'All updates', href: '/posts' }}
-            className="pt-0"
-            id="home-updates"
-            title="Latest updates"
-          >
-            {data.updates.length ? (
-              <>
-                {!data.updatesFresh && (
-                  <Empty>No updates in the last 30 days; showing the most recent.</Empty>
-                )}
-                <UpdateList entries={data.updates} />
-              </>
-            ) : (
-              <Empty>No updates have been published yet.</Empty>
-            )}
-          </HomeSection>
+        <HomeSection
+          all={{ label: 'All updates', href: '/posts' }}
+          className="pt-0"
+          id="home-updates"
+          title="Latest updates"
+        >
+          {data.updates.length ? (
+            <>
+              {!data.updatesFresh && (
+                <Empty>No updates in the last 30 days; showing the most recent.</Empty>
+              )}
+              <UpdateList entries={data.updates} />
+            </>
+          ) : (
+            <Empty>No updates have been published yet.</Empty>
+          )}
+        </HomeSection>
+      </div>
 
-          <div className="space-y-10">
+      {/* Band 2: Warm tinted split band — Student services (left) & GPOA (right). */}
+      <div className="border-y border-border bg-card">
+        <div className="container py-12">
+          <div className="grid items-start gap-10 lg:grid-cols-2">
             <HomeSection className="pt-0" id="home-services" title="Student services">
               {data.services.length ? (
-                <LinkList compact links={data.services} />
+                <LinkList compact links={data.services} surface="background" />
               ) : (
                 <Empty>No student service links have been published yet.</Empty>
               )}
@@ -95,7 +98,7 @@ export function HomePage({ data }: { data: HomeData }) {
               title="General plan of activities"
             >
               {data.activities.length ? (
-                <EntryList compact entries={data.activities} />
+                <EntryList compact entries={data.activities} surface="background" />
               ) : (
                 <Empty>No upcoming activities have been published.</Empty>
               )}
@@ -104,7 +107,7 @@ export function HomePage({ data }: { data: HomeData }) {
         </div>
       </div>
 
-      {/* Band 2: Full-bleed PalSU USG deep-brown authority band for Transparency & Public Records. */}
+      {/* Band 3: Full-bleed PalSU USG deep-brown authority band for Transparency & Public Records. */}
       <div className="border-y-2 border-accent-gold bg-brand-deep text-on-brand-deep">
         <div className="container py-12">
           <HomeSection
@@ -125,25 +128,23 @@ export function HomePage({ data }: { data: HomeData }) {
         </div>
       </div>
 
-      {/* Band 3: Warm tinted surface for the Latest issuances ledger. */}
+      {/* Band 4: Clean paper surface for the Latest issuances ledger. */}
       {data.records && (
-        <div className="border-t border-border bg-card">
-          <div className="container py-12">
-            <HomeSection className="pt-0" id="home-records" title="Latest issuances">
-              {data.records.length ? (
-                <>
-                  <IssuanceList entries={data.records} />
-                  <p className="m-0 mt-4 text-right">
-                    <SmartLink className={actionClass} href="/archives">
-                      Browse all records<span aria-hidden="true">&nbsp;→</span>
-                    </SmartLink>
-                  </p>
-                </>
-              ) : (
-                <Empty>No issuances have been published yet.</Empty>
-              )}
-            </HomeSection>
-          </div>
+        <div className="container py-12">
+          <HomeSection className="pt-0" id="home-records" title="Latest issuances">
+            {data.records.length ? (
+              <>
+                <IssuanceList entries={data.records} />
+                <p className="m-0 mt-4 text-right">
+                  <SmartLink className={actionClass} href="/archives">
+                    Browse all records<span aria-hidden="true">&nbsp;→</span>
+                  </SmartLink>
+                </p>
+              </>
+            ) : (
+              <Empty>No issuances have been published yet.</Empty>
+            )}
+          </HomeSection>
         </div>
       )}
     </>

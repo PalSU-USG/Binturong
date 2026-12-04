@@ -203,22 +203,22 @@ function TypeTag({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** Latest updates: featured lead item (with photo when available) + scannable ruled ledger. */
+/** Latest updates: Option B featured lead card + Option A 3-up photo cards below. */
 export function UpdateList({ entries }: { entries: HomeEntry[] }) {
   const [lead, ...rest] = entries
   if (!lead) return null
   const leadDate = rowDate(lead)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <article
-        className={`grid gap-5 rounded-md border border-border border-l-4 border-l-brand bg-card p-5 transition-colors hover:border-link${
-          lead.image ? ' md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] md:items-center' : ''
+        className={`grid gap-6 rounded-md border border-border border-l-4 border-l-brand bg-card p-5 transition-colors hover:border-link${
+          lead.image ? ' md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-center' : ''
         }`}
       >
         {lead.image && (
           <SmartLink
-            className="block overflow-hidden rounded-sm border border-border bg-muted"
+            className="block overflow-clip rounded-sm border border-border bg-muted"
             href={lead.href}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -273,72 +273,72 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
       </article>
 
       {rest.length > 0 && (
-        <ul className="m-0 list-none p-0">
+        <ul className="m-0 grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
           {rest.map((entry) => {
             const date = rowDate(entry)
             return (
               <li
-                className={`${rowClass} items-center sm:grid-cols-[8.5rem_minmax(0,1fr)_auto]`}
+                className={`flex flex-col overflow-clip rounded-md border border-border bg-card transition-colors hover:border-link${
+                  entry.image ? '' : ' border-t-4 border-t-brand'
+                }`}
                 key={entry.key}
               >
-                <p className={`${metaClass} m-0 pt-0.5`}>
-                  {date ? (
-                    <>
-                      <span className="sr-only">{entry.dateLabel}: </span>
-                      <time dateTime={entry.date ?? undefined}>{date}</time>
-                    </>
-                  ) : null}
-                </p>
-                <div className="flex min-w-0 items-center gap-4">
-                  {entry.image && (
-                    <SmartLink
-                      className="hidden shrink-0 overflow-hidden rounded-sm border border-border bg-muted sm:block"
-                      href={entry.href}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        alt={entry.image.alt}
-                        className="h-16 w-24 object-cover"
-                        loading="lazy"
-                        src={entry.image.url}
-                      />
-                    </SmartLink>
-                  )}
-                  <div className="min-w-0">
+                {entry.image && (
+                  <SmartLink
+                    className="block overflow-clip border-b border-border bg-muted"
+                    href={entry.href}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      alt={entry.image.alt}
+                      className="aspect-[16/10] w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                      loading="lazy"
+                      src={entry.image.url}
+                    />
+                  </SmartLink>
+                )}
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     {entry.label && <TypeTag>{entry.label}</TypeTag>}
-                    <p className="m-0 mt-1 font-heading text-[length:var(--text-record-title)] font-semibold leading-snug [overflow-wrap:anywhere]">
-                      <SmartLink
-                        className="text-foreground underline-offset-4 transition-colors hover:text-link hover:underline"
-                        href={entry.href}
-                      >
-                        {entry.title}
-                      </SmartLink>
-                    </p>
-                    {entry.meta && (
-                      <p className={`${metaClass} m-0 mt-0.5 [overflow-wrap:anywhere]`}>
-                        {entry.meta}
+                    {date && (
+                      <p className={`${metaClass} m-0`}>
+                        <span className="sr-only">{entry.dateLabel}: </span>
+                        <time dateTime={entry.date ?? undefined}>{date}</time>
                       </p>
                     )}
                   </div>
-                </div>
-                <p className="m-0 flex flex-wrap items-center gap-x-5">
-                  <SmartLink className={actionClass} href={entry.href}>
-                    {entry.kind === 'record' ? 'Record' : 'Read'}
-                    <span className="sr-only">: {entry.title}</span>
-                    <span
-                      aria-hidden="true"
-                      className="inline-block transition-transform group-hover:translate-x-0.5"
+                  <h3 className="m-0 mt-2.5 font-heading text-[length:var(--text-record-title)] font-semibold leading-snug [overflow-wrap:anywhere]">
+                    <SmartLink
+                      className="text-foreground underline-offset-4 transition-colors hover:text-link hover:underline"
+                      href={entry.href}
                     >
-                      &nbsp;→
-                    </span>
-                  </SmartLink>
-                  {entry.fileHref && (
-                    <a className={actionClass} href={entry.fileHref} download>
-                      PDF<span className="sr-only">: {entry.title}</span>
-                      <span aria-hidden="true">&nbsp;↓</span>
-                    </a>
+                      {entry.title}
+                    </SmartLink>
+                  </h3>
+                  {entry.meta && (
+                    <p className={`${metaClass} m-0 mt-1.5 [overflow-wrap:anywhere]`}>
+                      {entry.meta}
+                    </p>
                   )}
-                </p>
+                  <p className="m-0 mt-auto flex flex-wrap items-center gap-x-5 pt-4">
+                    <SmartLink className={actionClass} href={entry.href}>
+                      {entry.kind === 'record' ? 'Record' : 'Read update'}
+                      <span className="sr-only">: {entry.title}</span>
+                      <span
+                        aria-hidden="true"
+                        className="inline-block transition-transform group-hover:translate-x-0.5"
+                      >
+                        &nbsp;→
+                      </span>
+                    </SmartLink>
+                    {entry.fileHref && (
+                      <a className={actionClass} href={entry.fileHref} download>
+                        PDF<span className="sr-only">: {entry.title}</span>
+                        <span aria-hidden="true">&nbsp;↓</span>
+                      </a>
+                    )}
+                  </p>
+                </div>
               </li>
             )
           })}
@@ -352,17 +352,20 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
 export function EntryList({
   entries,
   compact = false,
+  surface = 'card',
 }: {
   entries: HomeEntry[]
   compact?: boolean
+  surface?: 'card' | 'background'
 }) {
+  const cardBg = surface === 'background' ? 'bg-background' : 'bg-card'
   return (
     <ul className={`m-0 grid list-none gap-3 p-0${compact ? '' : ' sm:grid-cols-2'}`}>
       {entries.map((entry) => {
         const date = rowDate(entry)
         return (
           <li
-            className="flex flex-col justify-between gap-1.5 rounded-md border border-border bg-card p-4 transition-colors hover:border-link"
+            className={`flex flex-col justify-between gap-1.5 rounded-md border border-border ${cardBg} p-4 transition-colors hover:border-link`}
             key={entry.key}
           >
             <div>
@@ -430,11 +433,14 @@ export function LinkList({
   links,
   compact = false,
   inverted = false,
+  surface = 'card',
 }: {
   links: HomeLink[]
   compact?: boolean
   inverted?: boolean
+  surface?: 'card' | 'background'
 }) {
+  const cardBg = surface === 'background' ? 'bg-background' : 'bg-card'
   return (
     <ul
       className={`m-0 grid list-none gap-3 p-0${
@@ -447,7 +453,7 @@ export function LinkList({
             className={
               inverted
                 ? 'group flex min-h-[var(--target-hit)] items-center justify-between gap-4 rounded-md border border-accent-gold bg-brand-deep px-5 py-4 font-heading font-semibold text-on-brand-deep no-underline transition-colors hover:bg-brand hover:text-on-brand'
-                : 'group flex min-h-[var(--target-hit)] items-center justify-between gap-4 rounded-md border border-border bg-card px-5 py-4 font-heading font-semibold text-foreground no-underline transition-colors hover:border-link hover:text-link'
+                : `group flex min-h-[var(--target-hit)] items-center justify-between gap-4 rounded-md border border-border ${cardBg} px-5 py-4 font-heading font-semibold text-foreground no-underline transition-colors hover:border-link hover:text-link`
             }
             href={link.href}
             newTab={link.newTab}
