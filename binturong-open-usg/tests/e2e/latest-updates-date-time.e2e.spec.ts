@@ -60,10 +60,11 @@ test.describe('latest-updates date + time picker smoke', () => {
 
     // Existing synthetic `latest-updates` with required fields; no hero image needed.
     const created = await payload.db.create({
-      collection: 'latest-updates',
+      collection: 'posts',
       data: {
         title,
         slug: updateSlug,
+        generateSlug: false,
         content: syntheticContent,
         _status: 'published',
         publishedAt: '2026-01-15T09:00:00.000Z',
@@ -79,10 +80,10 @@ test.describe('latest-updates date + time picker smoke', () => {
   test.afterAll(async () => {
     if (payload && updateID != null) {
       await payload.db
-        .deleteVersions({ collection: 'latest-updates', where: { parent: { equals: updateID } } })
+        .deleteVersions({ collection: 'posts', where: { parent: { equals: updateID } } })
         .catch(() => undefined)
       await payload.db
-        .deleteOne({ collection: 'latest-updates', where: { id: { equals: updateID } } })
+        .deleteOne({ collection: 'posts', where: { id: { equals: updateID } } })
         .catch(() => undefined)
     }
     await cleanupTestUser()
@@ -93,7 +94,7 @@ test.describe('latest-updates date + time picker smoke', () => {
   }) => {
     expect(updateID).not.toBeNull()
 
-    await page.goto(`/admin/collections/latest-updates/${updateID}`)
+    await page.goto(`/admin/collections/posts/${updateID}`)
 
     // If a stale document lock dialog appears, take over (own synthetic doc).
     const lock = page.getByRole('dialog', { name: 'document-locked', exact: true })
@@ -153,10 +154,10 @@ test.describe('latest-updates date + time picker smoke', () => {
     await page.keyboard.press('Escape')
     const saved = page.waitForResponse(
       (response) =>
-        response.url().includes(`/api/latest-updates/${updateID}`) &&
+        response.url().includes(`/api/posts/${updateID}`) &&
         response.request().method() === 'PATCH',
     )
-    await page.locator('#action-save').click()
+    await page.getByRole('button', { name: 'Publish changes', exact: true }).click()
     expect((await saved).ok()).toBe(true)
 
     // No horizontal overflow on the saved admin view.
@@ -164,11 +165,13 @@ test.describe('latest-updates date + time picker smoke', () => {
 
     // Verify stored `publishedAt`: minute `:15`, seconds zero, still published.
     const stored = await payload.findByID({
-      collection: 'latest-updates',
+      collection: 'posts',
       id: updateID!,
       depth: 0,
       overrideAccess: true,
     })
+    expect(stored._status).toBe('published')
+    expect(stored.slug).toBe(updateSlug)
     expect(stored.publishedAt).toBeTruthy()
     const storedISO = new Date(stored.publishedAt as string).toISOString()
     expect(new Date(storedISO).getUTCMinutes()).toBe(15)
@@ -176,10 +179,11 @@ test.describe('latest-updates date + time picker smoke', () => {
     // Admin `2:15 PM` retained.
     expect(await date.inputValue()).toMatch(/2:15 PM$/)
 
-    // Public rendering: anonymous public `/latest-updates/<slug>`, `<time datetime>`.
+    // Public rendering: anonymous public `/posts/<slug>`, `<time datetime>`.
     const anon = await browser.newContext()
     const publicPage = await anon.newPage()
-    await publicPage.goto(`/latest-updates/${updateSlug}`)
+    const publicResponse = await publicPage.goto(`/posts/${updateSlug}`)
+    expect(publicResponse?.status()).toBe(200)
     const publishedTime = publicPage.locator('time[datetime]').first()
     await expect(publishedTime).toBeVisible()
     const renderedDateTime = await publishedTime.getAttribute('datetime')

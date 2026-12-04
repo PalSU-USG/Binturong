@@ -41,3 +41,9 @@ html {
   gap: 0.75rem;
   margin-top: 1rem;
 }
+
+// Leave room for the time column when Payload opens the date picker in the sidebar.
+#field-publishedAt .react-datepicker__time-container,
+#field-publishedAt .react-datepicker__time-container .react-datepicker__time-box {
+  max-inline-size: 7rem;
+}

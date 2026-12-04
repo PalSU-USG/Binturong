@@ -183,7 +183,10 @@ export const Posts: CollectionConfig<'posts'> = {
       admin: {
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'MMMM d, yyyy',
+          displayFormat: 'MMMM d, yyyy h:mm a',
+          timeFormat: 'h:mm a',
+          timeIntervals: 15,
+          overrides: { popperPlacement: 'bottom-end' },
         },
         description: 'The date readers see on the post. Leave empty to use the day it goes live.',
         position: 'sidebar',

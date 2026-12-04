@@ -72,12 +72,12 @@ describe('Admin date fields display format', () => {
   })
 
   // Posts
-  it('displays Posts publishedAt with full month name and year', () => {
+  it('displays Posts publishedAt with full month name, year and time', () => {
     const posts = config.collections.find((c) => c.slug === 'posts')!
     const publishedAt = posts.fields.find(
       (f) => 'name' in f && f.name === 'publishedAt',
     ) as { admin?: { date?: { displayFormat?: string; pickerAppearance?: string } } }
-    expect(publishedAt.admin?.date?.displayFormat).toBe('MMMM d, yyyy')
+    expect(publishedAt.admin?.date?.displayFormat).toBe('MMMM d, yyyy h:mm a')
     expect(publishedAt.admin?.date?.pickerAppearance).toBe('dayAndTime')
   })
 
