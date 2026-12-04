@@ -1,0 +1,20 @@
+.header-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  color: var(--usg-top-text);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--usg-top-btn);
+    color: var(--usg-top-text);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--usg-accent);
+    outline-offset: 2px;
+  }
+}

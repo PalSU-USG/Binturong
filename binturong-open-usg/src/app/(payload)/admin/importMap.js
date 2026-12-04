@@ -41,6 +41,8 @@ import { default as default_7e9a8a1f33e3632fb0b765261d46d43b } from '@/admin/log
 import { default as default_586723811577fcd570b153bacaa81664 } from '@/admin/graphics/Icon'
 import { default as default_fb41377240e79a3f427000f9c4717644 } from '@/admin/graphics/Logo'
 import { default as default_6daf87a36a4c35d3b6fc4bd62719752e } from '@/admin/viewSite'
+import { default as default_eb3a2c126253253ee05949a3272017ca } from '@/admin/headerHelp'
+import { default as default_10d62ba7bb7feda0c37ef77f50cabf1d } from '@/admin/accountMenu'
 import { default as default_81326abe97eae339cb67d771c1be1cad } from '@/admin/GoogleSignIn'
 import { default as default_8a7ab0eb7ab5c511aba12e68480bfe5e } from '@/components/BeforeLogin'
 import { default as default_9b311d46516cfb4456fe0cd8d3560c84 } from '@/admin/dashboard'
@@ -95,6 +97,8 @@ export const importMap = {
   "@/admin/graphics/Icon#default": default_586723811577fcd570b153bacaa81664,
   "@/admin/graphics/Logo#default": default_fb41377240e79a3f427000f9c4717644,
   "@/admin/viewSite#default": default_6daf87a36a4c35d3b6fc4bd62719752e,
+  "@/admin/headerHelp#default": default_eb3a2c126253253ee05949a3272017ca,
+  "@/admin/accountMenu#default": default_10d62ba7bb7feda0c37ef77f50cabf1d,
   "@/admin/GoogleSignIn#default": default_81326abe97eae339cb67d771c1be1cad,
   "@/components/BeforeLogin#default": default_8a7ab0eb7ab5c511aba12e68480bfe5e,
   "@/admin/dashboard#default": default_9b311d46516cfb4456fe0cd8d3560c84,

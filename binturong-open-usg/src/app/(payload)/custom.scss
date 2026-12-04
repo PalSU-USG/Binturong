@@ -1,39 +1,213 @@
-// Admin refresh: larger reading size, stronger focus, clearer current-page marker.
-// Uses Payload's own variables so light and dark themes both keep working. No logo,
-// seal or brand colour is introduced (see docs/design.md: placeholder identity only).
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap');
+
+// USG Admin Theme & Shell (light and dark).
+// Restyles Payload's shell and theme variables while preserving Payload's field editors,
+// validation, drafts and version history.
 :root {
-  // Payload sizes everything from this; 16px is the readable minimum for staff screens.
-  --base-body-size: 16;
+  --base-body-size: 14;
+  --font-body: 'Montserrat', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Montserrat', system-ui, -apple-system, sans-serif;
+
+  // Approved USG admin canvas tokens (light)
+  --usg-bg: #f4f1ee;
+  --usg-surface: #ffffff;
+  --usg-border: #ddd5cc;
+  --usg-divider: #eee8e2;
+  --usg-text: #1f1a16;
+  --usg-muted: #5f564e;
+  --usg-btn-border: #b9aea3;
+  --usg-top: #70430c;
+  --usg-top-text: #ffffff;
+  --usg-top-muted: #f3e6d6;
+  --usg-top-btn: #5a3509;
+  --usg-side: #2b211a;
+  --usg-side-text: #f3ece4;
+  --usg-side-muted: #c9b8a6;
+  --usg-side-icon: #e7c9a4;
+  --usg-accent: #f6931e;
+  --usg-on-accent: #1f1a16;
+  --usg-link: #70430c;
+  --usg-strong-bg: #1f1a16;
+  --usg-strong-text: #ffffff;
+  --usg-ok: #1f6b3a;
+  --usg-warn: #8a4b00;
+  --usg-warn-bg: #fff4e5;
+  --usg-shadow: rgba(31, 26, 22, 0.16);
+
+  // Map Payload's core theme variables to the warm USG palette.
+  --theme-bg: var(--usg-bg);
+  --theme-elevation-0: var(--usg-surface);
+  --theme-elevation-50: #f8f5f2;
+  --theme-elevation-100: var(--usg-divider);
+  --theme-elevation-150: var(--usg-border);
+  --theme-elevation-200: #cfc5ba;
+  --theme-elevation-800: var(--usg-muted);
+  --theme-text: var(--usg-text);
+  --theme-input-bg: var(--usg-surface);
+}
+
+[data-theme='dark'] {
+  --usg-bg: #15110d;
+  --usg-surface: #201912;
+  --usg-border: #3a2e24;
+  --usg-divider: #2e241c;
+  --usg-text: #f3ece4;
+  --usg-muted: #c2b3a3;
+  --usg-btn-border: #6b5a4a;
+  --usg-top: #2b1a08;
+  --usg-top-text: #f3ece4;
+  --usg-top-muted: #d9c4ac;
+  --usg-top-btn: #452a0c;
+  --usg-side: #0f0c09;
+  --usg-side-text: #f3ece4;
+  --usg-side-muted: #b8a796;
+  --usg-side-icon: #e7c9a4;
+  --usg-accent: #f6931e;
+  --usg-on-accent: #1f1a16;
+  --usg-link: #f2b366;
+  --usg-strong-bg: #f3ece4;
+  --usg-strong-text: #1f1a16;
+  --usg-ok: #6fcf97;
+  --usg-warn: #f6b66a;
+  --usg-warn-bg: #2b200f;
+  --usg-shadow: rgba(0, 0, 0, 0.5);
+
+  --theme-bg: var(--usg-bg);
+  --theme-elevation-0: var(--usg-surface);
+  --theme-elevation-50: #261e16;
+  --theme-elevation-100: var(--usg-divider);
+  --theme-elevation-150: var(--usg-border);
+  --theme-elevation-200: #4a3b2e;
+  --theme-elevation-800: var(--usg-muted);
+  --theme-text: var(--usg-text);
+  --theme-input-bg: var(--usg-surface);
 }
 
 html {
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.5;
+  font-family: var(--font-body);
 }
 
 // Visible keyboard focus everywhere, in both themes.
 :focus-visible {
-  outline: 3px solid var(--theme-text);
+  outline: 3px solid var(--usg-accent);
   outline-offset: 2px;
 }
 
-// The current menu entry gets a bar and bold text, so it never relies on colour alone.
-.nav__link-indicator {
-  width: 4px;
-  background: var(--theme-text);
+// USG brown top bar.
+.app-header {
+  background: var(--usg-top) !important;
+  color: var(--usg-top-text) !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.18);
+
+  &__bg {
+    background: var(--usg-top) !important;
+  }
+
+  .step-nav,
+  .step-nav a,
+  .step-nav span {
+    color: var(--usg-top-text);
+  }
+
+  .step-nav__last {
+    color: var(--usg-top-muted);
+  }
+
+  .hamburger,
+  .hamburger__wrapper,
+  .app-header__mobile-nav-toggler {
+    color: var(--usg-top-text);
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+
+  .hamburger__line {
+    background: var(--usg-top-text);
+  }
+
+  .app-header__account {
+    display: none;
+  }
+
+  .app-header__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
 }
 
-.nav__link[aria-current='page'],
-.nav__link:has(.nav__link-indicator) {
+// Dark warm sidebar.
+.nav {
+  background: var(--usg-side) !important;
+  color: var(--usg-side-text) !important;
+  border-right: 1px solid rgba(0, 0, 0, 0.25);
+
+  &__scroll {
+    background: var(--usg-side);
+  }
+
+  .nav-group__toggle {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--usg-side-muted);
+
+    &:hover {
+      color: var(--usg-side-text);
+    }
+  }
+
+  .nav-group__indicator svg {
+    color: var(--usg-side-muted);
+  }
+
+  &__link {
+    min-height: 36px;
+    padding: 0 0.625rem;
+    border-radius: 4px;
+    color: var(--usg-side-text);
+    text-decoration: none;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--usg-side-text);
+    }
+
+    &[aria-current='page'],
+    &:has(.nav__link-indicator) {
+      background: var(--usg-accent);
+      color: var(--usg-on-accent) !important;
+      font-weight: 700;
+    }
+  }
+
+  &__link-indicator {
+    display: none;
+  }
+
+  &__controls {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+}
+
+// Primary action buttons: USG orange with dark ink (9.1:1 contrast).
+.btn--style-primary {
+  background: var(--usg-accent);
+  color: var(--usg-on-accent);
+  border-color: var(--usg-accent);
   font-weight: 700;
+
+  &:hover:not(:disabled) {
+    filter: brightness(0.94);
+    background: var(--usg-accent);
+    color: var(--usg-on-accent);
+  }
 }
 
-// Menu group titles read as headings.
-.nav-group__toggle {
-  font-weight: 700;
-}
-
-// Official-document upload drawer: space out the action buttons (e.g. Upload and verify PDF / Close).
+// Official-document upload drawer: space out the action buttons.
 .document-upload__actions {
   display: flex;
   flex-wrap: wrap;
