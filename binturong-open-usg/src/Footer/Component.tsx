@@ -43,10 +43,7 @@ export async function Footer() {
         </nav>
       </div>
       <div className="border-t border-on-brand-deep/25">
-        <div className="container flex flex-col gap-3 py-3 text-[length:var(--text-meta)] sm:flex-row sm:items-center sm:justify-between">
-          <p className="m-0 text-on-brand-deep/85">
-            Palawan State University · University Student Government
-          </p>
+        <div className="container flex items-center justify-end py-3">
           <ThemeSelector />
         </div>
       </div>
