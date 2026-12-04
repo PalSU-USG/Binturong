@@ -1,8 +1,18 @@
+export type SocialLink = { label?: string | null; url: string }
+export type ProfilePicture = { url: string | null; alt: string | null }
 export type TermInput = {
   name: string
   startDate?: string | null
   endDate?: string | null
   academicYear?: { label: string; startDate?: string | null; endDate?: string | null } | null
+  /** The role/position title for this term. */
+  position?: string | null
+  /** Person-level corporate email, shown for published holders only. */
+  corporateEmail?: string | null
+  /** Person-level profile picture (media url + alt), if present. */
+  profilePicture?: ProfilePicture | null
+  /** Person-level social links. */
+  socialLinks?: SocialLink[] | null
 }
 export type Holder = {
   name: string
@@ -11,6 +21,10 @@ export type Holder = {
   end: string | null
   academicYear: string | null
   current: boolean
+  position: string | null
+  corporateEmail: string | null
+  profilePicture: ProfilePicture | null
+  socialLinks: SocialLink[]
 }
 
 const day = (value: string | null | undefined): number | null => {
@@ -49,6 +63,10 @@ export function resolveHolders(terms: TermInput[], now: Date): Holder[] {
       end: supplied ? (endSource ?? null) : null,
       academicYear: term.academicYear?.label ?? null,
       current: supplied && (start === null || start <= today) && (end === null || today <= end),
+      position: term.position ?? null,
+      corporateEmail: term.corporateEmail ?? null,
+      profilePicture: term.profilePicture ?? null,
+      socialLinks: term.socialLinks ?? [],
     }
   })
   return holders.sort(

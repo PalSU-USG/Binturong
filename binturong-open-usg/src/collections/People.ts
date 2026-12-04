@@ -12,6 +12,49 @@ import { plainFields } from '@/admin/plainFields'
 import { protectDomainWrites } from './shared/protectDomainWrites'
 import { protectDomainReferences, validateDomainReferences } from './shared/protectDomainReferences'
 
+/** Profile picture: only these formats, at most 5 MB. Checked on the referenced media record. */
+export const PROFILE_PICTURE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
+export const PROFILE_PICTURE_MAX_BYTES = 5 * 1024 * 1024
+
+export async function validateProfilePicture(
+  value: unknown,
+  { req }: { req?: import('payload').PayloadRequest },
+): Promise<true | string> {
+  // Absence is handled by `required`; only validate a supplied picture.
+  if (value === undefined || value === null || value === '') return true
+
+  const id =
+    typeof value === 'number' || typeof value === 'string'
+      ? value
+      : typeof value === 'object' && 'id' in (value as { id?: unknown })
+        ? (value as { id?: unknown }).id
+        : null
+  if (id === null || id === undefined || id === '') return 'Profile picture must reference a media item.'
+
+  let media: { mimeType?: string | null; filesize?: number | null } | null = null
+  try {
+    media = (await req!.payload.findByID({
+      collection: 'media',
+      id: id as number | string,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })) as { mimeType?: string | null; filesize?: number | null } | null
+  } catch {
+    media = null
+  }
+  if (!media) return 'Profile picture must reference an existing media item.'
+
+  const mime = (media.mimeType ?? '').toLowerCase()
+  if (!PROFILE_PICTURE_MIME_TYPES.includes(mime as (typeof PROFILE_PICTURE_MIME_TYPES)[number])) {
+    return 'Profile picture must be a JPEG, PNG, or WebP image.'
+  }
+  if (typeof media.filesize !== 'number' || media.filesize > PROFILE_PICTURE_MAX_BYTES) {
+    return 'Profile picture must be no larger than 5 MB.'
+  }
+  return true
+}
+
 export const People: CollectionConfig = {
   slug: 'people',
   endpoints: domainTransitionEndpoints('people'),
@@ -89,7 +132,13 @@ export const People: CollectionConfig = {
         { name: 'url', type: 'text', required: true },
       ],
     },
-    { name: 'profilePicture', type: 'upload', relationTo: 'media', required: true },
+    {
+      name: 'profilePicture',
+      type: 'upload',
+      relationTo: 'media',
+      required: true,
+      validate: validateProfilePicture,
+    },
     ...domainHistory('name'),
   ],
   hooks: {

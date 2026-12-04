@@ -107,7 +107,13 @@ export async function readOffice(
       collection: 'people',
       ...base,
       pagination: false,
-      select: { name: true, terms: true },
+      select: {
+        name: true,
+        terms: true,
+        corporateEmail: true,
+        profilePicture: true,
+        socialLinks: true,
+      },
       where: { and: [{ 'terms.office': { equals: office.id } }, published] },
     }),
   ])
@@ -126,16 +132,43 @@ export async function readOffice(
       })
     : null
   const yearById = new Map((years?.docs ?? []).map((y) => [y.id, y]))
-  const terms = people.docs.flatMap((p) =>
-    (p.terms ?? [])
+  // `base` sets depth: 0, so profilePicture arrives as a raw media id; fetch those in one query.
+  // Media has no draft status, so only the published filter is omitted (not applied) for it.
+  const pictureIDs = people.docs.flatMap((p) => {
+    const id = relId(p.profilePicture)
+    return id ? [id] : []
+  })
+  const pictures = pictureIDs.length
+    ? await payload.find({
+        collection: 'media',
+        ...base,
+        pagination: false,
+        select: { url: true, alt: true, mimeType: true },
+        where: { id: { in: [...new Set(pictureIDs)] } },
+      })
+    : null
+  const pictureById = new Map((pictures?.docs ?? []).map((m) => [m.id, m]))
+  const terms = people.docs.flatMap((p) => {
+    const pic = pictureById.get(relId(p.profilePicture) ?? 0)
+    const profilePicture = pic
+      ? { url: pic.url ?? null, alt: pic.alt ?? null }
+      : null
+    const socialLinks = (p.socialLinks ?? [])
+      .filter((l) => typeof l.url === 'string' && l.url.length > 0)
+      .map((l) => ({ label: l.label ?? null, url: l.url }))
+    return (p.terms ?? [])
       .filter((t) => relId(t.office) === office.id)
       .map((t) => ({
         name: p.name,
         startDate: t.startDate,
         endDate: t.endDate,
         academicYear: yearById.get(relId(t.academicYear) ?? 0) ?? null,
-      })),
-  )
+        position: t.position ?? null,
+        corporateEmail: p.corporateEmail ?? null,
+        profilePicture,
+        socialLinks,
+      }))
+  })
   const pick = (d?: { name: string; slug?: string | null }) =>
     d && usable(d.slug) ? { name: d.name, slug: d.slug } : null
   return {

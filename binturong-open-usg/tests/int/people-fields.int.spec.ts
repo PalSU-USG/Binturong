@@ -62,3 +62,30 @@ describe('people fields', () => {
     expect((url as { required?: boolean }).required).toBe(true)
   })
 })
+
+describe('people fields', () => {
+  it('all four required profile details are present on the people collection', async () => {
+    const resolved = await config
+    const people = resolved.collections.find((c) => c.slug === 'people')
+    expect(people).toBeDefined()
+    const byName = (n: string) => people!.fields.find((f) => 'name' in f && f.name === n)
+
+    const corporateEmail = byName('corporateEmail')
+    expect(corporateEmail?.type).toBe('email')
+    expect((corporateEmail as { required?: boolean }).required).toBe(true)
+
+    const profilePicture = byName('profilePicture')
+    expect(profilePicture?.type).toBe('upload')
+    expect((profilePicture as { relationTo?: string }).relationTo).toBe('media')
+    expect((profilePicture as { required?: boolean }).required).toBe(true)
+
+    const socialLinks = byName('socialLinks')
+    expect(socialLinks?.type).toBe('array')
+    expect((socialLinks as { required?: boolean }).required).toBe(true)
+
+    const terms = byName('terms') as Extract<Field, { type: 'array' }>
+    const position = terms.fields.find((f) => 'name' in f && f.name === 'position')
+    expect(position?.type).toBe('text')
+    expect((position as { required?: boolean }).required).toBe(true)
+  })
+})
