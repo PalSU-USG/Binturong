@@ -3,7 +3,10 @@ import React from 'react'
 import { issuanceTypes, type RecordFilters as Filters } from '@/records/recordFilters'
 import type { YearOption } from '@/records/recordQueries'
 
-const selectClass = 'min-h-[var(--target-hit)] rounded border border-foreground bg-background px-3'
+const selectClass =
+  'min-h-[var(--target-hit)] rounded-md border border-input bg-card px-3 text-[length:var(--text-meta)] text-foreground transition-colors hover:border-link'
+const labelClass =
+  'font-heading text-[length:var(--text-label)] font-semibold uppercase tracking-wide text-muted-foreground'
 
 /** Plain GET form: it works without scripts and never filters on the client. */
 export function RecordFilters({
@@ -18,9 +21,13 @@ export function RecordFilters({
   withType: boolean
 }) {
   return (
-    <form action={action} className="flex flex-wrap items-end gap-4" method="get">
+    <form
+      action={action}
+      className="flex flex-wrap items-end gap-3 border-b border-border pb-4"
+      method="get"
+    >
       <div className="flex flex-col gap-1">
-        <label className="font-semibold" htmlFor="filter-year">
+        <label className={labelClass} htmlFor="filter-year">
           Academic year
         </label>
         <select
@@ -39,7 +46,7 @@ export function RecordFilters({
       </div>
       {withType && (
         <div className="flex flex-col gap-1">
-          <label className="font-semibold" htmlFor="filter-type">
+          <label className={labelClass} htmlFor="filter-type">
             Type
           </label>
           <select
@@ -59,7 +66,7 @@ export function RecordFilters({
       )}
       {filters.csg && <input name="csg" type="hidden" value={filters.csg} />}
       <button
-        className="min-h-[var(--target-hit)] rounded border border-foreground px-4 font-semibold"
+        className="min-h-[var(--target-hit)] rounded-md bg-primary px-4 font-heading text-[length:var(--text-meta)] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         type="submit"
       >
         Apply filters

@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDownIcon, SearchIcon } from 'lucide-react'
+import { ChevronDownIcon, MenuIcon, SearchIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import React, { useEffect, useRef } from 'react'
@@ -144,7 +144,10 @@ export function PrimaryNavigation({ items }: { items: NavItem[] }) {
     <nav aria-label="Primary" className="site-nav" ref={nav}>
       <div className="site-nav-bar">
         <details className="site-nav-menu">
-          <summary className="site-nav-toggle">Menu</summary>
+          <summary className="site-nav-toggle gap-2">
+            <MenuIcon aria-hidden="true" className="size-4 shrink-0" />
+            <span>Menu</span>
+          </summary>
           <ul className="site-nav-list">
             {items.map((item) => (
               <li className="site-nav-item" data-section={item.section ?? undefined} key={item.id}>
