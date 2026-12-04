@@ -27,6 +27,7 @@ import { plugins } from './plugins'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
 import { databasePool } from './utilities/databasePool'
+import { emailAdapter } from './utilities/emailAdapter'
 import { publishContent } from './access/contentAccess'
 import { scheduledPublication } from './jobs/authorizePublication'
 import { domainCollections } from './collections/shared/domainCollections'
@@ -156,6 +157,10 @@ export default buildConfig({
     },
   },
   globals: [Header, Footer],
+  email: emailAdapter(),
+  graphQL: {
+    disablePlaygroundInProduction: true,
+  },
   plugins,
   secret: process.env.PAYLOAD_SECRET,
   sharp,

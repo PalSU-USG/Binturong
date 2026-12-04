@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url'
 
 import { anyone } from '../access/anyone'
 import { authenticated } from '../access/authenticated'
+import { publishContent } from '../access/contentAccess'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -20,7 +21,7 @@ export const Media: CollectionConfig = {
   admin: { group: 'Site', description: 'Pictures used on pages and posts.' },
   access: {
     create: authenticated,
-    delete: authenticated,
+    delete: publishContent,
     read: anyone,
     update: authenticated,
   },

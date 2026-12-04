@@ -30,15 +30,7 @@ export function HomePage({ data }: { data: HomeData }) {
       {/* Split institutional hero on deep USG brown: keeps the campus gate arch 100% framed at
           every viewport width (375px to ultrawide) and guarantees 8.4:1 text contrast. */}
       <section aria-labelledby="home-statement" className="bg-brand-deep text-on-brand-deep">
-        <div className="container grid items-center gap-6 py-7 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-10 lg:py-9">
-          <div className="min-w-0 text-center lg:text-left">
-            <h1
-              className="m-0 text-[clamp(1.625rem,1.15rem+2vw,2.75rem)] font-semibold leading-tight [overflow-wrap:anywhere]"
-              id="home-statement"
-            >
-              {HOME_STATEMENT}
-            </h1>
-          </div>
+        <div className="container grid items-center gap-6 py-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-10 lg:py-9">
           <div className="overflow-clip rounded-md border border-accent-gold/70 bg-brand-deep">
             <Image
               alt=""
@@ -50,6 +42,14 @@ export function HomePage({ data }: { data: HomeData }) {
               src="/brand/campus-gate.png"
               width={1024}
             />
+          </div>
+          <div className="min-w-0 text-center lg:text-left">
+            <h1
+              className="m-0 text-[clamp(1.625rem,1.15rem+2vw,2.75rem)] font-semibold leading-tight [overflow-wrap:anywhere]"
+              id="home-statement"
+            >
+              {HOME_STATEMENT}
+            </h1>
           </div>
         </div>
       </section>
