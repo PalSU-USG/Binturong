@@ -62,9 +62,22 @@ export const People: CollectionConfig = {
             },
           ],
         },
+        {
+          name: 'socialLinks',
+          type: 'array',
+          fields: [
+            { name: 'label', type: 'text' },
+            { name: 'url', type: 'text', required: true },
+          ],
+        },
+        { name: 'profilePicture', type: 'upload', relationTo: 'media' },
       ],
       {
         name: { label: 'Full name', help: 'The name as it should appear on the site.' },
+        corporateEmail: {
+          label: 'Official email',
+          help: 'Optional. Visible to signed-in staff only, not on the public site.',
+        },
         terms: {
           label: 'Positions held',
           help: 'Each time this person held an office. Add one row per position.',
@@ -83,17 +96,24 @@ export const People: CollectionConfig = {
           label: 'Academic year',
           help: 'Optional. The school year of this position.',
         },
+        socialLinks: {
+          label: 'Links',
+          help: 'Optional. Public profiles or contact links for this person.',
+        },
+        'socialLinks.label': {
+          label: 'Link label',
+          help: 'Optional. Short name such as Facebook or Email.',
+        },
+        'socialLinks.url': {
+          label: 'Link address',
+          help: 'The full web address for this link.',
+        },
+        profilePicture: {
+          label: 'Profile photo',
+          help: 'Optional. A photo shown alongside this person on the site.',
+        },
       },
     ),
-    {
-      name: 'socialLinks',
-      type: 'array',
-      fields: [
-        { name: 'label', type: 'text' },
-        { name: 'url', type: 'text', required: true },
-      ],
-    },
-    { name: 'profilePicture', type: 'upload', relationTo: 'media' },
     ...domainHistory('name'),
   ],
   hooks: {

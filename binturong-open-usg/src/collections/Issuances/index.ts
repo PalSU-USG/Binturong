@@ -51,7 +51,11 @@ export const Issuances: CollectionConfig = {
     {
       name: 'citationPreview',
       type: 'ui',
-      admin: { components: { Field: '@/collections/Issuances/CitationPreview' } },
+      label: 'Citation preview',
+      admin: {
+        description: 'Live preview of how this issuance will be cited.',
+        components: { Field: '@/collections/Issuances/CitationPreview' },
+      },
     },
     ...plainFields(
       [
