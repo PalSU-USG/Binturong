@@ -1,4 +1,5 @@
 import React from 'react'
+import Link from 'next/link'
 import type { AdminViewServerProps } from 'payload'
 import {
   BarChart3,
@@ -158,10 +159,10 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
           <p className="admin-home__intro">{adminCopy.homeIntro}</p>
         </div>
         {can('issuances') && (
-          <a className="admin-home__primary-btn" href="/admin/collections/issuances">
+          <Link className="admin-home__primary-btn" href="/admin/collections/issuances">
             <FilePlus2 size={16} aria-hidden="true" />
             <span>{adminCopy.taskIssuance}</span>
-          </a>
+          </Link>
         )}
       </header>
 
@@ -173,7 +174,7 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
             </div>
             <div className="admin-home__task-list">
               {can('issuances') && (
-                <a className="admin-home__task-row" href="/admin/collections/issuances/create">
+                <Link className="admin-home__task-row" href="/admin/collections/issuances/create">
                   <span className="admin-home__task-icon" aria-hidden="true">
                     <Gavel size={18} />
                   </span>
@@ -181,10 +182,10 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                     <strong className="admin-home__task-label">Issuance</strong>
                     <span className="admin-home__task-help">{adminCopy.taskIssuanceHelp}</span>
                   </span>
-                </a>
+                </Link>
               )}
               {can('posts') && (
-                <a className="admin-home__task-row" href="/admin/collections/posts/create">
+                <Link className="admin-home__task-row" href="/admin/collections/posts/create">
                   <span className="admin-home__task-icon" aria-hidden="true">
                     <Megaphone size={18} />
                   </span>
@@ -192,10 +193,10 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                     <strong className="admin-home__task-label">{adminCopy.taskPost}</strong>
                     <span className="admin-home__task-help">{adminCopy.taskPostHelp}</span>
                   </span>
-                </a>
+                </Link>
               )}
               {can('reports') && (
-                <a className="admin-home__task-row" href="/admin/collections/documents">
+                <Link className="admin-home__task-row" href="/admin/collections/documents">
                   <span className="admin-home__task-icon" aria-hidden="true">
                     <BarChart3 size={18} />
                   </span>
@@ -203,31 +204,31 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                     <strong className="admin-home__task-label">{adminCopy.taskReport}</strong>
                     <span className="admin-home__task-help">{adminCopy.taskReportHelp}</span>
                   </span>
-                </a>
+                </Link>
               )}
               <div className="admin-home__quick-pills">
                 {can('people') && (
-                  <a className="admin-home__pill" href="/admin/collections/people/create">
+                  <Link className="admin-home__pill" href="/admin/collections/people/create">
                     <UserPlus size={14} aria-hidden="true" />
                     <span>{adminCopy.taskPerson}</span>
-                  </a>
+                  </Link>
                 )}
                 {can('offices') && (
-                  <a className="admin-home__pill" href="/admin/collections/offices/create">
+                  <Link className="admin-home__pill" href="/admin/collections/offices/create">
                     <Building2 size={14} aria-hidden="true" />
                     <span>{adminCopy.taskOffice}</span>
-                  </a>
+                  </Link>
                 )}
                 {canEditMenu && (
-                  <a className="admin-home__pill" href="/admin/globals/header">
+                  <Link className="admin-home__pill" href="/admin/globals/header">
                     <Menu size={14} aria-hidden="true" />
                     <span>{adminCopy.taskMenu}</span>
-                  </a>
+                  </Link>
                 )}
-                <a className="admin-home__pill" href="/admin/how-to">
+                <Link className="admin-home__pill" href="/admin/how-to">
                   <HelpCircle size={14} aria-hidden="true" />
                   <span>{adminCopy.taskHowTo}</span>
-                </a>
+                </Link>
               </div>
             </div>
           </section>
@@ -270,12 +271,12 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                       <Circle size={16} className="admin-home__check-todo" aria-hidden="true" />
                       <span className="admin-home__check-text">{adminCopy.setupOrg}</span>
                       {can('organizations') && (
-                        <a
+                        <Link
                           className="admin-home__strong-btn"
                           href="/admin/collections/organizations/create"
                         >
                           {adminCopy.setupAdd}
-                        </a>
+                        </Link>
                       )}
                     </>
                   )}
@@ -298,12 +299,12 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                       <Circle size={16} className="admin-home__check-todo" aria-hidden="true" />
                       <span className="admin-home__check-text">{adminCopy.setupYear}</span>
                       {can('academic-years') && (
-                        <a
+                        <Link
                           className="admin-home__strong-btn"
                           href="/admin/collections/academic-years/create"
                         >
                           {adminCopy.setupAdd}
-                        </a>
+                        </Link>
                       )}
                     </>
                   )}

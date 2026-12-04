@@ -57,6 +57,7 @@ export default buildConfig({
   admin: {
     components: {
       actions: ['@/admin/viewSite', '@/admin/headerHelp', '@/admin/accountMenu'],
+      afterNavLinks: ['@/admin/siteManagement/NavLink'],
       graphics: { Logo: '@/admin/graphics/Logo', Icon: '@/admin/graphics/Icon' },
       // The `BeforeLogin` component renders a message that you see while logging into your admin panel.
       // Feel free to delete this at any time. Simply remove the line below.
@@ -66,6 +67,11 @@ export default buildConfig({
       views: {
         dashboard: { Component: '@/admin/dashboard' },
         howTo: { Component: '@/admin/howTo', path: '/how-to', exact: true },
+        siteManagement: {
+          Component: '@/admin/siteManagement',
+          path: '/site-management',
+          exact: true,
+        },
         createFirstUser: {
           Component: '@/admin/createFirstUser',
           path: '/create-first-user',

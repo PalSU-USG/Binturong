@@ -44,9 +44,11 @@ import { default as default_6daf87a36a4c35d3b6fc4bd62719752e } from '@/admin/vie
 import { default as default_eb3a2c126253253ee05949a3272017ca } from '@/admin/headerHelp'
 import { default as default_10d62ba7bb7feda0c37ef77f50cabf1d } from '@/admin/accountMenu'
 import { default as default_81326abe97eae339cb67d771c1be1cad } from '@/admin/GoogleSignIn'
+import { default as default_93bdad233afdc01ac753c7e5747fe153 } from '@/admin/siteManagement/NavLink'
 import { default as default_8a7ab0eb7ab5c511aba12e68480bfe5e } from '@/components/BeforeLogin'
 import { default as default_9b311d46516cfb4456fe0cd8d3560c84 } from '@/admin/dashboard'
 import { default as default_25f044e2bce047a88886d35cb39064ad } from '@/admin/howTo'
+import { default as default_1ee3ea7d334316582e4310051de691d7 } from '@/admin/siteManagement'
 import { default as default_3036790bd4806e9f2a47fb580dc6f831 } from '@/admin/createFirstUser'
 import { default as default_023bee696ccd86b2534bd9cfdfd62bd2 } from '@/admin/forgot'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
@@ -100,9 +102,11 @@ export const importMap = {
   "@/admin/headerHelp#default": default_eb3a2c126253253ee05949a3272017ca,
   "@/admin/accountMenu#default": default_10d62ba7bb7feda0c37ef77f50cabf1d,
   "@/admin/GoogleSignIn#default": default_81326abe97eae339cb67d771c1be1cad,
+  "@/admin/siteManagement/NavLink#default": default_93bdad233afdc01ac753c7e5747fe153,
   "@/components/BeforeLogin#default": default_8a7ab0eb7ab5c511aba12e68480bfe5e,
   "@/admin/dashboard#default": default_9b311d46516cfb4456fe0cd8d3560c84,
   "@/admin/howTo#default": default_25f044e2bce047a88886d35cb39064ad,
+  "@/admin/siteManagement#default": default_1ee3ea7d334316582e4310051de691d7,
   "@/admin/createFirstUser#default": default_3036790bd4806e9f2a47fb580dc6f831,
   "@/admin/forgot#default": default_023bee696ccd86b2534bd9cfdfd62bd2,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
