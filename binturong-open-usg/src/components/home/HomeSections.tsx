@@ -125,7 +125,7 @@ export function HomeSection({
   return (
     <section aria-labelledby={id} className={className}>
       <div
-        className={`flex flex-wrap items-baseline justify-between gap-x-6 border-b pb-3 ${
+        className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-3 ${
           inverted ? 'border-accent-gold' : 'border-border'
         }`}
       >
@@ -438,7 +438,7 @@ export function LinkList({
   return (
     <ul
       className={`m-0 grid list-none gap-3 p-0${
-        compact ? '' : ' sm:grid-cols-2 lg:grid-cols-3'
+        compact ? '' : links.length <= 2 ? ' sm:grid-cols-2' : ' sm:grid-cols-2 lg:grid-cols-3'
       }`}
     >
       {links.map((link) => (
