@@ -32,6 +32,8 @@ export type HomeEntry = {
   meta: string | null
   /** Controlled delivery route; null unless the main file is verified and ready. */
   fileHref: string | null
+  /** Optional photo thumbnail (from Post heroImage) when published. */
+  image?: { url: string; alt: string } | null
   /** Decides the row action: Read (update), Record (issuance or report), none for activities. */
   kind: 'update' | 'record' | 'activity'
 }
@@ -124,7 +126,7 @@ async function readPosts(payload: Payload, now: Date): Promise<HomeEntry[]> {
     depth: 1,
     limit: HOME_ROWS,
     sort: ['-publishedAt', '-id'],
-    select: { title: true, slug: true, publishedAt: true, categories: true },
+    select: { title: true, slug: true, publishedAt: true, categories: true, heroImage: true },
     // A future publishedAt is not yet an update (same rule as the notice).
     where: { and: [published, { publishedAt: { less_than_equal: now.toISOString() } }] },
   })
@@ -133,6 +135,10 @@ async function readPosts(payload: Payload, now: Date): Promise<HomeEntry[]> {
     const category = (doc.categories ?? []).find(
       (c): c is Exclude<typeof c, number> => typeof c === 'object' && c !== null,
     )
+    const media =
+      doc.heroImage && typeof doc.heroImage === 'object' ? doc.heroImage : null
+    const imageUrl =
+      media?.sizes?.medium?.url ?? media?.sizes?.small?.url ?? media?.url ?? null
     return [
       {
         key: `posts-${doc.id}`,
@@ -144,6 +150,7 @@ async function readPosts(payload: Payload, now: Date): Promise<HomeEntry[]> {
         href: `/posts/${encodeURIComponent(doc.slug)}`,
         meta: null,
         fileHref: null,
+        image: imageUrl ? { url: imageUrl, alt: media?.alt?.trim() || '' } : null,
         kind: 'update' as const,
       },
     ]

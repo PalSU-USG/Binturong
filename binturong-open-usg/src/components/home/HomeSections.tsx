@@ -120,7 +120,7 @@ function TypeTag({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** Latest updates: featured lead item + scannable ruled ledger for remaining items. */
+/** Latest updates: featured lead item (with photo when available) + scannable ruled ledger. */
 export function UpdateList({ entries }: { entries: HomeEntry[] }) {
   const [lead, ...rest] = entries
   if (!lead) return null
@@ -128,45 +128,65 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
 
   return (
     <div className="space-y-4">
-      <article className="rounded-md border border-border border-l-4 border-l-brand bg-card p-5 transition-colors hover:border-link">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {lead.label && <TypeTag>{lead.label}</TypeTag>}
-          {leadDate && (
-            <p className={`${metaClass} m-0`}>
-              <span className="sr-only">{lead.dateLabel}: </span>
-              <time dateTime={lead.date ?? undefined}>{leadDate}</time>
-            </p>
-          )}
-        </div>
-        <h3 className="m-0 mt-2 font-heading text-[length:var(--text-section)] font-semibold leading-snug [overflow-wrap:anywhere]">
+      <article
+        className={`grid gap-5 rounded-md border border-border border-l-4 border-l-brand bg-card p-5 transition-colors hover:border-link${
+          lead.image ? ' md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] md:items-center' : ''
+        }`}
+      >
+        {lead.image && (
           <SmartLink
-            className="text-foreground underline-offset-4 transition-colors hover:text-link hover:underline"
+            className="block overflow-hidden rounded-sm border border-border bg-muted"
             href={lead.href}
           >
-            {lead.title}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              alt={lead.image.alt}
+              className="aspect-[16/10] w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+              loading="eager"
+              src={lead.image.url}
+            />
           </SmartLink>
-        </h3>
-        {lead.meta && (
-          <p className={`${metaClass} m-0 mt-1.5 [overflow-wrap:anywhere]`}>{lead.meta}</p>
         )}
-        <p className="m-0 mt-3 flex flex-wrap items-center gap-x-5">
-          <SmartLink className={actionClass} href={lead.href}>
-            {lead.kind === 'record' ? 'Open record' : 'Read update'}
-            <span className="sr-only">: {lead.title}</span>
-            <span
-              aria-hidden="true"
-              className="inline-block transition-transform group-hover:translate-x-0.5"
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {lead.label && <TypeTag>{lead.label}</TypeTag>}
+            {leadDate && (
+              <p className={`${metaClass} m-0`}>
+                <span className="sr-only">{lead.dateLabel}: </span>
+                <time dateTime={lead.date ?? undefined}>{leadDate}</time>
+              </p>
+            )}
+          </div>
+          <h3 className="m-0 mt-2 font-heading text-[length:var(--text-section)] font-semibold leading-snug [overflow-wrap:anywhere]">
+            <SmartLink
+              className="text-foreground underline-offset-4 transition-colors hover:text-link hover:underline"
+              href={lead.href}
             >
-              &nbsp;→
-            </span>
-          </SmartLink>
-          {lead.fileHref && (
-            <a className={actionClass} href={lead.fileHref} download>
-              PDF<span className="sr-only">: {lead.title}</span>
-              <span aria-hidden="true">&nbsp;↓</span>
-            </a>
+              {lead.title}
+            </SmartLink>
+          </h3>
+          {lead.meta && (
+            <p className={`${metaClass} m-0 mt-1.5 [overflow-wrap:anywhere]`}>{lead.meta}</p>
           )}
-        </p>
+          <p className="m-0 mt-3 flex flex-wrap items-center gap-x-5">
+            <SmartLink className={actionClass} href={lead.href}>
+              {lead.kind === 'record' ? 'Open record' : 'Read update'}
+              <span className="sr-only">: {lead.title}</span>
+              <span
+                aria-hidden="true"
+                className="inline-block transition-transform group-hover:translate-x-0.5"
+              >
+                &nbsp;→
+              </span>
+            </SmartLink>
+            {lead.fileHref && (
+              <a className={actionClass} href={lead.fileHref} download>
+                PDF<span className="sr-only">: {lead.title}</span>
+                <span aria-hidden="true">&nbsp;↓</span>
+              </a>
+            )}
+          </p>
+        </div>
       </article>
 
       {rest.length > 0 && (
@@ -175,7 +195,7 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
             const date = rowDate(entry)
             return (
               <li
-                className={`${rowClass} sm:grid-cols-[8.5rem_minmax(0,1fr)_auto]`}
+                className={`${rowClass} items-center sm:grid-cols-[8.5rem_minmax(0,1fr)_auto]`}
                 key={entry.key}
               >
                 <p className={`${metaClass} m-0 pt-0.5`}>
@@ -186,21 +206,37 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
                     </>
                   ) : null}
                 </p>
-                <div className="min-w-0">
-                  {entry.label && <TypeTag>{entry.label}</TypeTag>}
-                  <p className="m-0 mt-1 font-heading text-[length:var(--text-record-title)] font-semibold leading-snug [overflow-wrap:anywhere]">
+                <div className="flex min-w-0 items-center gap-4">
+                  {entry.image && (
                     <SmartLink
-                      className="text-foreground underline-offset-4 transition-colors hover:text-link hover:underline"
+                      className="hidden shrink-0 overflow-hidden rounded-sm border border-border bg-muted sm:block"
                       href={entry.href}
                     >
-                      {entry.title}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        alt={entry.image.alt}
+                        className="h-16 w-24 object-cover"
+                        loading="lazy"
+                        src={entry.image.url}
+                      />
                     </SmartLink>
-                  </p>
-                  {entry.meta && (
-                    <p className={`${metaClass} m-0 mt-0.5 [overflow-wrap:anywhere]`}>
-                      {entry.meta}
-                    </p>
                   )}
+                  <div className="min-w-0">
+                    {entry.label && <TypeTag>{entry.label}</TypeTag>}
+                    <p className="m-0 mt-1 font-heading text-[length:var(--text-record-title)] font-semibold leading-snug [overflow-wrap:anywhere]">
+                      <SmartLink
+                        className="text-foreground underline-offset-4 transition-colors hover:text-link hover:underline"
+                        href={entry.href}
+                      >
+                        {entry.title}
+                      </SmartLink>
+                    </p>
+                    {entry.meta && (
+                      <p className={`${metaClass} m-0 mt-0.5 [overflow-wrap:anywhere]`}>
+                        {entry.meta}
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <p className="m-0 flex flex-wrap items-center gap-x-5">
                   <SmartLink className={actionClass} href={entry.href}>
