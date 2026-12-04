@@ -201,6 +201,7 @@ body {
   background: var(--usg-accent);
   color: var(--usg-on-accent);
   border-color: var(--usg-accent);
+  border-radius: 6px;
   font-weight: 700;
 
   &:hover:not(:disabled) {
@@ -208,6 +209,46 @@ body {
     background: var(--usg-accent);
     color: var(--usg-on-accent);
   }
+}
+
+.btn--style-secondary {
+  border-radius: 6px;
+  border-color: var(--usg-btn-border);
+}
+
+// Unify Payload's stock collection lists, tables, and document editors with the USG admin tokens.
+.collection-list__tables .table {
+  background: var(--usg-surface);
+  border: 1px solid var(--usg-border);
+  border-radius: 8px;
+  overflow: hidden;
+
+  table thead th {
+    color: var(--usg-muted);
+    font-weight: 600;
+    border-bottom: 1px solid var(--usg-divider);
+  }
+
+  table tbody tr {
+    border-top: 1px solid var(--usg-divider);
+  }
+}
+
+.doc-header__title {
+  font-weight: 700;
+}
+
+.doc-controls {
+  background: var(--usg-surface);
+  border-bottom: 1px solid var(--usg-border);
+}
+
+.field-type input[type='text'],
+.field-type input[type='email'],
+.field-type input[type='number'],
+.field-type textarea {
+  border-radius: 6px;
+  border-color: var(--usg-btn-border);
 }
 
 // Official-document upload drawer: space out the action buttons.

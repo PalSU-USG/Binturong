@@ -6,7 +6,12 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import config from '@/payload.config'
 import AdminHome from '@/admin/dashboard'
-import { loadDrafts, loadRecentChanges, loadSetupStatus } from '@/admin/dashboard/queries'
+import {
+  loadDashboardStats,
+  loadDrafts,
+  loadRecentChanges,
+  loadSetupStatus,
+} from '@/admin/dashboard/queries'
 import { syntheticContent as content } from '../helpers/contentFixtures'
 import { createAccessFixtures, removeTestAccounts } from '../helpers/accessFixtures'
 
@@ -220,8 +225,21 @@ describe('dashboard queries', () => {
     const waiting = rows(section(await render('publisher'), 'waiting'))
     expect(waiting.length).toBeGreaterThan(0)
     for (const row of waiting) {
-      expect(row).toContain('Open and review')
+      expect(row).toContain('Review')
     }
+  })
+
+  it('loads real portal stats for staff and refuses anonymous requests', async () => {
+    const staff = await loadDashboardStats(await reqFor('editor'))
+    expect(staff.ok).toBe(true)
+    if (staff.ok) {
+      expect(staff.stats.publishedIssuances).toBeGreaterThanOrEqual(0)
+      expect(staff.stats.publishedReports).toBeGreaterThanOrEqual(0)
+      expect(staff.stats.publishedPosts).toBeGreaterThanOrEqual(0)
+      expect(staff.stats.pendingDrafts).toBeGreaterThanOrEqual(0)
+    }
+    const anonymous = { payload, user: null } as unknown as PayloadRequest
+    expect((await loadDashboardStats(anonymous)).ok).toBe(false)
   })
 
   it('checks setup status with staff access and refuses anonymous requests', async () => {

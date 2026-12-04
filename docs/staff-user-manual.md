@@ -70,28 +70,14 @@ You can upload the signed PDF **directly inside the issuance form** — you do n
 ## 4. How to upload and publish a Report
 *(Financial Reports and Accomplishment Reports)*
 
-Reports attach a PDF from **Official documents** in two short steps:
+Reports use the same inline PDF upload flow as Issuances:
 
-### Step A: Upload the PDF
-1. Go to **Publish → Official documents** (`/admin/collections/documents`).
-2. Use the upload bar at the top:
-   - Choose the **Organization** that owns the report.
-   - Enter a clear **Title** (for example, `Financial Report, First Semester 2026-2027`).
-   - Pick the PDF file and click **Upload and verify PDF**.
-3. Wait until the document's **Upload status** shows **Ready**.
-   - If it shows **Failed**, check that the file is a valid, uncorrupted PDF and upload it again.
-
-### Step B: Create the Report
-1. Go to **Records → Reports** (`/admin/collections/reports`) and click **Add new**.
-2. Fill in:
-   - **Report title**
-   - **Organization** (and optional **Responsible offices**)
-   - **Kind of report:** `Financial report` or `Accomplishment report`
-   - **Period covered** (for example, `First Semester 2026-2027`), optional start/end dates, and **Academic year**
-   - **Short summary** (optional)
-3. Under the main document field, select the **Ready** PDF you uploaded in Step A.
-4. Click **Save Draft**.
-5. A **Publisher** opens the draft and publishes it. It then appears under **Transparency** on the public site.
+1. Go to **Records → Reports** (`/admin/collections/reports`) and click **Add new** (or click **Upload a report** from the Dashboard).
+2. Fill in **Report title** and select **Issued by** *(required before uploading the PDF)*.
+3. Fill in **Kind of report** (`Financial report` or `Accomplishment report`), **Period covered** (for example, `First Semester 2026-2027`), optional start/end dates, **Academic year**, and optional **Short summary**.
+4. Upload the PDF directly in **Report PDF** → wait for **Checked and attached**. *(You can also pick an already-uploaded PDF from Official documents.)*
+5. Click **Save Draft**.
+6. A **Publisher** opens the draft from **Pending review** and publishes it. It then appears under **Transparency** on the public site.
 
 ---
 

@@ -120,6 +120,57 @@ export async function loadDrafts(
   return { ok: true, items: items.slice(0, LIMIT) }
 }
 
+export type DashboardStats = {
+  publishedIssuances: number
+  publishedReports: number
+  publishedPosts: number
+  pendingDrafts: number
+}
+
+/**
+ * Counts live institutional records and pending drafts using the signed-in staff member's
+ * own access permissions. Fails visibly rather than inventing zero counts.
+ */
+export async function loadDashboardStats(
+  req: PayloadRequest,
+): Promise<{ ok: true; stats: DashboardStats } | { ok: false; error: string }> {
+  try {
+    if (!(await getActiveAccount(req))) return failure
+    const count = async (collection: CollectionSlug, where: Where, draft = false) =>
+      (
+        await req.payload.find({
+          collection,
+          draft,
+          where,
+          limit: 1,
+          depth: 0,
+          select: { updatedAt: true } as never,
+          overrideAccess: false,
+          req,
+        })
+      ).totalDocs
+
+    const [publishedIssuances, publishedReports, publishedPosts, ...draftCounts] = await Promise.all([
+      count('issuances', { _status: { equals: 'published' } }),
+      count('reports', { _status: { equals: 'published' } }),
+      count('posts', { _status: { equals: 'published' } }),
+      ...sources.map((slug) => count(slug as CollectionSlug, { _status: { equals: 'draft' } }, true)),
+    ])
+
+    return {
+      ok: true,
+      stats: {
+        publishedIssuances,
+        publishedReports,
+        publishedPosts,
+        pendingDrafts: draftCounts.reduce((sum, n) => sum + n, 0),
+      },
+    }
+  } catch {
+    return failure
+  }
+}
+
 export type SetupStatus = {
   hasOrganizations: boolean
   hasAcademicYears: boolean

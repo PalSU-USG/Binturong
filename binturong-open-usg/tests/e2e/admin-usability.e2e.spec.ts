@@ -66,7 +66,7 @@ test.describe('admin usability', () => {
   test('editor sees task cards, plain menu groups and only Save draft', async ({ browser }) => {
     const { page, context } = await as(browser, 'editor')
     try {
-      await expect(page.getByRole('heading', { name: 'What do you want to do?' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Quick actions' })).toBeVisible()
       for (const name of [
         'Post a notice',
         'Add an issuance',
@@ -75,8 +75,8 @@ test.describe('admin usability', () => {
       ])
         await expect(page.getByRole('link', { name })).toBeVisible()
       await expect(page.getByRole('link', { name: /Edit the menu/ })).toHaveCount(0)
-      await expect(page.getByRole('link', { name: /waiting for me/ })).toHaveCount(0)
-      await expect(page.getByRole('heading', { name: 'Waiting for a publisher' })).toHaveCount(0)
+      await expect(page.getByRole('link', { name: /Review pending/ })).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: 'Pending review' })).toHaveCount(0)
 
       for (const group of ['Publish', 'Records', 'People & Offices', 'Site'])
         await expect(nav(page).getByText(group, { exact: true }).first()).toBeVisible()
@@ -130,7 +130,7 @@ test.describe('admin usability', () => {
   }) => {
     const { page, context } = await as(browser, 'publisher')
     try {
-      const waiting = page.getByRole('region', { name: 'Waiting for a publisher' })
+      const waiting = page.getByRole('region', { name: 'Pending review' })
       await expect(waiting.getByRole('link', { name: new RegExp(title) })).toBeVisible()
       await expect(page.getByRole('link', { name: /Edit the menu/ })).toBeVisible()
       await expect(nav(page).getByText('Accounts', { exact: true })).toHaveCount(0)
@@ -153,7 +153,7 @@ test.describe('admin usability', () => {
     }
     const { page, context } = await as(browser, 'editor')
     try {
-      await page.getByRole('link', { name: /How do I/ }).focus()
+      await page.getByRole('link', { name: /Staff guide/ }).focus()
       await page.keyboard.press('Enter')
       await expect(page).toHaveURL(/\/admin\/how-to/)
       await expect(page.getByRole('heading', { name: 'Upload a PDF' })).toBeVisible()
@@ -185,7 +185,7 @@ test.describe('admin usability', () => {
     try {
       await page.setViewportSize({ width: 360, height: 740 })
       await page.goto('/admin')
-      await expect(page.getByRole('heading', { name: 'What do you want to do?' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Quick actions' })).toBeVisible()
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       )
@@ -214,7 +214,7 @@ test.describe('admin usability', () => {
       await page.goto('/admin/collections/posts')
       // Payload adds `limit` to the URL once the list has hydrated; links clicked before that are lost.
       await expect(page).toHaveURL(/limit=/)
-      const states = page.getByRole('navigation', { name: 'Show by state' })
+      const states = page.getByRole('navigation', { name: 'Filter by state' })
       await expect(states.getByRole('link', { name: /^All \(\d+\)$/ })).toHaveAttribute(
         'aria-current',
         'page',

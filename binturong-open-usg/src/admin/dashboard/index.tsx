@@ -17,6 +17,7 @@ import {
 import { hasRole } from '@/access/roles'
 import { adminCopy } from '@/admin/copy'
 import {
+  loadDashboardStats,
   loadDrafts,
   loadRecentChanges,
   loadSetupStatus,
@@ -135,11 +136,12 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
     (permissions?.globals?.header as { update?: Permission } | undefined)?.update,
   )
 
-  const [mine, waiting, recent, setup] = await Promise.all([
+  const [mine, waiting, recent, setup, stats] = await Promise.all([
     loadDrafts(req, { mine: true }),
     canPublish ? loadDrafts(req, { oldestFirst: true }) : Promise.resolve(null),
     loadRecentChanges(req),
     loadSetupStatus(req),
+    loadDashboardStats(req),
   ])
 
   const showSetup =
@@ -163,6 +165,36 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
         )}
       </header>
 
+      <section aria-label="Portal overview" className="admin-home__stats">
+        {!stats.ok ? (
+          <p role="alert" className="admin-home__error">
+            {stats.error}
+          </p>
+        ) : (
+          <>
+            <Link className="admin-home__stat" href="/admin/collections/issuances">
+              <span className="admin-home__stat-label">Published issuances</span>
+              <strong className="admin-home__stat-value">{stats.stats.publishedIssuances}</strong>
+            </Link>
+            <Link className="admin-home__stat" href="/admin/collections/reports">
+              <span className="admin-home__stat-label">Published reports</span>
+              <strong className="admin-home__stat-value">{stats.stats.publishedReports}</strong>
+            </Link>
+            <Link className="admin-home__stat" href="/admin/collections/posts">
+              <span className="admin-home__stat-label">Published notices</span>
+              <strong className="admin-home__stat-value">{stats.stats.publishedPosts}</strong>
+            </Link>
+            <a
+              className="admin-home__stat admin-home__stat--pending"
+              href={canPublish ? '#waiting-section' : '#your-drafts-section'}
+            >
+              <span className="admin-home__stat-label">Pending review</span>
+              <strong className="admin-home__stat-value">{stats.stats.pendingDrafts}</strong>
+            </a>
+          </>
+        )}
+      </section>
+
       <div className="admin-home__grid">
         <div className="admin-home__col">
           <section aria-labelledby="start-heading" className="admin-home__card">
@@ -182,7 +214,7 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                 </Link>
               )}
               {can('reports') && (
-                <Link className="admin-home__task-row" href="/admin/collections/documents">
+                <Link className="admin-home__task-row" href="/admin/collections/reports/create">
                   <span className="admin-home__task-icon" aria-hidden="true">
                     <BarChart3 size={18} />
                   </span>
@@ -210,9 +242,7 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                   </span>
                   <span className="admin-home__task-body">
                     <strong className="admin-home__task-label">{adminCopy.taskOffice}</strong>
-                    <span className="admin-home__task-help">
-                      Add an office shown on the organizational chart.
-                    </span>
+                    <span className="admin-home__task-help">Organizational chart entry.</span>
                   </span>
                 </Link>
               )}

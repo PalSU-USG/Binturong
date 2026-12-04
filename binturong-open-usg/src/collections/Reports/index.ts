@@ -58,6 +58,7 @@ export const Reports: CollectionConfig = {
           relationTo: 'documents',
           required: true,
           index: true,
+          admin: { components: { Field: '@/collections/Issuances/IssuanceFileField' } },
         },
         { name: 'attachments', type: 'relationship', relationTo: 'documents', hasMany: true },
         {
@@ -69,7 +70,7 @@ export const Reports: CollectionConfig = {
       ],
       {
         title: { label: 'Report title', help: 'For example "Financial Report, First Semester".' },
-        organization: { label: 'Organization', help: 'The organization that produced the report.' },
+        organization: { label: 'Issued by', help: 'The organization that produced the report.' },
         responsibleOffices: {
           label: 'Responsible offices',
           help: 'Optional. Offices in charge of this report.',
@@ -95,8 +96,8 @@ export const Reports: CollectionConfig = {
           help: 'Optional. For example "Final" or "As amended".',
         },
         mainDocument: {
-          label: 'Report file',
-          help: 'The uploaded PDF of the report. Upload it first under Official documents.',
+          label: 'Report PDF',
+          help: 'Upload the report PDF here. It is checked before it can be attached.',
         },
         attachments: {
           label: 'Extra files',
