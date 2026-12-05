@@ -27,15 +27,15 @@ export const HOME_STATEMENT = siteDescription
 export function HomePage({ data }: { data: HomeData }) {
   return (
     <>
-      {/* Full-bleed campus gate hero with a contained deep-rust statement bar anchored near the
-          bottom so the gate arch stays visible above it and text contrast stays 8.4:1. */}
+      {/* Full-bleed campus gate hero with a flush bottom deep-rust statement band so the gate
+          arch and buntings read cleanly above it while keeping 8.4:1 text contrast. */}
       <section
         aria-labelledby="home-statement"
-        className="relative isolate flex min-h-[clamp(20rem,34vw,30rem)] items-end pb-6 pt-24 md:pb-8"
+        className="relative isolate flex min-h-[clamp(22rem,36vw,32rem)] items-end pt-28"
       >
         <Image
           alt=""
-          className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_35%]"
+          className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_28%]"
           fetchPriority="high"
           height={768}
           priority
@@ -43,10 +43,10 @@ export function HomePage({ data }: { data: HomeData }) {
           src="/brand/campus-gate.png"
           width={1024}
         />
-        <div className="container">
-          <div className="mx-auto max-w-[56rem] rounded-md border-l-4 border-accent-gold bg-brand-deep px-6 py-4 text-center text-on-brand-deep md:px-8 md:py-5">
+        <div className="w-full border-t-2 border-accent-gold bg-brand-deep py-4 text-center text-on-brand-deep md:py-5">
+          <div className="container">
             <h1
-              className="m-0 text-[clamp(1.5rem,1.1rem+2vw,2.75rem)] font-semibold leading-tight [overflow-wrap:anywhere]"
+              className="mx-auto m-0 max-w-[64rem] text-[clamp(1.5rem,1.1rem+2vw,2.75rem)] font-semibold leading-tight [overflow-wrap:anywhere]"
               id="home-statement"
             >
               {HOME_STATEMENT}
