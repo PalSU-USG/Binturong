@@ -46,7 +46,7 @@ export function HomePage({ data }: { data: HomeData }) {
         <div className="w-full border-t-2 border-accent-gold bg-brand-deep py-4 text-center text-on-brand-deep md:py-5">
           <div className="container">
             <h1
-              className="mx-auto m-0 max-w-[64rem] text-[clamp(1.5rem,1.1rem+2vw,2.75rem)] font-semibold leading-tight [overflow-wrap:anywhere]"
+              className="mx-auto my-0 max-w-[64rem] text-[clamp(1.5rem,1.1rem+2vw,2.75rem)] font-semibold leading-tight [overflow-wrap:anywhere]"
               id="home-statement"
             >
               {HOME_STATEMENT}
