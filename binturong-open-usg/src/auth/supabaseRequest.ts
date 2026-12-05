@@ -21,6 +21,8 @@ export function googleSSOConfig() {
   return url && key && domain ? { url, key, domain } : null
 }
 
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1'])
+
 export function staffSignInOrigin(request: NextRequest) {
   const candidates = [
     process.env.NEXT_PUBLIC_SERVER_URL,
@@ -31,9 +33,17 @@ export function staffSignInOrigin(request: NextRequest) {
     ].map((host) => (host ? `https://${host}` : undefined)),
   ]
   const host = request.headers.get('host')
+  if (!host) return null
+  const allowLoopbackTwin = process.env.NODE_ENV !== 'production'
   for (const candidate of candidates) {
     const url = candidate ? URL.parse(candidate) : null
-    if (url?.host === host && ['http:', 'https:'].includes(url.protocol)) return url.origin
+    if (!url || !['http:', 'https:'].includes(url.protocol)) continue
+    if (url.host === host) return url.origin
+    if (allowLoopbackTwin && url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname)) {
+      const twin = new URL(url.origin)
+      twin.hostname = url.hostname === 'localhost' ? '127.0.0.1' : 'localhost'
+      if (twin.host === host) return twin.origin
+    }
   }
   return null
 }
