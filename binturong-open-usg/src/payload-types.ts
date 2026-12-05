@@ -987,11 +987,11 @@ export interface AcademicYear {
   /**
    * The first day of the academic year.
    */
-  startDate?: string | null;
+  startDate: string;
   /**
    * The last day of the academic year.
    */
-  endDate?: string | null;
+  endDate: string;
   /**
    * Set by the site when a publisher first makes this live. It cannot be edited.
    */
@@ -1322,7 +1322,7 @@ export interface Report {
    */
   sourceVersionLabel?: string | null;
   /**
-   * The uploaded PDF of the report. Upload it first under Official documents.
+   * Upload the report PDF here. It is checked before it can be attached.
    */
   mainDocument: number | Document;
   /**
@@ -1396,6 +1396,9 @@ export interface Person {
    * The name as it should appear on the site.
    */
   name: string;
+  /**
+   * Optional. Visible to signed-in staff only, not on the public site.
+   */
   corporateEmail?: string | null;
   /**
    * Each time this person held an office. Add one row per position.
@@ -1425,13 +1428,25 @@ export interface Person {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Optional. Public profiles or contact links for this person.
+   */
   socialLinks?:
     | {
+        /**
+         * Optional. Short name such as Facebook or Email.
+         */
         label?: string | null;
+        /**
+         * The full web address for this link.
+         */
         url: string;
         id?: string | null;
       }[]
     | null;
+  /**
+   * Optional. A photo shown alongside this person on the site.
+   */
   profilePicture?: (number | null) | Media;
   /**
    * Set by the site when a publisher first makes this live. It cannot be edited.

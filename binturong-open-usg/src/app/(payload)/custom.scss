@@ -376,3 +376,24 @@ body {
 #field-publishedAt .react-datepicker__time-container .react-datepicker__time-box {
   max-inline-size: 7rem;
 }
+
+// Login view: ensure all interactive controls meet the 44px mobile touch-target minimum.
+.login__form {
+  input[type='email'],
+  input[type='password'],
+  input[type='text'],
+  button[type='submit'],
+  .form-submit button {
+    min-height: 44px;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+.usg-google-sso button {
+  min-height: 44px;
+}

@@ -5,16 +5,13 @@ import {
   BarChart3,
   Building2,
   CheckCircle2,
-  ChevronRight,
   Circle,
   Clock,
   FilePlus2,
-  FileText,
   HelpCircle,
   Megaphone,
   Menu,
   Settings,
-  UserCheck,
   UserPlus,
 } from 'lucide-react'
 
@@ -160,16 +157,7 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
       <header className="admin-home__top">
         <div className="admin-home__heading">
           <h1 className="admin-home__title">Dashboard</h1>
-          <p className="admin-home__intro">
-            PalSU USG Portal · Signed in as{' '}
-            <span className="admin-home__role-pill">
-              {role === 'super_admin'
-                ? 'Super-admin'
-                : role
-                  ? role.charAt(0).toUpperCase() + role.slice(1)
-                  : 'Staff'}
-            </span>
-          </p>
+          <p className="admin-home__intro">{adminCopy.homeIntro}</p>
         </div>
         <div className="admin-home__top-actions">
           {can('posts') && (
@@ -195,24 +183,15 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
         ) : (
           <>
             <Link className="admin-home__stat" href="/admin/collections/issuances">
-              <span className="admin-home__stat-head">
-                <span className="admin-home__stat-label">Published issuances</span>
-                <FileText size={16} className="admin-home__stat-icon" aria-hidden="true" />
-              </span>
+              <span className="admin-home__stat-label">Published issuances</span>
               <strong className="admin-home__stat-value">{stats.stats.publishedIssuances}</strong>
             </Link>
             <Link className="admin-home__stat" href="/admin/collections/reports">
-              <span className="admin-home__stat-head">
-                <span className="admin-home__stat-label">Published reports</span>
-                <BarChart3 size={16} className="admin-home__stat-icon" aria-hidden="true" />
-              </span>
+              <span className="admin-home__stat-label">Published reports</span>
               <strong className="admin-home__stat-value">{stats.stats.publishedReports}</strong>
             </Link>
             <Link className="admin-home__stat" href="/admin/collections/posts">
-              <span className="admin-home__stat-head">
-                <span className="admin-home__stat-label">Published notices</span>
-                <Megaphone size={16} className="admin-home__stat-icon" aria-hidden="true" />
-              </span>
+              <span className="admin-home__stat-label">Published notices</span>
               <strong className="admin-home__stat-value">{stats.stats.publishedPosts}</strong>
             </Link>
             {canPublish ? (
@@ -222,10 +201,7 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                 }`}
                 href="#waiting-section"
               >
-                <span className="admin-home__stat-head">
-                  <span className="admin-home__stat-label">Pending review</span>
-                  <Clock size={16} className="admin-home__stat-icon" aria-hidden="true" />
-                </span>
+                <span className="admin-home__stat-label">Pending review</span>
                 <strong className="admin-home__stat-value">{stats.stats.pendingDrafts}</strong>
               </a>
             ) : (
@@ -235,10 +211,7 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                 }`}
                 href="#your-drafts-section"
               >
-                <span className="admin-home__stat-head">
-                  <span className="admin-home__stat-label">Your drafts</span>
-                  <Clock size={16} className="admin-home__stat-icon" aria-hidden="true" />
-                </span>
+                <span className="admin-home__stat-label">Your drafts</span>
                 <strong className="admin-home__stat-value">{stats.stats.myDrafts}</strong>
               </a>
             )}
@@ -249,10 +222,7 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
                 }`}
                 href="/admin/site-management"
               >
-                <span className="admin-home__stat-head">
-                  <span className="admin-home__stat-label">Access requests</span>
-                  <UserCheck size={16} className="admin-home__stat-icon" aria-hidden="true" />
-                </span>
+                <span className="admin-home__stat-label">Access requests</span>
                 <strong className="admin-home__stat-value">
                   {stats.stats.pendingAccessRequests}
                 </strong>
@@ -264,97 +234,15 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
 
       <div className="admin-home__grid">
         <div className="admin-home__col">
-          <section aria-labelledby="start-heading" className="admin-home__card">
-            <div className="admin-home__card-header">
-              <h2 id="start-heading">{adminCopy.homeTitle}</h2>
-            </div>
-            <div className="admin-home__task-list">
-              {can('posts') && (
-                <Link className="admin-home__task-row" href="/admin/collections/posts/create">
-                  <span className="admin-home__task-icon" aria-hidden="true">
-                    <Megaphone size={17} />
-                  </span>
-                  <span className="admin-home__task-body">
-                    <strong className="admin-home__task-label">{adminCopy.taskPost}</strong>
-                    <span className="admin-home__task-help">{adminCopy.taskPostHelp}</span>
-                  </span>
-                  <ChevronRight size={15} className="admin-home__task-arrow" aria-hidden="true" />
-                </Link>
-              )}
-              {can('reports') && (
-                <Link className="admin-home__task-row" href="/admin/collections/reports/create">
-                  <span className="admin-home__task-icon" aria-hidden="true">
-                    <BarChart3 size={17} />
-                  </span>
-                  <span className="admin-home__task-body">
-                    <strong className="admin-home__task-label">{adminCopy.taskReport}</strong>
-                    <span className="admin-home__task-help">{adminCopy.taskReportHelp}</span>
-                  </span>
-                  <ChevronRight size={15} className="admin-home__task-arrow" aria-hidden="true" />
-                </Link>
-              )}
-              {can('people') && (
-                <Link className="admin-home__task-row" href="/admin/collections/people/create">
-                  <span className="admin-home__task-icon" aria-hidden="true">
-                    <UserPlus size={17} />
-                  </span>
-                  <span className="admin-home__task-body">
-                    <strong className="admin-home__task-label">{adminCopy.taskPerson}</strong>
-                    <span className="admin-home__task-help">{adminCopy.taskPersonHelp}</span>
-                  </span>
-                  <ChevronRight size={15} className="admin-home__task-arrow" aria-hidden="true" />
-                </Link>
-              )}
-              {can('offices') && (
-                <Link className="admin-home__task-row" href="/admin/collections/offices/create">
-                  <span className="admin-home__task-icon" aria-hidden="true">
-                    <Building2 size={17} />
-                  </span>
-                  <span className="admin-home__task-body">
-                    <strong className="admin-home__task-label">{adminCopy.taskOffice}</strong>
-                    <span className="admin-home__task-help">Organizational chart entry.</span>
-                  </span>
-                  <ChevronRight size={15} className="admin-home__task-arrow" aria-hidden="true" />
-                </Link>
-              )}
-              {canEditMenu && (
-                <Link className="admin-home__task-row" href="/admin/globals/header">
-                  <span className="admin-home__task-icon" aria-hidden="true">
-                    <Menu size={17} />
-                  </span>
-                  <span className="admin-home__task-body">
-                    <strong className="admin-home__task-label">{adminCopy.taskMenu}</strong>
-                    <span className="admin-home__task-help">{adminCopy.taskMenuHelp}</span>
-                  </span>
-                  <ChevronRight size={15} className="admin-home__task-arrow" aria-hidden="true" />
-                </Link>
-              )}
-              {isAdmin && (
-                <Link className="admin-home__task-row" href="/admin/site-management">
-                  <span className="admin-home__task-icon" aria-hidden="true">
-                    <Settings size={17} />
-                  </span>
-                  <span className="admin-home__task-body">
-                    <strong className="admin-home__task-label">Site management</strong>
-                    <span className="admin-home__task-help">
-                      Staff accounts, access requests, and tools.
-                    </span>
-                  </span>
-                  <ChevronRight size={15} className="admin-home__task-arrow" aria-hidden="true" />
-                </Link>
-              )}
-              <Link className="admin-home__task-row" href="/admin/how-to">
-                <span className="admin-home__task-icon" aria-hidden="true">
-                  <HelpCircle size={17} />
-                </span>
-                <span className="admin-home__task-body">
-                  <strong className="admin-home__task-label">{adminCopy.taskHowTo}</strong>
-                  <span className="admin-home__task-help">{adminCopy.taskHowToHelp}</span>
-                </span>
-                <ChevronRight size={15} className="admin-home__task-arrow" aria-hidden="true" />
-              </Link>
-            </div>
-          </section>
+          {waiting && (
+            <DraftsCard
+              heading={adminCopy.waitingTitle}
+              id="waiting"
+              result={waiting}
+              empty={adminCopy.waitingEmpty}
+              linkLabel={adminCopy.openAndReview}
+            />
+          )}
 
           <DraftsCard
             heading={adminCopy.yourDrafts}
@@ -436,15 +324,75 @@ export default async function AdminHome({ initPageResult }: AdminViewServerProps
             </section>
           )}
 
-          {waiting && (
-            <DraftsCard
-              heading={adminCopy.waitingTitle}
-              id="waiting"
-              result={waiting}
-              empty={adminCopy.waitingEmpty}
-              linkLabel={adminCopy.openAndReview}
-            />
-          )}
+          <section aria-labelledby="start-heading" className="admin-home__card">
+            <div className="admin-home__card-header">
+              <h2 id="start-heading">{adminCopy.homeTitle}</h2>
+            </div>
+            <div className="admin-home__task-list">
+              {can('posts') && (
+                <Link className="admin-home__task-row" href="/admin/collections/posts/create">
+                  <span className="admin-home__task-icon" aria-hidden="true">
+                    <Megaphone size={16} />
+                  </span>
+                  <span className="admin-home__task-body">
+                    <strong className="admin-home__task-label">{adminCopy.taskPost}</strong>
+                    <span className="admin-home__task-help">{adminCopy.taskPostHelp}</span>
+                  </span>
+                </Link>
+              )}
+              {can('reports') && (
+                <Link className="admin-home__task-row" href="/admin/collections/reports/create">
+                  <span className="admin-home__task-icon" aria-hidden="true">
+                    <BarChart3 size={16} />
+                  </span>
+                  <span className="admin-home__task-body">
+                    <strong className="admin-home__task-label">{adminCopy.taskReport}</strong>
+                    <span className="admin-home__task-help">{adminCopy.taskReportHelp}</span>
+                  </span>
+                </Link>
+              )}
+              {can('people') && (
+                <Link className="admin-home__task-row" href="/admin/collections/people/create">
+                  <span className="admin-home__task-icon" aria-hidden="true">
+                    <UserPlus size={16} />
+                  </span>
+                  <span className="admin-home__task-body">
+                    <strong className="admin-home__task-label">{adminCopy.taskPerson}</strong>
+                    <span className="admin-home__task-help">{adminCopy.taskPersonHelp}</span>
+                  </span>
+                </Link>
+              )}
+              {can('offices') && (
+                <Link className="admin-home__task-row" href="/admin/collections/offices/create">
+                  <span className="admin-home__task-icon" aria-hidden="true">
+                    <Building2 size={16} />
+                  </span>
+                  <span className="admin-home__task-body">
+                    <strong className="admin-home__task-label">{adminCopy.taskOffice}</strong>
+                    <span className="admin-home__task-help">Organizational chart entry.</span>
+                  </span>
+                </Link>
+              )}
+            </div>
+            <div className="admin-home__utility-links">
+              {canEditMenu && (
+                <Link className="admin-home__utility-link" href="/admin/globals/header">
+                  <Menu size={14} aria-hidden="true" />
+                  <span>{adminCopy.taskMenu}</span>
+                </Link>
+              )}
+              {isAdmin && (
+                <Link className="admin-home__utility-link" href="/admin/site-management">
+                  <Settings size={14} aria-hidden="true" />
+                  <span>Site management</span>
+                </Link>
+              )}
+              <Link className="admin-home__utility-link" href="/admin/how-to">
+                <HelpCircle size={14} aria-hidden="true" />
+                <span>{adminCopy.taskHowTo}</span>
+              </Link>
+            </div>
+          </section>
 
           <RecentCard result={recent} />
         </div>

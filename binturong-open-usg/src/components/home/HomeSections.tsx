@@ -5,7 +5,7 @@ import type { HomeEntry, HomeLink, HomeNotice } from '@/home/getHomeData'
 import { formatInstantDate, formatLongDate } from '@/components/records/format'
 
 const sectionTitle =
-  'border-l-4 border-brand pl-3 text-[length:var(--text-section)] font-semibold leading-tight [overflow-wrap:anywhere]'
+  'text-[length:var(--text-section)] font-semibold leading-tight [overflow-wrap:anywhere]'
 const linkClass =
   'group inline-flex min-h-[var(--target-hit)] items-center text-link underline underline-offset-4 transition-colors hover:text-foreground'
 export const actionClass = `${linkClass} font-heading font-semibold`
@@ -46,64 +46,57 @@ export function SmartLink({
   )
 }
 
-const quickLinks = [
-  {
-    label: 'Archives',
-    detail: 'Orders, resolutions & memoranda',
-    href: '/archives',
-  },
-  {
-    label: 'Transparency',
-    detail: 'Financial & accomplishment reports',
-    href: '/transparency',
-  },
-  {
-    label: 'Government',
-    detail: 'Officers, offices & commissions',
-    href: '/government',
-  },
-  {
-    label: 'Search',
-    detail: 'Find records & notices',
-    href: '/search',
-  },
+const taskShortcuts = [
+  { label: 'Executive orders', href: '/archives/executive' },
+  { label: 'Financial reports', href: '/transparency/financial-reports' },
+  { label: 'Offices', href: '/government/offices' },
 ] as const
 
-/** Akademya-inspired 4-tile quick-access band directly below the hero. */
+/** Civic inline search bar + direct task shortcuts below the hero (avoids duplicating top nav). */
 export function QuickAccessStrip() {
   return (
-    <nav
-      aria-label="Quick access"
-      className="border-b border-border border-t-2 border-t-brand bg-card"
+    <section
+      aria-label="Search and direct tasks"
+      className="border-b border-border bg-card"
     >
-      <div className="container py-4">
-        <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
-          {quickLinks.map((item) => (
+      <div className="container flex flex-col gap-3 py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+        <form
+          action="/search"
+          className="flex w-full max-w-xl items-center gap-2"
+          method="get"
+          role="search"
+        >
+          <label className="sr-only" htmlFor="home-quick-search">
+            Search official records and updates
+          </label>
+          <input
+            className="min-h-[var(--target-hit)] min-w-0 flex-1 rounded-md border border-input bg-background px-3.5 text-[length:var(--text-meta)] text-foreground placeholder:text-muted-foreground"
+            id="home-quick-search"
+            name="q"
+            placeholder="Search orders, resolutions, reports, or updates"
+            type="search"
+          />
+          <button
+            className="min-h-[var(--target-hit)] shrink-0 rounded-md bg-primary px-4 font-heading text-[length:var(--text-meta)] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+            type="submit"
+          >
+            Search
+          </button>
+        </form>
+        <ul className="m-0 flex list-none flex-wrap items-center gap-x-5 gap-y-1 p-0">
+          {taskShortcuts.map((item) => (
             <li key={item.href}>
               <SmartLink
-                className="group flex h-full items-center justify-between gap-3 rounded-md border border-border bg-background px-4 py-3 no-underline transition-colors hover:border-link"
+                className="inline-flex min-h-[var(--target-hit)] items-center font-heading text-[length:var(--text-meta)] font-semibold text-link underline underline-offset-4 transition-colors hover:text-foreground"
                 href={item.href}
               >
-                <span className="min-w-0">
-                  <span className="block font-heading text-[length:var(--text-body)] font-semibold text-foreground transition-colors group-hover:text-link">
-                    {item.label}
-                  </span>
-                  <span className="block text-[length:var(--text-label)] text-muted-foreground">
-                    {item.detail}
-                  </span>
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="shrink-0 font-semibold text-link transition-transform group-hover:translate-x-1"
-                >
-                  →
-                </span>
+                {item.label}
               </SmartLink>
             </li>
           ))}
         </ul>
       </div>
-    </nav>
+    </section>
   )
 }
 
@@ -132,7 +125,7 @@ export function HomeSection({
         <h2
           className={
             inverted
-              ? 'border-l-4 border-accent-gold pl-3 text-[length:var(--text-section)] font-semibold leading-tight text-on-brand-deep [overflow-wrap:anywhere]'
+              ? 'text-[length:var(--text-section)] font-semibold leading-tight text-on-brand-deep [overflow-wrap:anywhere]'
               : sectionTitle
           }
           id={id}
@@ -212,7 +205,7 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
   return (
     <div className="space-y-6">
       <article
-        className={`grid gap-6 rounded-md border border-border border-l-4 border-l-brand bg-card p-5 transition-colors hover:border-link${
+        className={`grid gap-6 rounded-md border border-border bg-card p-5 transition-colors hover:border-link${
           lead.image ? ' md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-center' : ''
         }`}
       >
@@ -255,12 +248,6 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
             <SmartLink className={actionClass} href={lead.href}>
               {lead.kind === 'record' ? 'Open record' : 'Read update'}
               <span className="sr-only">: {lead.title}</span>
-              <span
-                aria-hidden="true"
-                className="inline-block transition-transform group-hover:translate-x-0.5"
-              >
-                &nbsp;→
-              </span>
             </SmartLink>
             {lead.fileHref && (
               <a className={actionClass} href={lead.fileHref} download>
@@ -282,9 +269,7 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
             const date = rowDate(entry)
             return (
               <li
-                className={`flex flex-col overflow-clip rounded-md border border-border bg-card transition-colors hover:border-link${
-                  entry.image ? '' : ' border-t-4 border-t-brand'
-                }`}
+                className="flex flex-col overflow-clip rounded-md border border-border bg-card transition-colors hover:border-link"
                 key={entry.key}
               >
                 {entry.image && (
@@ -328,12 +313,6 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
                     <SmartLink className={actionClass} href={entry.href}>
                       {entry.kind === 'record' ? 'Record' : 'Read update'}
                       <span className="sr-only">: {entry.title}</span>
-                      <span
-                        aria-hidden="true"
-                        className="inline-block transition-transform group-hover:translate-x-0.5"
-                      >
-                        &nbsp;→
-                      </span>
                     </SmartLink>
                     {entry.fileHref && (
                       <a className={actionClass} href={entry.fileHref} download>

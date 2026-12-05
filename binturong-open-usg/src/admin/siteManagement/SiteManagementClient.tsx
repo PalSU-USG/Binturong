@@ -182,7 +182,9 @@ export default function SiteManagementClient({ data }: { data: SiteManagementDat
             </div>
 
             {data.accounts.length === 0 ? (
-              <p className="site-mgmt__empty">No staff accounts found.</p>
+              <p className="site-mgmt__empty">
+                No staff accounts found. Use Invite staff above to add an account.
+              </p>
             ) : (
               <div className="site-mgmt__table-wrap">
                 <table className="site-mgmt__table">
@@ -389,7 +391,9 @@ export default function SiteManagementClient({ data }: { data: SiteManagementDat
                 </p>
               )}
               {data.requests.length === 0 ? (
-                <p className="site-mgmt__empty">No pending access requests.</p>
+                <p className="site-mgmt__empty">
+                  No pending access requests. New campus Google sign-in requests appear here.
+                </p>
               ) : (
                 <ul className="site-mgmt__request-list">
                   {data.requests.map((reqItem) => (

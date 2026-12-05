@@ -533,6 +533,7 @@ html[data-theme='light'] {
   .site-breadcrumbs a {
     display: inline-flex;
     align-items: center;
+    min-width: var(--target-hit);
     min-height: var(--target-hit);
     padding-block: 0.625rem;
     text-decoration: underline;
