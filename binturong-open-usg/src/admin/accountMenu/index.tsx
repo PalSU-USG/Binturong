@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect, useId, useRef, useState } from 'react'
-import { ChevronDown, Contrast, LogOut, User, UserCircle2 } from 'lucide-react'
+import { ChevronDown, LogOut, Monitor, Moon, Sun, User, UserCircle2 } from 'lucide-react'
 import { useAuth, useConfig, useTheme } from '@payloadcms/ui'
 import { formatAdminURL } from 'payload/shared'
 
@@ -44,6 +44,17 @@ export default function AccountMenu() {
     }
   }, [open])
 
+  useEffect(() => {
+    if (!autoMode) return
+    const mql = window.matchMedia('(prefers-color-scheme: dark)')
+    const sync = () => {
+      // @payloadcms/ui ThemeProvider handles 'auto' at runtime (clears cookie + re-reads OS scheme).
+      setTheme('auto' as unknown as 'light')
+    }
+    mql.addEventListener('change', sync)
+    return () => mql.removeEventListener('change', sync)
+  }, [autoMode, setTheme])
+
   if (!user) return null
 
   const role = typeof user.role === 'string' ? (roleLabels[user.role] ?? user.role) : 'Staff'
@@ -53,14 +64,19 @@ export default function AccountMenu() {
   const accountHref = formatAdminURL({ adminRoute, path: config.admin.routes.account })
   const logoutHref = formatAdminURL({ adminRoute, path: config.admin.routes.logout })
 
-  const themeLabel = autoMode
-    ? 'Theme: match device'
+  const activeTheme: 'light' | 'system' | 'dark' = autoMode
+    ? 'system'
     : theme === 'dark'
-      ? 'Theme: dark'
-      : 'Theme: light'
+      ? 'dark'
+      : 'light'
 
-  const toggleTheme = () => {
-    setTheme(theme === 'dark' ? 'light' : 'dark')
+  const selectTheme = (choice: 'light' | 'system' | 'dark') => {
+    if (choice === 'system') {
+      // @payloadcms/ui ThemeProvider handles 'auto' at runtime even though its .d.ts omits it.
+      setTheme('auto' as unknown as 'light')
+    } else {
+      setTheme(choice)
+    }
   }
 
   return (
@@ -93,10 +109,29 @@ export default function AccountMenu() {
             <span>My account</span>
           </a>
 
-          <button type="button" className="account-menu__item" onClick={toggleTheme}>
-            <Contrast size={15} aria-hidden="true" />
-            <span>{themeLabel}</span>
-          </button>
+          <div className="account-menu__theme" role="group" aria-label="Admin color theme">
+            {(
+              [
+                { value: 'light', label: 'Light', Icon: Sun },
+                { value: 'system', label: 'System', Icon: Monitor },
+                { value: 'dark', label: 'Dark', Icon: Moon },
+              ] as const
+            ).map(({ value, label, Icon }) => {
+              const active = activeTheme === value
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={active}
+                  className={`account-menu__theme-btn${active ? ' account-menu__theme-btn--active' : ''}`}
+                  onClick={() => selectTheme(value)}
+                >
+                  <Icon size={13} aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              )
+            })}
+          </div>
 
           <a className="account-menu__item" href={logoutHref} onClick={() => setOpen(false)}>
             <LogOut size={15} aria-hidden="true" />

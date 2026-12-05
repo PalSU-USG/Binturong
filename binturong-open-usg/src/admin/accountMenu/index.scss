@@ -73,6 +73,54 @@
     word-break: break-word;
   }
 
+  &__theme {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    margin: 0.25rem 0;
+    padding: 2px;
+    border: 1px solid var(--usg-border);
+    border-radius: 5px;
+    background: var(--usg-bg);
+  }
+
+  &__theme-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-height: 28px;
+    padding: 0 0.375rem;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--usg-muted);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--usg-text);
+      background: var(--usg-divider);
+    }
+
+    &--active {
+      background: var(--usg-accent);
+      color: var(--usg-on-accent, #000);
+
+      &:hover {
+        background: var(--usg-accent);
+        color: var(--usg-on-accent, #000);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--usg-accent);
+      outline-offset: 1px;
+    }
+  }
+
   &__item {
     display: flex;
     align-items: center;
