@@ -3,6 +3,10 @@ export type TermInput = {
   startDate?: string | null
   endDate?: string | null
   academicYear?: { label: string; startDate?: string | null; endDate?: string | null } | null
+  position?: string | null
+  corporateEmail?: string | null
+  profilePicture?: { url: string | null; alt: string | null } | null
+  socialLinks?: { label?: string | null; url: string }[] | null
 }
 export type Holder = {
   name: string
@@ -11,6 +15,10 @@ export type Holder = {
   end: string | null
   academicYear: string | null
   current: boolean
+  position: string | null
+  corporateEmail: string | null
+  profilePicture: { url: string | null; alt: string | null } | null
+  socialLinks: { label?: string | null; url: string }[]
 }
 
 const day = (value: string | null | undefined): number | null => {
@@ -48,6 +56,10 @@ export function resolveHolders(terms: TermInput[], now: Date): Holder[] {
       start: supplied ? (source.startDate ?? null) : null,
       end: supplied ? (endSource ?? null) : null,
       academicYear: term.academicYear?.label ?? null,
+      position: term.position ?? null,
+      corporateEmail: term.corporateEmail ?? null,
+      profilePicture: term.profilePicture ?? null,
+      socialLinks: term.socialLinks ?? [],
       current: supplied && (start === null || start <= today) && (end === null || today <= end),
     }
   })

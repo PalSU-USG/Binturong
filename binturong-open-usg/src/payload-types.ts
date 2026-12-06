@@ -987,11 +987,11 @@ export interface AcademicYear {
   /**
    * The first day of the academic year.
    */
-  startDate?: string | null;
+  startDate: string;
   /**
    * The last day of the academic year.
    */
-  endDate?: string | null;
+  endDate: string;
   /**
    * Set by the site when a publisher first makes this live. It cannot be edited.
    */
@@ -1432,7 +1432,7 @@ export interface Person {
         id?: string | null;
       }[]
     | null;
-  profilePicture?: (number | null) | Media;
+  profilePicture: number | Media;
   /**
    * Set by the site when a publisher first makes this live. It cannot be edited.
    */

@@ -204,6 +204,10 @@ export async function OfficeDetailPage({ params }: { params: Promise<{ slug?: st
                   {range(holder.start, holder.end)}
                   {holder.academicYear ? ` · ${holder.academicYear}` : ''}
                 </span>
+                {holder.position ? <span className="text-sm text-muted-foreground"> · {holder.position}</span> : null}
+                {holder.profilePicture?.url ? <img src={holder.profilePicture.url} alt={holder.profilePicture.alt ?? `Photo of ${holder.name}`} className="mt-1 h-16 w-16 rounded object-cover" /> : null}
+                {holder.corporateEmail ? (<><br /><a className="text-sm" href={`mailto:${holder.corporateEmail}`}>{holder.corporateEmail}</a></>) : null}
+                {(holder.socialLinks ?? []).length > 0 ? (<><br /><span className="text-sm">{(holder.socialLinks ?? []).map((link, i) => (<a className="mr-2" href={link.url} key={`${link.url}-${i}`} rel="noreferrer noopener">{link.label ?? link.url}</a>))}</span></>) : null}
               </li>
             ))}
           </ul>

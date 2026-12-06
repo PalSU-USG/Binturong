@@ -168,7 +168,11 @@ export function PrimaryNavigation({ items }: { items: NavItem[] }) {
             ))}
           </ul>
         </details>
-        <Link className="site-nav-link site-nav-search" href="/search">
+        <Link
+          className="site-nav-link site-nav-search"
+          href="/search"
+          aria-current={matchPath('/search', pathname) === 'page' ? 'page' : undefined}
+        >
           Search
         </Link>
       </div>

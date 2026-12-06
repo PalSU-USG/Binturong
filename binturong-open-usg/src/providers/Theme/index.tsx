@@ -1,43 +1,41 @@
 'use client'
 
-import { createContext, use, useEffect, useSyncExternalStore } from 'react'
+import { createContext, use, useCallback, useEffect, useState } from 'react'
 
+import canUseDOM from '@/utilities/canUseDOM'
+
+import { defaultTheme, themeLocalStorageKey } from './shared'
 import type { Theme, ThemeContextType } from './types'
-import { defaultTheme, getImplicitPreference, themeLocalStorageKey } from './shared'
 import { themeIsValid } from './types'
 
 const ThemeContext = createContext<ThemeContextType>({ setTheme: () => null, theme: undefined })
 
-function subscribeToTheme(notify: () => void) {
-  const observer = new MutationObserver(notify)
-  observer.observe(document.documentElement, { attributeFilter: ['data-theme'] })
-  return () => observer.disconnect()
-}
-
-function getTheme(): Theme | undefined {
-  const value = document.documentElement.getAttribute('data-theme')
-  return themeIsValid(value) ? value : undefined
-}
-
-function setTheme(theme: Theme | null) {
-  if (theme) {
-    window.localStorage.setItem(themeLocalStorageKey, theme)
-  } else {
-    window.localStorage.removeItem(themeLocalStorageKey)
-  }
-  document.documentElement.setAttribute('data-theme', theme ?? getImplicitPreference() ?? defaultTheme)
+/** Stored `payload-theme` if valid, else light. No `prefers-color-scheme`. */
+function readStoredTheme(): Theme {
+  if (!canUseDOM) return defaultTheme
+  const preference = window.localStorage.getItem(themeLocalStorageKey)
+  return themeIsValid(preference) ? preference : defaultTheme
 }
 
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
-  const theme = useSyncExternalStore(subscribeToTheme, getTheme, () => undefined)
+  const [theme, setThemeState] = useState<Theme>(() => readStoredTheme())
+
+  const setTheme = useCallback((themeToSet: Theme | null) => {
+    if (themeToSet === null) {
+      // clear storage, reset to light
+      window.localStorage.removeItem(themeLocalStorageKey)
+      setThemeState(defaultTheme)
+      document.documentElement.setAttribute('data-theme', defaultTheme)
+    } else {
+      window.localStorage.setItem(themeLocalStorageKey, themeToSet)
+      setThemeState(themeToSet)
+      document.documentElement.setAttribute('data-theme', themeToSet)
+    }
+  }, [])
 
   useEffect(() => {
-    const preference = window.localStorage.getItem(themeLocalStorageKey)
-    document.documentElement.setAttribute(
-      'data-theme',
-      themeIsValid(preference) ? preference : getImplicitPreference() ?? defaultTheme,
-    )
-  }, [])
+    document.documentElement.setAttribute('data-theme', theme)
+  }, [theme])
 
   return <ThemeContext value={{ setTheme, theme }}>{children}</ThemeContext>
 }

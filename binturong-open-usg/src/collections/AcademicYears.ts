@@ -5,13 +5,37 @@ import {
   domainTransitionComponents,
 } from './shared/domainPublicationFields'
 import { domainTransitionEndpoints } from './shared/domainTransitionEndpoints'
-import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionConfig, type Payload } from 'payload'
 
 import { authenticated } from '@/access/authenticated'
 import { deleteDraftContent, readPublishedOrStaff } from '@/access/contentAccess'
 import { plainFields } from '@/admin/plainFields'
 import { protectDomainWrites } from './shared/protectDomainWrites'
 import { protectDomainReferences, validateDomainReferences } from './shared/protectDomainReferences'
+
+
+const dayKey = (value: unknown): string | null => {
+  if (typeof value !== 'string' && !(value instanceof Date)) return null
+  const t = value instanceof Date ? value.getTime() : Date.parse(value)
+  return Number.isNaN(t) ? null : new Date(t).toISOString().slice(0, 10)
+}
+export const enforceAcademicYearUniqueness = async ({ data, originalDoc, req, operation }: {
+  data: { startDate?: unknown; endDate?: unknown }
+  originalDoc?: { id?: number | string } | null
+  req: { payload: Payload }
+  operation: string
+}): Promise<void> => {
+  const start = dayKey(data.startDate); const end = dayKey(data.endDate)
+  if (!start || !end) return
+  const selfID = operation === 'update' ? (originalDoc?.id ?? null) : null
+  const { docs } = await req.payload.find({ collection: 'academic-years', depth: 0, draft: true, overrideAccess: true, pagination: false, req })
+  for (const doc of docs) {
+    if (selfID !== null && String((doc as { id?: number | string }).id) === String(selfID)) continue
+    const d = doc as { startDate?: unknown; endDate?: unknown }
+    if (dayKey(d.startDate) === start && dayKey(d.endDate) === end)
+      throw new APIError('An academic year already exists for this date range. Choose the existing year instead of creating a duplicate.', 400)
+  }
+}
 
 export const AcademicYears: CollectionConfig = {
   slug: 'academic-years',
@@ -35,8 +59,8 @@ export const AcademicYears: CollectionConfig = {
     ...plainFields(
       [
         { name: 'label', type: 'text', required: true },
-        { name: 'startDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'MMMM d, yyyy' } } },
-        { name: 'endDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'MMMM d, yyyy' } } },
+        { name: 'startDate', type: 'date', required: true, admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'MMMM d, yyyy' } } },
+        { name: 'endDate', type: 'date', required: true, admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'MMMM d, yyyy' } } },
       ],
       {
         label: {
@@ -51,7 +75,7 @@ export const AcademicYears: CollectionConfig = {
   ],
   hooks: {
     beforeOperation: [protectDomainWrites, protectDomainReferences],
-    beforeChange: [retainDomainAudit, setLastEditedBy, validateDomainReferences],
+    beforeChange: [retainDomainAudit, setLastEditedBy, validateDomainReferences, enforceAcademicYearUniqueness],
   },
   versions: { drafts: { autosave: false, schedulePublish: true }, maxPerDoc: 50 },
 }

@@ -34,7 +34,7 @@ describe('people fields', () => {
 })
 
 describe('people fields', () => {
-  it('supports an optional profilePicture upload related to media at person level', async () => {
+  it('requires a profilePicture upload related to media at person level', async () => {
     const resolved = await config
     const people = resolved.collections.find((c) => c.slug === 'people')
     expect(people).toBeDefined()
@@ -42,7 +42,7 @@ describe('people fields', () => {
     expect(profilePicture).toBeDefined()
     expect(profilePicture!.type).toBe('upload')
     expect((profilePicture as { relationTo?: string }).relationTo).toBe('media')
-    expect((profilePicture as { required?: boolean }).required).toBeFalsy()
+    expect((profilePicture as { required?: boolean }).required).toBe(true)
   })
 })
 
