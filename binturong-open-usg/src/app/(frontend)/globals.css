@@ -523,8 +523,12 @@ html[data-theme='light'] {
     align-items: center;
     min-height: var(--target-hit);
     padding-block: 0.625rem;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+    text-decoration: none;
+    font-weight: inherit;
+  }
+  /* Breadcrumb current item is marked with `aria-current`, not bold. `@antislop`. */
+  .site-breadcrumbs [aria-current='page'] {
+    font-weight: inherit;
   }
   .site-section-layout {
     display: flex;
@@ -695,4 +699,12 @@ html[data-theme='light'] {
       width: 16rem;
     }
   }
+}
+
+/* Search result content: max 3 lines, truncated. `@antislop`. */
+.site-destinations p.mt-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }

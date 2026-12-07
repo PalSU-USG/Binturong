@@ -10,15 +10,10 @@ import { themeIsValid } from './types'
 
 const ThemeContext = createContext<ThemeContextType>({ setTheme: () => null, theme: undefined })
 
-/** Stored `payload-theme` if valid, else light. No `prefers-color-scheme`. */
-function readStoredTheme(): Theme {
-  if (!canUseDOM) return defaultTheme
-  const preference = window.localStorage.getItem(themeLocalStorageKey)
-  return themeIsValid(preference) ? preference : defaultTheme
-}
-
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
-  const [theme, setThemeState] = useState<Theme>(() => readStoredTheme())
+  // server + initial client render both `defaultTheme` to avoid hydration mismatch;
+  // stored preference applied after mount.
+  const [theme, setThemeState] = useState<Theme>(defaultTheme)
 
   const setTheme = useCallback((themeToSet: Theme | null) => {
     if (themeToSet === null) {
@@ -31,6 +26,12 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
       setThemeState(themeToSet)
       document.documentElement.setAttribute('data-theme', themeToSet)
     }
+  }, [])
+
+  useEffect(() => {
+    // after mount: apply a valid stored preference; no `prefers-color-scheme`.
+    const preference = canUseDOM ? window.localStorage.getItem(themeLocalStorageKey) : null
+    if (themeIsValid(preference)) setThemeState(preference)
   }, [])
 
   useEffect(() => {

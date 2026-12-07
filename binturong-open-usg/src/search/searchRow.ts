@@ -11,6 +11,7 @@ export const sourceSelect: Record<SearchCollection, Record<string, true>> = {
   posts: {
     title: true,
     slug: true,
+    content: true,
     meta: true,
     categories: true,
     publishedAt: true,
@@ -67,7 +68,13 @@ export function searchRowFields(collection: SearchCollection, source: object) {
         ? text(doc.reportingPeriod)
         : null
   const richSummary =
-    collection === 'issuances' ? doc.summary : collection === 'reports' ? doc.abstract : null
+    collection === 'issuances'
+      ? doc.summary
+      : collection === 'reports'
+        ? doc.abstract
+        : collection === 'posts'
+          ? doc.content
+          : null
   const publishedAt = text(doc.publishedAt)
   return {
     title: text(doc.title) ?? '',
