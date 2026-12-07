@@ -17,7 +17,9 @@ export default function AdvancedSearchError({ reset }: { error: Error; reset: ()
       title="Advanced search is unavailable"
     >
       <p className="mb-6">The search could not be completed. Try again in a moment.</p>
-      <Button onClick={reset}>Try again</Button>
+      <Button type="button" className="motion-reduce:transition-none" onClick={reset}>
+        Try again
+      </Button>
     </PlainPage>
   )
 }

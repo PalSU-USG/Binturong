@@ -22,7 +22,6 @@ export function Pager({
     <nav aria-label={label} className="mt-8 flex flex-wrap items-center gap-2">
       {prev && (
         <Link className={pagerClass} href={prev.href} rel="prev">
-          <span aria-hidden="true">←&nbsp;</span>
           {prev.text}
         </Link>
       )}
@@ -32,7 +31,6 @@ export function Pager({
       {next && (
         <Link className={pagerClass} href={next.href} rel="next">
           {next.text}
-          <span aria-hidden="true">&nbsp;→</span>
         </Link>
       )}
     </nav>
