@@ -44,6 +44,12 @@ describe('search page states', () => {
     runSearch.mockReset()
   })
 
+  it('links_to_advanced_search', async () => {
+    const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) }))
+    expect(html).toContain('Advanced search')
+    expect(html).toContain('href="/advanced-search"')
+  })
+
   it('renders_the_prompt_without_running_a_query', async () => {
     for (const q of [undefined, '', 'a', ['x']]) {
       const html = renderToStaticMarkup(
