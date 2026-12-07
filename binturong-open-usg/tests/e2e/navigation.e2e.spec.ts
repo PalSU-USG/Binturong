@@ -177,6 +177,8 @@ test.describe('Primary navigation', () => {
       await expect(updates).not.toHaveAttribute('aria-current', 'page')
       await expect(updates).toHaveAttribute('data-section-current', 'true')
       await expect(updates).toContainText('(current section)')
+      await expect(updates).toHaveCSS('box-shadow', 'none')
+      await expect(updates).toHaveCSS('font-weight', '600')
       await expect(nav(page).locator('[aria-current="page"]')).toHaveCount(0)
       // '/posts-archive' style collisions are not prefix matches.
       await expect(nav(page).getByRole('link', { name: 'Home' })).not.toHaveAttribute(

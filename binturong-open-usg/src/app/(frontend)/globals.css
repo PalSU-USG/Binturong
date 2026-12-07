@@ -368,7 +368,6 @@ html[data-theme='light'] {
     text-decoration: underline;
   }
   a.site-nav-link[data-section-current='true'] {
-    box-shadow: inset 0.25rem 0 0 var(--nav-fg, var(--foreground));
     font-weight: 600;
   }
   .site-nav-note {
