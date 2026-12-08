@@ -1,4 +1,6 @@
 import type { Payload, Where } from 'payload'
+import type { Media } from '@/payload-types'
+import { resolvePosition } from '@/collections/People/positions'
 
 import { resolveHolders, type Holder } from './holders'
 import type { Branch, OfficeInput } from './officeTree'
@@ -82,6 +84,9 @@ export type OrganizationTerm = {
   officeName: string
   startDate: string | null
   endDate: string | null
+  profilePicture: Media | number | null
+  corporateEmail: string | null
+  socialLinks: { label: string | null; url: string }[]
 }
 
 export type OrganizationChart = {
@@ -122,9 +127,16 @@ export async function readOrganizationChart(
   const people = await payload.find({
     collection: 'people',
     ...base,
+    depth: 1,
     pagination: false,
     sort: 'name',
-    select: { name: true, terms: true },
+    select: {
+      name: true,
+      terms: true,
+      profilePicture: true,
+      corporateEmail: true,
+      socialLinks: true,
+    },
     where: { and: [published, { 'terms.office': { in: [...officeNames.keys()] } }] },
   })
   const terms: OrganizationTerm[] = []
@@ -135,11 +147,26 @@ export async function readOrganizationChart(
       terms.push({
         key: `${person.id}-${term.id ?? `${officeID}-${terms.length}`}`,
         personName: person.name ?? '',
-        position:
-          typeof term.position === 'string' && term.position.trim() ? term.position.trim() : null,
+        position: resolvePosition(term.position, term.positionOther),
         officeName: officeNames.get(officeID)!,
         startDate: dateText(term.startDate),
         endDate: dateText(term.endDate),
+        profilePicture: person.profilePicture ?? null,
+        corporateEmail:
+          typeof person.corporateEmail === 'string' && person.corporateEmail.trim()
+            ? person.corporateEmail.trim()
+            : null,
+        socialLinks: (person.socialLinks ?? []).flatMap((link) =>
+          typeof link?.url === 'string' && link.url.trim()
+            ? [
+                {
+                  label:
+                    typeof link.label === 'string' && link.label.trim() ? link.label.trim() : null,
+                  url: link.url,
+                },
+              ]
+            : [],
+        ),
       })
     }
   terms.sort(
@@ -238,7 +265,7 @@ export async function readOffice(
         startDate: t.startDate,
         endDate: t.endDate,
         academicYear: yearById.get(relId(t.academicYear) ?? 0) ?? null,
-        position: t.position ?? null,
+        position: resolvePosition(t.position, t.positionOther),
         corporateEmail: p.corporateEmail ?? null,
         profilePicture,
         socialLinks,

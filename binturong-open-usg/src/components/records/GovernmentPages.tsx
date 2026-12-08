@@ -1,10 +1,12 @@
 import configPromise from '@payload-config'
+import { Facebook, Instagram, Linkedin, Mail, Twitter, Youtube } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import React from 'react'
 
 import { DestinationList } from '@/components/DestinationList'
+import { Media } from '@/components/Media'
 import { SectionLayout } from '@/components/SectionLayout'
 import {
   listOffices,
@@ -13,6 +15,7 @@ import {
   readOffice,
   readOrganizationChart,
 } from '@/records/governmentQueries'
+import { safeUrl } from '@/utilities/safeUrl'
 import { formatLongDate } from './format'
 
 const linkClass = 'inline-flex min-h-[var(--target-hit)] items-center underline'
@@ -116,20 +119,100 @@ export async function OrganizationChartPage({ params }: { params: Promise<{ slug
       {organization.terms.length === 0 ? (
         <p role="status">No people have been published for this organization yet.</p>
       ) : (
-        <ul className="grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
-          {organization.terms.map((term) => (
-            <li className="rounded-sm border border-border p-4" key={term.key}>
-              <p className="m-0 font-heading font-semibold">{term.personName}</p>
-              <p className="m-0">{term.position ?? 'Position not recorded'}</p>
-              <p className="m-0 text-[length:var(--text-meta)] text-muted-foreground">
-                {term.officeName}
-              </p>
-              <p className="m-0 text-[length:var(--text-meta)]">
-                {termRange(term.startDate, term.endDate)}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <>
+          <h2 className="text-xl font-semibold">People</h2>
+          <ul className="flex list-none flex-wrap justify-center gap-4 p-0">
+          {organization.terms.map((term) => {
+            const links = term.socialLinks.flatMap((social) => {
+              const href = safeUrl(social.url)
+              if (!href) return []
+              const label = social.label ?? href
+              const key = label.toLowerCase()
+              const Icon = key.includes('facebook')
+                ? Facebook
+                : key.includes('twitter') || key === 'x'
+                  ? Twitter
+                  : key.includes('instagram')
+                    ? Instagram
+                    : key.includes('linkedin')
+                      ? Linkedin
+                      : key.includes('youtube')
+                        ? Youtube
+                        : null
+              return [{ href, label, Icon }]
+            })
+            const email = term.corporateEmail ? safeUrl(`mailto:${term.corporateEmail}`) : null
+            return (
+              <li
+                className="flex w-[13.5rem] flex-col overflow-hidden rounded-md border border-border bg-card text-card-foreground md:w-[16rem]"
+                key={term.key}
+              >
+                {term.profilePicture &&
+                typeof term.profilePicture === 'object' &&
+                term.profilePicture.url ? (
+                  <Media
+                    alt={term.personName ? `Portrait of ${term.personName}` : ''}
+                    resource={term.profilePicture}
+                    pictureClassName="block w-full"
+                    imgClassName="h-[8rem] w-full object-cover md:h-[10rem]"
+                  />
+                ) : null}
+                <div className="flex flex-1 flex-col items-center p-3 text-center">
+                  <h3 className="m-0 font-heading text-base font-semibold leading-tight">
+                    {term.personName}
+                  </h3>
+                  <p className="m-0 text-xs text-muted-foreground">
+                    {term.position ?? 'Position not recorded'}
+                  </p>
+                  <dl className="mt-2 grid gap-0.5 text-xs">
+                    <dt className="sr-only">Office</dt>
+                    <dd className="m-0">{term.officeName}</dd>
+                    <dt className="sr-only">Term</dt>
+                    <dd className="m-0 text-muted-foreground">
+                      {termRange(term.startDate, term.endDate)}
+                    </dd>
+                  </dl>
+                  {(email || links.length > 0) && (
+                    <div className="mt-auto flex flex-wrap items-center justify-center gap-x-1 pt-2 text-sm">
+                      {email && (
+                        <a
+                          aria-label={`Email ${term.personName}`}
+                          className="inline-flex min-h-[var(--target-hit)] min-w-[var(--target-hit)] items-center justify-center text-link hover:bg-muted"
+                          href={email}
+                        >
+                          <Mail aria-hidden="true" className="size-4" />
+                        </a>
+                      )}
+                      {links.map((link) =>
+                        link.Icon ? (
+                          <a
+                            aria-label={link.label}
+                            className="inline-flex min-h-[var(--target-hit)] min-w-[var(--target-hit)] items-center justify-center text-link hover:bg-muted"
+                            href={link.href}
+                            key={link.href}
+                            rel="noreferrer noopener"
+                          >
+                            <link.Icon aria-hidden="true" className="size-4" />
+                          </a>
+                        ) : (
+                          <a
+                            className="inline-flex min-h-[var(--target-hit)] items-center text-link underline underline-offset-4"
+                            href={link.href}
+                            key={link.href}
+                            rel="noreferrer noopener"
+                          >
+                            {link.label}
+                          </a>
+                        ),
+                      )}
+                    </div>
+                  )}
+                </div>
+              </li>
+            )
+          })}
+          </ul>
+        </>
       )}
     </Shell>
   )

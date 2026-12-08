@@ -31,6 +31,27 @@
   - `executive-organization` 200, shows Mark Cedie B. Buday and Nestor Jann Asag with their positions;
   - unknown slug 404.
 
+## Profile card refinement (2026-12-08)
+
+- `readOrganizationChart` now reads `profilePicture` and `socialLinks` with `depth: 1`.
+- Each term card shows the profile picture when present, the person name, position, office, term dates, and safe social links.
+- Links pass through `safeUrl`; `javascript:` and other unsafe schemes are not rendered.
+- The card is a vertical column: large 4:3 portrait first, then name, position, office and term, corporate email, and social links.
+- Corporate email is now public: `People.corporateEmail` `read` changed from staff-only to `() => true`, with the comment that drafts remain staff-only through the collection read rule. The privacy test was updated to require the public value. This was an explicit authorization change requested by the owner.
+- Cards are compact fixed-width columns: 13.5rem on mobile and 16rem from `md`, in a centered flex-wrap list. Border and radius come from the design tokens (`border-border`, `rounded-md`), not the reference site's orange palette.
+- Cards use `bg-card`, `text-card-foreground`, `border-border`, `text-muted-foreground`, and `text-link`.
+- `government-pages`, `people-fields`, and `domain-publication`: 40 passed. `tsc`: pass. Live anonymous organization page: 200, two `mailto` addresses, Facebook link, and name headings rendered.
+
+## Contact row refinement (2026-12-08)
+
+- Office and term are separate rows, not one comma-joined sentence.
+- One centered contact row holds an icon-only Lucide `Mail` link with `aria-label="Email {name}"` and the social links. The address is not shown as text.
+- Card content is centered: portrait block, name, position, office, term, and contact row.
+- Lucide supplies `Facebook`, `Twitter`, `Instagram`, `LinkedIn`, `YouTube`, and `Mail`. It has no `Discord`.
+- Known platforms get icon-only links with `aria-label`. Unknown platforms, including Discord, stay as text links so real contact data is not silently dropped.
+- `government-pages` tests: 9 passed. `tsc`: pass. Live anonymous page: 200, both mailto links, `aria-label="Facebook"`, office and term present separately, no combined sentence.
+- Browser check at 320, 768, and 1280 px: no horizontal overflow; card widths 216 px and 256 px; 1 px border; 2 px radius.
+
 ## Limits
 
 - Full Playwright e2e was not run. The dev server currently has a `next/cache` module resolution issue for Playwright, and the branch has known unrelated e2e failures.

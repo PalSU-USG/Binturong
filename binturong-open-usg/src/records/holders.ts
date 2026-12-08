@@ -1,9 +1,11 @@
+import { resolvePosition } from '@/collections/People/positions'
 export type TermInput = {
   name: string
   startDate?: string | null
   endDate?: string | null
   academicYear?: { label: string; startDate?: string | null; endDate?: string | null } | null
   position?: string | null
+  positionOther?: string | null
   corporateEmail?: string | null
   profilePicture?: { url: string | null; alt: string | null } | null
   socialLinks?: { label?: string | null; url: string }[] | null
@@ -56,7 +58,7 @@ export function resolveHolders(terms: TermInput[], now: Date): Holder[] {
       start: supplied ? (source.startDate ?? null) : null,
       end: supplied ? (endSource ?? null) : null,
       academicYear: term.academicYear?.label ?? null,
-      position: term.position ?? null,
+      position: resolvePosition(term.position, term.positionOther),
       corporateEmail: term.corporateEmail ?? null,
       profilePicture: term.profilePicture ?? null,
       socialLinks: term.socialLinks ?? [],

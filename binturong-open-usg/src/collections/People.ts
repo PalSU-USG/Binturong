@@ -1,4 +1,5 @@
 import { setLastEditedBy } from '@/fields/lastEditedBy'
+import { OTHER_POSITION, positionOptions } from './People/positions'
 import {
   domainHistory,
   retainDomainAudit,
@@ -7,7 +8,6 @@ import {
 import { domainTransitionEndpoints } from './shared/domainTransitionEndpoints'
 import type { CollectionConfig } from 'payload'
 import { authenticated } from '@/access/authenticated'
-import { getActiveAccount } from '@/access/activeAccount'
 import { deleteDraftContent, readPublishedOrStaff } from '@/access/contentAccess'
 import { plainFields } from '@/admin/plainFields'
 import { protectDomainWrites } from './shared/protectDomainWrites'
@@ -70,7 +70,9 @@ export const People: CollectionConfig = {
         {
           name: 'corporateEmail',
           type: 'email',
-          access: { read: async ({ req }) => Boolean(await getActiveAccount(req)) },
+          // Official contact address, public on published people. Drafts stay staff-only via
+          // the collection read rule.
+          access: { read: () => true },
         },
         {
           name: 'terms',
@@ -83,7 +85,18 @@ export const People: CollectionConfig = {
               required: true,
               index: true,
             },
-            { name: 'position', type: 'text' },
+            {
+              name: 'position',
+              type: 'select',
+              options: [...positionOptions, { label: 'Other', value: OTHER_POSITION }],
+            },
+            {
+              name: 'positionOther',
+              type: 'text',
+              admin: {
+                condition: (_data, siblingData) => siblingData?.position === OTHER_POSITION,
+              },
+            },
             { name: 'startDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'MMMM d, yyyy' } } },
             { name: 'endDate', type: 'date', admin: { date: { pickerAppearance: 'dayOnly', displayFormat: 'MMMM d, yyyy' } } },
             {
@@ -102,7 +115,15 @@ export const People: CollectionConfig = {
           help: 'Each time this person held an office. Add one row per position.',
         },
         'terms.office': { label: 'Office', help: 'The office held.' },
-        'terms.position': { label: 'Position', help: 'The role or position held.' },
+        'terms.position': {
+          label: 'Position',
+          help: 'The role or position held. Choose Other to type one not listed.',
+          options: Object.fromEntries(positionOptions.map(({ label, value }) => [value, label])),
+        },
+        'terms.positionOther': {
+          label: 'Other position',
+          help: 'The position title when it is not in the list.',
+        },
         'terms.startDate': {
           label: 'Started on',
           help: 'Optional. The first day in this position.',

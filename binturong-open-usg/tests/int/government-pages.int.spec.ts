@@ -33,6 +33,10 @@ vi.mock('next/link', () => ({
     React.createElement('a', { href }, children),
 }))
 vi.mock('@/components/RichText', () => ({ default: () => React.createElement('p', null, 'RICH') }))
+vi.mock('@/components/Media', () => ({
+  Media: ({ resource }: { resource: { url?: string; alt?: string } }) =>
+    React.createElement('img', { src: resource.url, alt: resource.alt }),
+}))
 vi.mock('@/components/SectionLayout', () => ({
   SectionLayout: ({ children, title }: { children: React.ReactNode; title: string }) =>
     React.createElement('div', null, React.createElement('h1', null, title), children),
@@ -106,6 +110,13 @@ describe('government and activity pages', () => {
           officeName: 'Office of the President',
           startDate: '2026-01-01T00:00:00.000Z',
           endDate: null,
+          profilePicture: { url: '/api/media/file/portrait.jpg', alt: 'Portrait of Juan' },
+          corporateEmail: 'juan@example.edu.ph',
+          socialLinks: [
+            { label: 'Facebook', url: 'https://facebook.com/juan' },
+            { label: 'Discord', url: 'https://discord.gg/juan' },
+            { label: 'Unsafe', url: 'javascript:alert(1)' },
+          ],
         },
         {
           key: 'p1-t2',
@@ -114,6 +125,9 @@ describe('government and activity pages', () => {
           officeName: 'Senate',
           startDate: '2025-01-01T00:00:00.000Z',
           endDate: '2025-12-31T00:00:00.000Z',
+          profilePicture: null,
+          corporateEmail: null,
+          socialLinks: [],
         },
       ],
     })
@@ -123,6 +137,20 @@ describe('government and activity pages', () => {
     expect(out).toContain('Office of the President')
     expect(out).toContain('Senator')
     expect(out).toContain('From 1 January 2026')
+    expect(out).toContain('src="/api/media/file/portrait.jpg"')
+    expect(out).toContain('alt="Portrait of Juan"')
+    expect(out).toContain('href="mailto:juan@example.edu.ph"')
+    expect(out).toContain('juan@example.edu.ph')
+    expect(out).toContain('href="https://facebook.com/juan"')
+    expect(out).toContain('aria-label="Facebook"')
+    expect(out).toContain('href="https://discord.gg/juan"')
+    expect(out).toContain('>Discord<')
+    expect(out).toContain('>Office of the President<')
+    expect(out).toContain('justify-center')
+    expect(out).toContain('text-center')
+    expect(out).not.toContain('Office of the President, From')
+    expect(out).not.toContain('javascript:')
+    expect(out).not.toContain('Unsafe')
   })
 
   it('shows an honest empty state for an organization with no published people', async () => {
