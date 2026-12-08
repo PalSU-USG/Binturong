@@ -8,14 +8,20 @@ import React, { useEffect, useRef } from 'react'
 import { matchPath } from './currentPath'
 import type { NavItem, NavLink } from './resolveNavigation'
 
+function isSearchRoute(pathname: string | null | undefined): boolean {
+  return matchPath('/search', pathname) !== null || matchPath('/advanced-search', pathname) !== null
+}
+
 function Entry({
   link,
   pathname,
   sectionOf,
+  suppressCurrent,
 }: {
   link: NavLink
   pathname: string | null
   sectionOf?: NavLink[]
+  suppressCurrent?: boolean
 }) {
   if (!link.href) {
     return (
@@ -24,9 +30,11 @@ function Entry({
       </span>
     )
   }
-  const match = matchPath(link.href, pathname)
+  const match = suppressCurrent ? null : matchPath(link.href, pathname)
   const inSection =
-    match === 'section' || (match !== 'page' && sectionOf?.some((c) => matchPath(c.href, pathname)))
+    !suppressCurrent &&
+    (match === 'section' ||
+      (match !== 'page' && sectionOf?.some((c) => matchPath(c.href, pathname))))
   return (
     <Link
       className="site-nav-link"
@@ -173,6 +181,9 @@ export function PrimaryNavigation({ items }: { items: NavItem[] }) {
     }
   }, [pathname])
 
+  const onSearchRoute = isSearchRoute(pathname)
+  const onAdvancedSearch = matchPath('/advanced-search', pathname) !== null
+
   return (
     <nav aria-label="Primary" className="site-nav" ref={nav}>
       <div className="site-nav-bar">
@@ -182,35 +193,55 @@ export function PrimaryNavigation({ items }: { items: NavItem[] }) {
             <span>Menu</span>
           </summary>
           <ul className="site-nav-list">
-            {items.map((item) => (
-              <li className="site-nav-item" data-section={item.section ?? undefined} key={item.id}>
-                <Entry link={item} pathname={pathname} sectionOf={item.children} />
-                {item.children.length > 0 && (
-                  <details className="site-nav-group" name="site-nav-group">
-                    <summary className="site-nav-toggle site-nav-group-toggle">
-                      <span className="sr-only">Show {item.label} links</span>
-                      <ChevronDownIcon aria-hidden="true" className="size-4" />
-                    </summary>
-                    <ul className="site-nav-children">
-                      {item.children.map((child) => (
-                        <li key={child.id}>
-                          <Entry link={child} pathname={pathname} />
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-              </li>
-            ))}
+            {items.map((item) => {
+              const hasDistinctChildren = item.children.some(
+                (child) => !child.href || matchPath(child.href, item.href) !== 'page',
+              )
+              return (
+                <li
+                  className="site-nav-item"
+                  data-section={item.section ?? undefined}
+                  key={item.id}
+                >
+                  <Entry
+                    link={item}
+                    pathname={pathname}
+                    sectionOf={hasDistinctChildren ? item.children : undefined}
+                    suppressCurrent={onSearchRoute}
+                  />
+                  {hasDistinctChildren && (
+                    <details className="site-nav-group" name="site-nav-group">
+                      <summary className="site-nav-toggle site-nav-group-toggle">
+                        <span className="sr-only">Show {item.label} links</span>
+                        <ChevronDownIcon aria-hidden="true" className="size-4" />
+                      </summary>
+                      <ul className="site-nav-children">
+                        {item.children.map((child) => (
+                          <li key={child.id}>
+                            <Entry
+                              link={child}
+                              pathname={pathname}
+                              suppressCurrent={onSearchRoute}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         </details>
         <Link
           className="site-nav-link site-nav-search gap-1.5"
           href="/search"
           aria-current={matchPath('/search', pathname) === 'page' ? 'page' : undefined}
+          data-section-current={onAdvancedSearch ? 'true' : undefined}
         >
           <SearchIcon aria-hidden="true" className="size-4 shrink-0" />
           <span>Search</span>
+          {onAdvancedSearch && <span className="sr-only"> (current section)</span>}
         </Link>
       </div>
     </nav>

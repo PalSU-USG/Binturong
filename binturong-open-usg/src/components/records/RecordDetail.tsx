@@ -7,15 +7,18 @@ import type { PublicRecord } from '@/records/recordQueries'
 import { DocumentActions } from './DocumentActions'
 import { formatSize } from './format'
 import { DateValue, dateNode, RecordMetadata } from './RecordMetadata'
+import { RecordNotice, type RecordNoticeData } from './RecordNotice'
 import { RelatedRecords } from './RelatedRecords'
 
 export function RecordDetail({
   record,
   facts,
+  notice,
 }: {
   record: PublicRecord
   /** Null when the file facts could not be read. */
   facts: PublicFileFacts | null
+  notice?: RecordNoticeData | null
 }) {
   const offices = record.offices.length
     ? record.offices.map((office, index) => (
@@ -31,7 +34,8 @@ export function RecordDetail({
   const main = facts?.main
   const versions = facts?.versions ?? []
   return (
-    <article className="pt-6">
+    <article className="max-w-[var(--measure)] pt-6">
+      <RecordNotice notice={notice} />
 
       <RecordMetadata
         items={[
@@ -64,10 +68,10 @@ export function RecordDetail({
 
       {record.summary && (
         <section aria-labelledby="summary-heading" className="mt-10">
-          <h2 className="text-xl font-semibold" id="summary-heading">
+          <h2 className="mb-3 font-heading text-xl font-semibold" id="summary-heading">
             {isReport ? 'Abstract' : 'Summary'}
           </h2>
-          <RichText className="max-w-[48rem]" data={record.summary} enableGutter={false} />
+          <RichText className="mx-0 max-w-none" data={record.summary} enableGutter={false} />
         </section>
       )}
 
