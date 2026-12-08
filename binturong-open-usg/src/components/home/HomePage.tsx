@@ -55,7 +55,7 @@ export function HomePage({ data }: { data: HomeData }) {
 
       {data.notice && <HomeNoticeBlock notice={data.notice} />}
 
-      <div className="container pb-16">
+      <div className="container">
         <HomeSection
           all={{ label: 'All updates', href: '/posts' }}
           id="home-updates"

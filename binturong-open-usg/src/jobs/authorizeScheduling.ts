@@ -117,6 +117,8 @@ const schedule: Schedule = async (args) => {
   ) {
     throw new APIError('Choose an existing record and a valid publication date', 400)
   }
+  if (date.getTime() <= Date.now())
+    throw new APIError('Choose a publication date in the future', 400)
   const documentID =
     typeof doc.value === 'string' && /^[1-9][0-9]*$/.test(doc.value) ? Number(doc.value) : doc.value
   if (!positiveID(documentID)) throw new APIError('Choose a valid document ID', 400)

@@ -154,6 +154,22 @@ test.describe('Primary navigation', () => {
       await page.keyboard.press('Escape')
       await expect(open).toHaveCount(0)
     })
+    test('hovering a group label opens it and leaving closes it', async ({ page }) => {
+      await page.goto('/')
+      await nav(page).getByRole('link', { name: 'Archives' }).hover()
+      const open = nav(page).locator('details[name="site-nav-group"][open]')
+      await expect(open).toHaveCount(1)
+      await expect(open.locator('summary')).toContainText('Archives')
+      const panelBackground = await open
+        .locator('.site-nav-children')
+        .evaluate((el) => getComputedStyle(el).backgroundColor)
+      await expect(nav(page).getByRole('link', { name: 'Archives' })).toHaveCSS(
+        'background-color',
+        panelBackground,
+      )
+      await page.mouse.move(0, 0)
+      await expect(open).toHaveCount(0)
+    })
     test('activating a child link completes navigation, closes the group and focuses the heading', async ({
       page,
     }) => {
@@ -179,6 +195,7 @@ test.describe('Primary navigation', () => {
       await expect(updates).toContainText('(current section)')
       await expect(updates).toHaveCSS('box-shadow', 'none')
       await expect(updates).toHaveCSS('font-weight', '600')
+      await expect(updates).toHaveCSS('text-decoration-line', 'underline')
       await expect(nav(page).locator('[aria-current="page"]')).toHaveCount(0)
       // '/posts-archive' style collisions are not prefix matches.
       await expect(nav(page).getByRole('link', { name: 'Home' })).not.toHaveAttribute(

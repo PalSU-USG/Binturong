@@ -34,7 +34,7 @@ function Shell({
       title={title}
       trail={path === '/government' ? [] : [...trail, { label: title }]}
     >
-      <div className="pt-6 pb-16">{children}</div>
+      <div className="pt-6">{children}</div>
     </SectionLayout>
   )
 }

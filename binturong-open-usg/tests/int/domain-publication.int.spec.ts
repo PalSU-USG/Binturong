@@ -1021,6 +1021,11 @@ describe('reviewed domain publication', () => {
       date: new Date(Date.now() + 60000),
     }
     expect(await adapter(args)).toMatchObject({ confirmed: false, status: 400 })
+    expect(await adapter({ ...args, date: new Date(Date.now() - 60_000) })).toMatchObject({
+      confirmed: false,
+      status: 400,
+      errors: [expect.objectContaining({ message: expect.stringContaining('future') })],
+    })
     expect(
       await adapter({ ...args, expected: { ...reviewed.expected, versionHash: '0'.repeat(64) } }),
     ).toMatchObject({

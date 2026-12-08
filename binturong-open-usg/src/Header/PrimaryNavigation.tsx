@@ -107,19 +107,50 @@ export function PrimaryNavigation({ items }: { items: NavItem[] }) {
       restoreFocus()
       requestAnimationFrame(() => requestAnimationFrame(restoreFocus))
     }
+    // Hover opens a group on wide pointers as a convenience; click and keyboard still work,
+    // and touch devices never hover. A short delay lets the pointer cross into the panel.
+    const hover = window.matchMedia('(min-width: 64rem) and (hover: hover)')
+    const groupOf = (item: Element) =>
+      item.querySelector<HTMLDetailsElement>(':scope > details.site-nav-group')
+    let closeTimer: number | undefined
+    const onPointerOver = (event: PointerEvent) => {
+      if (!hover.matches) return
+      const item = (event.target as Element).closest('.site-nav-item')
+      if (!item || !root.contains(item)) return
+      window.clearTimeout(closeTimer)
+      const group = groupOf(item)
+      if (group && !group.open) group.open = true
+    }
+    const onPointerOut = (event: PointerEvent) => {
+      if (!hover.matches) return
+      const item = (event.target as Element).closest('.site-nav-item')
+      const next = event.relatedTarget as Node | null
+      if (!item || (next && item.contains(next))) return
+      window.clearTimeout(closeTimer)
+      closeTimer = window.setTimeout(() => {
+        if (item.contains(document.activeElement)) return
+        const group = groupOf(item)
+        if (group) group.open = false
+      }, 200)
+    }
     root.addEventListener('keydown', onKeyDown)
     root.addEventListener('focusin', onFocusIn)
     root.addEventListener('focusout', onFocusOut)
     root.addEventListener('toggle', onToggle, true)
     root.addEventListener('click', onClick)
+    root.addEventListener('pointerover', onPointerOver)
+    root.addEventListener('pointerout', onPointerOut)
     document.addEventListener('pointerdown', onOutside)
     wide.addEventListener('change', onBreakpoint)
     return () => {
+      window.clearTimeout(closeTimer)
       root.removeEventListener('keydown', onKeyDown)
       root.removeEventListener('focusin', onFocusIn)
       root.removeEventListener('focusout', onFocusOut)
       root.removeEventListener('toggle', onToggle, true)
       root.removeEventListener('click', onClick)
+      root.removeEventListener('pointerover', onPointerOver)
+      root.removeEventListener('pointerout', onPointerOut)
       document.removeEventListener('pointerdown', onOutside)
       wide.removeEventListener('change', onBreakpoint)
     }

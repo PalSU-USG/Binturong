@@ -31,7 +31,7 @@ export async function ActivityDetailPage({ params }: { params: Promise<{ slug?: 
       title={activity.title}
       trail={[{ label: activity.title }]}
     >
-      <article className="pt-6 pb-16">
+      <article className="pt-6">
         <RecordMetadata
           items={[
             { label: 'Date', value: dateNode(activity.eventDate) },

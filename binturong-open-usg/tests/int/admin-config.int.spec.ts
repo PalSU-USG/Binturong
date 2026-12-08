@@ -197,6 +197,29 @@ describe('plain language', () => {
     expect(missing).toEqual([])
   })
 
+  it('limits office parents to the same organization and never the office itself', () => {
+    const parent = find('offices').fields.find(
+      (field) => 'name' in field && field.name === 'parent',
+    ) as Extract<Field, { type: 'relationship' }> | undefined
+    expect(parent?.type).toBe('relationship')
+    const filter = parent?.filterOptions
+    expect(typeof filter).toBe('function')
+    if (typeof filter !== 'function') throw new Error('Office parent has no option filter')
+
+    const call = (args: { id?: number; data?: Record<string, unknown> }) =>
+      filter({ ...args, relationTo: 'offices' } as never)
+    expect(call({ id: 400, data: { organization: 998 } })).toEqual({
+      id: { not_in: [400] },
+      organization: { equals: 998 },
+    })
+    expect(call({ id: 400, data: { organization: { id: 998 } } })).toEqual({
+      id: { not_in: [400] },
+      organization: { equals: 998 },
+    })
+    expect(call({ id: 400, data: {} })).toEqual({ id: { not_in: [400] } })
+    expect(call({ data: { organization: 998 } })).toEqual({ organization: { equals: 998 } })
+  })
+
   it('saves page and post drafts only on Save draft, never by autosave', () => {
     // Autosave saved a blank draft as soon as "create" opened, so abandoned forms appeared as
     // "Untitled" under "Waiting for a publisher".

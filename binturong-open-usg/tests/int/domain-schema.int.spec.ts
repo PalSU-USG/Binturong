@@ -151,6 +151,21 @@ describe('domain metadata drafts', () => {
     expect(year.startDate ?? null).toBeNull()
   })
 
+  it('fills_an_empty_slug_from_the_name_on_a_later_draft_save', async () => {
+    const doc = await organization({ name: '' })
+    expect(doc.slug ?? '').toBe('')
+    const name = `Late named ${randomUUID()}`
+    const updated = await payload.update({
+      collection: 'organizations',
+      id: doc.id,
+      draft: true,
+      user: actor('editor'),
+      overrideAccess: false,
+      data: { name },
+    })
+    expect(updated.slug).toMatch(/^late-named-/)
+  })
+
   it('keeps_initial_and_later_draft_slugs_unique', async () => {
     const slug = `synthetic-${randomUUID()}`
     await organization({ slug })

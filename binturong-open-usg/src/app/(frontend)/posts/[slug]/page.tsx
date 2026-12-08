@@ -62,7 +62,7 @@ export default async function Post({ params: paramsPromise }: Args) {
       section="updates"
       title={post.title}
     >
-      <article className="pt-6 pb-16">
+      <article className="pt-6">
         {/* Allows redirects for valid pages too */}
         <PayloadRedirects disableNotFound url={url} />
 

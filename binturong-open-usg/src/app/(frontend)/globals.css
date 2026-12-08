@@ -216,6 +216,10 @@ html[data-theme='light'] {
   main h1:focus {
     outline: none;
   }
+  /* Keep a gap between the page content and the footer on every route. */
+  main#main-content {
+    padding-block-end: var(--space-16);
+  }
 
   /* Orange authority band (black text) over a deep-brown navigation band (white text); both full
      width. The --nav-* variables put the band's text colour on links and focus rings. */
@@ -338,6 +342,19 @@ html[data-theme='light'] {
     background-color: color-mix(in srgb, var(--nav-fg) 14%, transparent);
     text-decoration: underline;
   }
+  /* An open group is one surface: label, chevron and panel share the hover tint instead of
+     the label alone changing while the panel stays dark. */
+  .site-nav-item:has(> .site-nav-group[open]) > a.site-nav-link,
+  .site-nav-item:has(> .site-nav-group[open]) > .site-nav-group > summary {
+    background-color: color-mix(in srgb, var(--nav-fg) 14%, var(--brand-deep));
+  }
+  /* The open group joins its panel: square on the side that meets the panel edge. */
+  .site-nav-item:has(> .site-nav-group[open]) > a.site-nav-link {
+    border-radius: 0.25rem 0 0 0.25rem;
+  }
+  .site-nav-item:has(> .site-nav-group[open]) > .site-nav-group > summary {
+    border-radius: 0;
+  }
   .site-nav-link {
     border-radius: 0.25rem;
   }
@@ -369,6 +386,7 @@ html[data-theme='light'] {
   }
   a.site-nav-link[data-section-current='true'] {
     font-weight: 600;
+    text-decoration: underline;
   }
   .site-nav-note {
     margin-left: 0.5rem;
@@ -452,10 +470,10 @@ html[data-theme='light'] {
         min-width: 15rem;
         margin-top: var(--space-2);
         padding: var(--space-2);
-        /* Continues the navigation band: deep brown with a gold top accent, white text. */
-        background: var(--brand-deep);
+        /* Same surface as the open label above it: the band's hover tint, gold top accent. */
+        background: color-mix(in srgb, var(--nav-fg) 14%, var(--brand-deep));
         border-top: 3px solid var(--accent-gold);
-        border-radius: 0 0 0.5rem 0.5rem;
+        border-radius: 0 0.5rem 0.5rem 0;
         box-shadow: var(--shadow-overlay);
       }
       .site-nav-children .site-nav-link {

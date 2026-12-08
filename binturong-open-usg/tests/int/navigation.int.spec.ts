@@ -156,7 +156,10 @@ describe('navigation tree', () => {
       ['b', 'government', '/government'],
       ['z', null, 'https://example.invalid'],
     ])
-    expect(tree[1].children.map(({ id }) => id)).toEqual(['c1'])
+    expect(tree[1].children.map(({ id }) => id)).toContain('c1')
+    expect(tree[1].children.map(({ id }) => id)).not.toContain('c2')
+    // Real section pages fill gaps the Header row does not list.
+    expect(tree[1].children.map(({ href }) => href)).toContain('/government/organizational-chart')
     expect(tree[0].children).toEqual([])
   })
   it('omits_an_unavailable_group_live_and_marks_it_in_review', () => {
