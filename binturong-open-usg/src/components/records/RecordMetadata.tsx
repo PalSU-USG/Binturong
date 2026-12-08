@@ -20,12 +20,15 @@ export function RecordMetadata({ items }: { items: Item[] }) {
   )
   if (!shown.length) return null
   return (
-    <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-[max-content_1fr]">
+    <dl className="m-0 border-t border-border">
       {shown.map((item) => (
-        <React.Fragment key={item.label}>
-          <dt className="font-semibold">{item.label}</dt>
-          <dd className="m-0 [overflow-wrap:anywhere]">{item.value}</dd>
-        </React.Fragment>
+        <div
+          key={item.label}
+          className="grid grid-cols-1 gap-x-6 gap-y-0.5 border-b border-border py-2.5 sm:grid-cols-[minmax(8rem,12.5rem)_minmax(0,1fr)]"
+        >
+          <dt className="font-semibold text-foreground">{item.label}</dt>
+          <dd className="m-0 text-foreground [overflow-wrap:anywhere]">{item.value}</dd>
+        </div>
       ))}
     </dl>
   )
