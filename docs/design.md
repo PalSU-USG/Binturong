@@ -195,7 +195,6 @@ page.
 │ [PalSU / USG officers documentary photograph]                               │
 │ UNIVERSITY STUDENT GOVERNMENT                                                │
 │ Official information, student services and institutional records.           │
-│ [Search official records and updates___________________] [Search]           │
 │ Executive orders · Financial reports · Offices                              │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ OFFICIAL NOTICE / ADVISORY (only when there is something worth surfacing)   │
@@ -229,9 +228,8 @@ page.
 
 The hero establishes PalSU identity. It must not consume the majority of the page or push official
 information below several screens of decorative content.
-Center the search group below the campus photo and statement. Align the three shortcuts with the
-search field on the next row. Keep the group visible on the first screen of a phone or a short
-desktop viewport.
+Use the header Search link to open site-wide search. Under the campus photo and statement,
+show the direct links to executive orders, financial reports, and offices.
 
 ## Latest Updates layout
 

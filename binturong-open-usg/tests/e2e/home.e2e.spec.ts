@@ -173,7 +173,9 @@ test.describe('Front page', () => {
     ).toBeVisible()
   })
 
-  test('keeps the USG identity and puts search and shortcuts in the hero', async ({ page }) => {
+  test('keeps the USG identity with one search entry point and direct homepage links', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/')
     const header = page.getByRole('banner')
@@ -187,23 +189,21 @@ test.describe('Front page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const hero = await page.locator('.home-campus-hero').boundingBox()
     expect(hero!.height).toBeLessThanOrEqual(900 * 0.55)
-    const search = page.locator('section[aria-labelledby="home-statement"]').getByRole('searchbox')
-    await expect(search).toBeVisible()
-    const shortcuts = ['Executive orders', 'Financial reports', 'Offices'].map((name) =>
-      page.getByRole('main').getByRole('link', { name, exact: true }),
-    )
+    const search = header.getByRole('link', { name: 'Search', exact: true })
+    await expect(search).toHaveAttribute('href', '/search')
+    const quickLinks = page.getByRole('navigation', { name: 'Quick links' })
     for (const viewport of [
       { width: 1920, height: 720 },
       { width: 400, height: 641 },
     ]) {
       await page.setViewportSize(viewport)
       await expect(search).toBeInViewport()
-      for (const shortcut of shortcuts) await expect(shortcut).toBeInViewport({ ratio: 1 })
-      const input = (await search.boundingBox())!
-      const firstShortcut = (await shortcuts[0].boundingBox())!
-      expect(firstShortcut.x).toBeCloseTo(input.x, 0)
-      expect(firstShortcut.y - (input.y + input.height)).toBeGreaterThanOrEqual(0)
-      expect(firstShortcut.y - (input.y + input.height)).toBeLessThanOrEqual(12)
+      await expect(page.getByRole('main').getByRole('searchbox')).toHaveCount(0)
+      for (const name of ['Executive orders', 'Financial reports', 'Offices']) {
+        await expect(quickLinks.getByRole('link', { name, exact: true })).toBeInViewport({
+          ratio: 1,
+        })
+      }
     }
     await page.setViewportSize({ width: 1280, height: 900 })
     const shotDir = process.env.HOME_SCREENSHOT_DIR

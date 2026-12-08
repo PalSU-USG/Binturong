@@ -242,7 +242,9 @@ test.describe('Primary navigation', () => {
       await nav(page).getByRole('link', { name: 'Search', exact: true }).focus()
       await page.keyboard.press('Tab')
       await expect(
-        page.getByRole('searchbox', { name: 'Search official records and updates' }),
+        page
+          .getByRole('navigation', { name: 'Quick links' })
+          .getByRole('link', { name: 'Executive orders' }),
       ).toBeFocused()
       await expect(nav(page).getByRole('link', { name: 'Government', exact: true })).toBeHidden()
     })

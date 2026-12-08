@@ -53,48 +53,22 @@ const taskShortcuts = [
   { label: 'Offices', href: '/government/offices' },
 ] as const
 
-/** Civic inline search bar + direct task shortcuts below the hero (avoids duplicating top nav). */
 export function QuickAccessStrip() {
   return (
-    <section aria-label="Search and direct tasks" className="border-b border-border bg-card">
-      <div className="mx-auto grid max-w-3xl gap-1 px-4 py-4 sm:px-8 sm:py-5">
-        <form
-          action="/search"
-          className="flex min-w-0 items-center gap-2"
-          method="get"
-          role="search"
-        >
-          <label className="sr-only" htmlFor="home-quick-search">
-            Search official records and updates
-          </label>
-          <input
-            className="min-h-[var(--target-hit)] min-w-0 flex-1 rounded-md border border-input bg-background px-3.5 text-[length:var(--text-meta)] text-foreground placeholder:text-muted-foreground"
-            id="home-quick-search"
-            name="q"
-            placeholder="Search the USG site"
-            type="search"
-          />
-          <button
-            className="min-h-[var(--target-hit)] shrink-0 rounded-md bg-primary px-4 font-heading text-[length:var(--text-meta)] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-            type="submit"
-          >
-            Search
-          </button>
-        </form>
-        <ul className="m-0 flex list-none flex-wrap items-center gap-x-5 gap-y-1 p-0">
-          {taskShortcuts.map((item) => (
-            <li key={item.href}>
-              <SmartLink
-                className="inline-flex min-h-[var(--target-hit)] items-center font-heading text-[length:var(--text-meta)] font-semibold text-link underline underline-offset-4 transition-colors hover:text-foreground"
-                href={item.href}
-              >
-                {item.label}
-              </SmartLink>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+    <nav aria-label="Quick links" className="border-b border-border bg-card">
+      <ul className="container my-0 flex list-none flex-wrap justify-center gap-x-5 py-2">
+        {taskShortcuts.map((item) => (
+          <li key={item.href}>
+            <SmartLink
+              className="inline-flex min-h-[var(--target-hit)] items-center font-heading text-[length:var(--text-meta)] font-semibold text-link underline underline-offset-4 transition-colors hover:text-foreground"
+              href={item.href}
+            >
+              {item.label}
+            </SmartLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
   )
 }
 
