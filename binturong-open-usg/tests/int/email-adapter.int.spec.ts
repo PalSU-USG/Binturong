@@ -23,4 +23,16 @@ describe('emailAdapter', () => {
     })
     expect(typeof adapter).toBe('function')
   })
+
+  it('requires a sender for SMTP and supports a complete local configuration', async () => {
+    expect(() => emailAdapter({ SMTP_HOST: '127.0.0.1' })).toThrow(/EMAIL_FROM_ADDRESS/)
+    expect(() =>
+      emailAdapter({ SMTP_HOST: '127.0.0.1', SMTP_PORT: 'invalid', EMAIL_FROM_ADDRESS: 'sender@example.invalid' }),
+    ).toThrow(/SMTP_PORT/)
+    const adapter = await emailAdapter({
+      SMTP_HOST: '127.0.0.1',
+      EMAIL_FROM_ADDRESS: 'sender@example.invalid',
+    })
+    expect(typeof adapter).toBe('function')
+  })
 })

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { getPayload, handleEndpoints, type Payload } from 'payload'
+import { createLocalReq, getPayload, handleEndpoints, type Payload } from 'payload'
 import { GRAPHQL_POST } from '@payloadcms/next/routes'
 
 import config from '@/payload.config'
@@ -23,6 +23,15 @@ describe('native account authentication', () => {
       payload,
       Object.values(fixtures?.users ?? {}).map(({ id }) => id),
     )
+  })
+
+  it('builds a password recovery link with the token in the admin route path', async () => {
+    const req = await createLocalReq({}, payload)
+    const generate = payload.collections.users.config.auth.forgotPassword?.generateEmailHTML
+    expect(generate).toBeTypeOf('function')
+    const html = await generate?.({ req, token: 'synthetic/token' })
+    expect(html).toContain(`${payload.config.routes.admin}${payload.config.admin.routes.reset}/synthetic%2Ftoken`)
+    expect(html).not.toContain('?token=')
   })
 
   it('preserves_native_password_recovery_without_accepting_client_reset_fields', async () => {

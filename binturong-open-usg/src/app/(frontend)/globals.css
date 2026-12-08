@@ -510,7 +510,7 @@ html[data-theme='light'] {
         /* Same surface as the open label above it: the band's hover tint, gold top accent. */
         background: color-mix(in srgb, var(--nav-fg) 14%, var(--brand-deep));
         border-top: 3px solid var(--accent-gold);
-        border-radius: 0 0.5rem 0.5rem 0;
+        border-radius: 0;
         box-shadow: var(--shadow-overlay);
       }
       .site-nav-children .site-nav-link {

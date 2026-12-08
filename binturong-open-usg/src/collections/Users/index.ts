@@ -1,9 +1,12 @@
+import escapeHtml from 'escape-html'
 import type { CollectionConfig } from 'payload'
+import { formatAdminURL } from 'payload/shared'
 
 import { hiddenBelow } from '../../admin/navVisibility'
 import { getActiveAccount } from '../../access/activeAccount'
 import { userRoles, type UserRole } from '../../access/roles'
 import { clearSupabaseSession, ssoMe, supabaseStrategy } from '@/auth/supabaseStrategy'
+import { getServerSideURL } from '@/utilities/getURL'
 import { inviteGoogleStaff } from './inviteGoogleStaff'
 import {
   createAccounts,
@@ -41,7 +44,23 @@ export const Users: CollectionConfig = {
     defaultColumns: ['name', 'email', 'role'],
     useAsTitle: 'name',
   },
-  auth: { useSessions: true, strategies: [supabaseStrategy] },
+  auth: {
+    useSessions: true,
+    strategies: [supabaseStrategy],
+    forgotPassword: {
+      generateEmailSubject: () => 'Reset your Binturong password',
+      generateEmailHTML: (args) => {
+        if (!args?.token || !args.req) return ''
+        const { admin, routes, serverURL } = args.req.payload.config
+        const resetURL = formatAdminURL({
+          adminRoute: routes.admin,
+          path: `${admin.routes.reset}/${encodeURIComponent(args.token)}`,
+          serverURL: serverURL || getServerSideURL(),
+        })
+        return `<p>Use this link to reset your Binturong password.</p><p><a href="${escapeHtml(resetURL)}">Reset password</a></p><p>You can also sign in with Google if your account is linked. Ignore this message if you did not request a reset.</p>`
+      },
+    },
+  },
   endpoints: [inviteGoogleStaff],
   hooks: {
     afterLogout: clearSupabaseSession,
