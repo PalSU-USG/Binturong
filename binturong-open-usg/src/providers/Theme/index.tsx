@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, use, useCallback, useEffect, useState } from 'react'
+import { createContext, use, useCallback, useEffect, useSyncExternalStore } from 'react'
 
 import canUseDOM from '@/utilities/canUseDOM'
 
@@ -9,29 +9,35 @@ import type { Theme, ThemeContextType } from './types'
 import { themeIsValid } from './types'
 
 const ThemeContext = createContext<ThemeContextType>({ setTheme: () => null, theme: undefined })
+const themeChangeEvent = 'payload-theme-change'
+
+const subscribe = (onChange: () => void) => {
+  if (!canUseDOM) return () => {}
+  window.addEventListener('storage', onChange)
+  window.addEventListener(themeChangeEvent, onChange)
+  return () => {
+    window.removeEventListener('storage', onChange)
+    window.removeEventListener(themeChangeEvent, onChange)
+  }
+}
+
+const readTheme = (): Theme => {
+  if (!canUseDOM) return defaultTheme
+  const stored = window.localStorage.getItem(themeLocalStorageKey)
+  return themeIsValid(stored) ? stored : defaultTheme
+}
+
+// The server has no storage, so hydration starts from the same light theme the HTML rendered.
+const serverTheme = (): Theme => defaultTheme
 
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
-  // server + initial client render both `defaultTheme` to avoid hydration mismatch;
-  // stored preference applied after mount.
-  const [theme, setThemeState] = useState<Theme>(defaultTheme)
+  const theme = useSyncExternalStore(subscribe, readTheme, serverTheme)
 
   const setTheme = useCallback((themeToSet: Theme | null) => {
-    if (themeToSet === null) {
-      // clear storage, reset to light
-      window.localStorage.removeItem(themeLocalStorageKey)
-      setThemeState(defaultTheme)
-      document.documentElement.setAttribute('data-theme', defaultTheme)
-    } else {
-      window.localStorage.setItem(themeLocalStorageKey, themeToSet)
-      setThemeState(themeToSet)
-      document.documentElement.setAttribute('data-theme', themeToSet)
-    }
-  }, [])
-
-  useEffect(() => {
-    // after mount: apply a valid stored preference; no `prefers-color-scheme`.
-    const preference = canUseDOM ? window.localStorage.getItem(themeLocalStorageKey) : null
-    if (themeIsValid(preference)) setThemeState(preference)
+    if (!canUseDOM) return
+    if (themeToSet === null) window.localStorage.removeItem(themeLocalStorageKey)
+    else window.localStorage.setItem(themeLocalStorageKey, themeToSet)
+    window.dispatchEvent(new Event(themeChangeEvent))
   }, [])
 
   useEffect(() => {
