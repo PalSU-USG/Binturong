@@ -1,4 +1,5 @@
 import configPromise from '@payload-config'
+import Link from 'next/link'
 import { getPayload } from 'payload'
 import React from 'react'
 
@@ -59,6 +60,9 @@ export async function RecordListPage({
     listAcademicYears(payload) as Promise<YearOption[]>,
   ])
   const withType = !activities && !fixedType && scope !== 'financial' && scope !== 'accomplishment'
+  const currentFilters = { ...filters, csg: list.selectedCsg?.slug ?? null }
+  const heading = list.selectedCsg ? `${list.selectedCsg.name} records` : title
+  const selectedYear = years.find((year) => year.slug === filters.year)
   return (
     <SectionLayout
       branch={scope === 'legislative' || scope === 'judicial' ? scope : undefined}
@@ -67,11 +71,30 @@ export async function RecordListPage({
       fallback={fixedType ? fallback : { label: fallback.label }}
       intro={intro}
       section={section}
-      title={title}
-      trail={title === fallback.label ? [] : [...trail, { label: title }]}
+      title={heading}
+      trail={
+        list.selectedCsg
+          ? [...trail, { label: title, href: basePath }, { label: list.selectedCsg.name }]
+          : title === fallback.label
+            ? []
+            : [...trail, { label: title }]
+      }
     >
       <div className="pt-6">
-        <RecordFilters action={basePath} filters={filters} withType={withType} years={years} />
+        {list.selectedCsg && (
+          <Link
+            className="mb-3 inline-flex min-h-[var(--target-hit)] items-center underline"
+            href={basePath}
+          >
+            View all CSG records
+          </Link>
+        )}
+        <RecordFilters
+          action={basePath}
+          filters={currentFilters}
+          withType={withType}
+          years={years}
+        />
         {list.notices.length > 0 && (
           <ul className="mt-4" role="status">
             {list.notices.map((notice) => (
@@ -80,7 +103,20 @@ export async function RecordListPage({
           </ul>
         )}
         <div className="mt-6">
-          <RecordList basePath={basePath} filters={filters} list={list} />
+          <RecordList
+            basePath={basePath}
+            clearLabel={scope === 'financial' ? 'Show all years' : undefined}
+            emptyText={
+              scope === 'financial' ? 'No financial reports have been published yet.' : undefined
+            }
+            filteredEmptyText={
+              scope === 'financial' && selectedYear
+                ? `No financial reports have been published for ${selectedYear.label}.`
+                : undefined
+            }
+            filters={currentFilters}
+            list={list}
+          />
         </div>
       </div>
     </SectionLayout>

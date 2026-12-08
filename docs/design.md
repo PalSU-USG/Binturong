@@ -179,8 +179,8 @@ mobile navigation.
 └──────────────────────────────────┘
 ```
 
-On mobile, preserve the information hierarchy rather than shrinking desktop navigation. Side
-navigation becomes an in-flow section index, accordion, or explicit "On this section" control.
+On mobile, keep the primary menu in a bounded panel below its trigger so opening it leaves the
+page content in place. Section navigation becomes a collapsed **In this section** disclosure.
 
 ## Home layout
 
@@ -195,6 +195,8 @@ page.
 │ [PalSU / USG officers documentary photograph]                               │
 │ UNIVERSITY STUDENT GOVERNMENT                                                │
 │ Official information, student services and institutional records.           │
+│ [Search official records and updates___________________] [Search]           │
+│ Executive orders · Financial reports · Offices                              │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ OFFICIAL NOTICE / ADVISORY (only when there is something worth surfacing)   │
 │ Important: ...                                                    View →     │

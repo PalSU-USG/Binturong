@@ -217,28 +217,37 @@ test.describe('Primary navigation', () => {
   test.describe('mobile', () => {
     test.use({ viewport: { width: 390, height: 800 } })
 
-    test('uses an in-flow Menu disclosure with Search outside it', async ({ page }) => {
+    test('overlays the page with Menu and keeps Search outside it', async ({ page }) => {
       await page.goto('/')
       await expect(menuToggle(page)).toBeVisible()
       await expect(nav(page).getByRole('link', { name: 'Government', exact: true })).toBeHidden()
       await expect(nav(page).getByRole('link', { name: 'Search' })).toBeVisible()
+      const heading = page.getByRole('heading', { level: 1 })
+      const top = (await heading.boundingBox())?.y
       await menuToggle(page).focus()
       await page.keyboard.press('Enter')
       await expect(nav(page).locator('xpath=(.//ul)[1]/li/a')).toHaveText(labels)
+      expect((await heading.boundingBox())?.y).toBe(top)
       await groupToggle(page, 'Government').click()
-      await expect(nav(page).getByRole('link', { name: 'Offices' })).toBeVisible()
+      const offices = nav(page).locator('a[href="/synthetic-government/offices"]')
+      await expect(offices).toBeVisible()
       await page.keyboard.press('Escape')
-      await expect(nav(page).getByRole('link', { name: 'Offices' })).toBeHidden()
+      await expect(offices).toBeHidden()
       await expect(groupToggle(page, 'Government')).toBeFocused()
       await expect(nav(page).getByRole('link', { name: 'Government', exact: true })).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(nav(page).getByRole('link', { name: 'Government', exact: true })).toBeHidden()
       await expect(menuToggle(page)).toBeFocused()
+      await page.keyboard.press('Enter')
+      await nav(page).getByRole('link', { name: 'Search', exact: true }).focus()
+      await page.keyboard.press('Tab')
+      await expect(
+        page.getByRole('searchbox', { name: 'Search official records and updates' }),
+      ).toBeFocused()
+      await expect(nav(page).getByRole('link', { name: 'Government', exact: true })).toBeHidden()
     })
 
-    test('activating a link closes the menu and keeps in-flow layout without horizontal scroll', async ({
-      page,
-    }) => {
+    test('activating a link closes the menu without horizontal scroll', async ({ page }) => {
       await page.goto('/')
       await menuToggle(page).click()
       await nav(page).getByRole('link', { name: 'Latest Updates' }).click()
@@ -256,7 +265,7 @@ test.describe('Primary navigation', () => {
       await page.goto('/')
       await expect(nav(page)).toHaveAttribute('data-enhanced', 'true')
       await nav(page).getByRole('link', { name: 'Government', exact: true }).focus()
-      await page.setViewportSize({ width: 390, height: 800 })
+      await page.setViewportSize({ width: 1100, height: 800 })
       await expect(menuToggle(page)).toBeFocused()
     })
 
@@ -355,7 +364,7 @@ test.describe('Primary navigation', () => {
         content:
           '.site-nav, .site-nav-bar, .site-nav-menu { width: 100% } .site-nav-list { justify-content: flex-end }',
       })
-      for (let width = 1024; width <= 1100; width += 4) {
+      for (let width = 1152; width <= 1228; width += 4) {
         await page.setViewportSize({ width, height: 800 })
         const toggles = nav(page).locator('summary', { hasText: /^\s*Show .* links\s*$/ })
         for (let i = 0; i < (await toggles.count()); i++) {

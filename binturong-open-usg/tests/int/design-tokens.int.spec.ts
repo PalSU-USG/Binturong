@@ -219,8 +219,8 @@ describe('semantic design tokens', () => {
     for (const file of files.filter((f) => /\.s?css$/.test(f)))
       for (const m of read(file).matchAll(/(--[\w-]+)\s*:/g)) defined.add(m[1])
     // Tailwind internals, next/font, the Radix select primitive and the Payload admin theme
-    // (--theme-*, --base, used by admin SCSS) define their own variables.
-    const external = /^--(tw-|font-geist-|font-montserrat$|radix-|theme-|base$)/
+    // Payload supplies --theme-*, --base and --gutter-h.
+    const external = /^--(tw-|font-geist-|font-montserrat$|radix-|theme-|base$|gutter-h$)/
     const missing: string[] = []
     for (const file of files)
       for (const m of read(file).matchAll(/var\((--[\w-]+)/g))

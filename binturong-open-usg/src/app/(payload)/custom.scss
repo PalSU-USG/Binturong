@@ -362,19 +362,34 @@ body {
   border-color: var(--usg-btn-border);
 }
 
-// Official-document upload drawer: space out the action buttons.
+.document-upload > .field-type + .field-type {
+  margin-block-start: 0.75rem;
+}
+
 .document-upload__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   margin-top: 1rem;
+
+  .btn {
+    min-block-size: 44px;
+  }
 }
 
 // Leave room for the time column when Payload opens the date picker in the sidebar.
 #field-publishedAt .react-datepicker__time-container,
 #field-publishedAt .react-datepicker__time-container .react-datepicker__time-box {
   max-inline-size: 7rem;
+}
+
+@media (max-width: 480px) {
+  #field-publishedAt .react-datepicker__time-container,
+  #field-publishedAt .react-datepicker__time-container .react-datepicker__time-box {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
 }
 
 // Login view: ensure all interactive controls meet the 44px mobile touch-target minimum.

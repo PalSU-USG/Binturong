@@ -20,7 +20,9 @@ const PAGER_PRESERVED_KEYS = [
 
 type PageParamValue = string | number | boolean | null | undefined
 /** Values appended to pager hrefs; unknown keys are ignored; empty values are dropped. */
-export type PageParams = Partial<Record<(typeof PAGER_PRESERVED_KEYS)[number], PageParamValue | readonly string[]>>
+export type PageParams = Partial<
+  Record<(typeof PAGER_PRESERVED_KEYS)[number], PageParamValue | readonly string[]>
+>
 
 const DEFAULT_BASE_PATH = '/search'
 
@@ -92,8 +94,8 @@ export const SearchResults: React.FC<{
             <p>No results for “{q}”.</p>
             <p>
               Try fewer words, or browse{' '}
-              <Link className={linkClass} href="/posts">
-                all updates
+              <Link className={linkClass} href="/archives">
+                official records
               </Link>
               .
             </p>
@@ -132,9 +134,17 @@ export const SearchResults: React.FC<{
       {totalPages > 1 && (
         <Pager
           label="Search pages"
-          next={page < totalPages ? { href: pageHref(q, type, page + 1, basePath, pageParams), text: 'Next' } : undefined}
+          next={
+            page < totalPages
+              ? { href: pageHref(q, type, page + 1, basePath, pageParams), text: 'Next' }
+              : undefined
+          }
           page={page}
-          prev={page > 1 ? { href: pageHref(q, type, page - 1, basePath, pageParams), text: 'Previous' } : undefined}
+          prev={
+            page > 1
+              ? { href: pageHref(q, type, page - 1, basePath, pageParams), text: 'Previous' }
+              : undefined
+          }
           totalPages={totalPages}
         />
       )}

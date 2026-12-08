@@ -47,6 +47,7 @@ export type RecordList = {
   page: number
   pageCount: number
   notices: string[]
+  selectedCsg?: { slug: string; name: string }
 }
 
 const published: Where = { _status: { equals: 'published' } }
@@ -121,14 +122,16 @@ async function planFor(
   scope: RecordScope,
   filters: RecordFilters,
   notices: string[],
-): Promise<Plan[] | 'none'> {
+): Promise<{ plans: Plan[]; selectedCsg?: RecordList['selectedCsg'] }> {
   const yearID = await resolveYear(payload, filters.year, notices)
   const common: Where[] = [published, ...(yearID ? [{ academicYear: { equals: yearID } }] : [])]
   let issuanceExtra: Where[] = []
   let reportExtra: Where[] = []
 
   if (scope === 'financial' || scope === 'accomplishment') {
-    return [{ collection: 'reports', where: { and: [...common, { type: { equals: scope } }] } }]
+    return {
+      plans: [{ collection: 'reports', where: { and: [...common, { type: { equals: scope } }] } }],
+    }
   }
   const branch = branchOf(scope)
   if (branch) {
@@ -140,25 +143,28 @@ async function planFor(
       where: { and: [published, { branch: { equals: branch } }] },
     })
     const ids = docs.map((doc) => doc.id)
-    if (!ids.length) return 'none'
+    if (!ids.length) return { plans: [] }
     issuanceExtra = [{ issuingOffice: { in: ids } }]
     reportExtra = [{ responsibleOffices: { in: ids } }]
   }
+  let selectedCsg: RecordList['selectedCsg']
   if (scope === 'csg') {
     const { docs } = await payload.find({
       collection: 'organizations',
       ...base,
       pagination: false,
-      select: { slug: true },
+      select: { slug: true, name: true },
       where: { and: [published, { kind: { equals: 'csg' } }] },
     })
     let ids = docs.map((doc) => doc.id)
     if (filters.csg) {
       const match = docs.find((doc) => doc.slug === filters.csg)
-      if (match) ids = [match.id]
-      else notices.push('Participating CSG not found; showing all participating CSGs.')
+      if (match && usableSlug(match.slug)) {
+        ids = [match.id]
+        selectedCsg = { slug: match.slug, name: match.name }
+      } else notices.push('Participating CSG not found; showing all participating CSGs.')
     }
-    if (!ids.length) return 'none'
+    if (!ids.length) return { plans: [] }
     issuanceExtra = reportExtra = [{ organization: { in: ids } }]
   }
 
@@ -177,7 +183,7 @@ async function planFor(
   // Report types are not issuance types, so choosing an issuance type excludes reports.
   if (!filters.type)
     plans.push({ collection: 'reports', where: { and: [...common, ...reportExtra] } })
-  return plans
+  return { plans, selectedCsg }
 }
 
 type CommonDoc = Pick<
@@ -237,8 +243,8 @@ export async function listRecords(
   now: Date = new Date(),
 ): Promise<RecordList> {
   const notices = [...filters.notices]
-  const plans = await planFor(payload, scope, filters, notices)
-  if (plans === 'none') return { rows: [], total: 0, page: 1, pageCount: 0, notices }
+  const { plans, selectedCsg } = await planFor(payload, scope, filters, notices)
+  if (!plans.length) return { rows: [], total: 0, page: 1, pageCount: 0, notices }
 
   const wanted = Math.min(Math.max(1, Math.trunc(filters.page) || 1), MAX_PAGE)
   // Each collection is sorted by (publishedAt desc, id desc); fetching the first `wanted` pages of
@@ -266,7 +272,7 @@ export async function listRecords(
     .slice((page - 1) * RECORD_PAGE_SIZE, page * RECORD_PAGE_SIZE)
 
   const rows = await toRows(payload, slice, now)
-  return { rows, total, page, pageCount, notices }
+  return { rows, total, page, pageCount, notices, ...(selectedCsg && { selectedCsg }) }
 }
 
 async function toRows(

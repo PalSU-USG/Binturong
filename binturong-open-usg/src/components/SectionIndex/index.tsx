@@ -27,31 +27,34 @@ export function SectionIndex({
   if (children.length === 1 && exact && !currentLabel) return null
   return (
     <nav aria-label={`${section.label} section`} className="site-section-index">
-      <p className="site-section-index-title">On this section</p>
-      <ul>
-        {children.map((child) => (
-          <li key={child.id}>
-            {child.href ? (
-              <Link
-                aria-current={matchPath(child.href, currentPath) === 'page' ? 'page' : undefined}
-                href={child.href}
-                {...(child.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-              >
-                {child.label}
-              </Link>
-            ) : (
-              <span>
-                {child.label} <span className="site-nav-note">Not yet available</span>
-              </span>
-            )}
-          </li>
-        ))}
-        {!exact && currentLabel && (
-          <li>
-            <span aria-current="page">{currentLabel}</span>
-          </li>
-        )}
-      </ul>
+      <p className="site-section-index-heading">In this section</p>
+      <details>
+        <summary className="site-section-index-title">In this section</summary>
+        <ul>
+          {children.map((child) => (
+            <li key={child.id}>
+              {child.href ? (
+                <Link
+                  aria-current={matchPath(child.href, currentPath) === 'page' ? 'page' : undefined}
+                  href={child.href}
+                  {...(child.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                >
+                  {child.label}
+                </Link>
+              ) : (
+                <span>
+                  {child.label} <span className="site-nav-note">Not yet available</span>
+                </span>
+              )}
+            </li>
+          ))}
+          {!exact && currentLabel && (
+            <li>
+              <span aria-current="page">{currentLabel}</span>
+            </li>
+          )}
+        </ul>
+      </details>
     </nav>
   )
 }

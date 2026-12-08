@@ -256,16 +256,15 @@ export async function ParticipatingCsgsPage() {
       {csgs.length === 0 ? (
         <p role="status">No participating CSGs have been published yet.</p>
       ) : (
-        <ul>
+        <ul className="m-0 list-none divide-y divide-border p-0">
           {csgs.map((csg) => (
-            <li key={csg.slug}>
-              <span className="font-semibold">{csg.name}</span>{' '}
+            <li className="flex flex-wrap items-center justify-between gap-x-4 py-2" key={csg.slug}>
+              <span className="font-semibold">{csg.name}</span>
               <Link
                 className={linkClass}
                 href={`/archives/participating-csgs?csg=${encodeURIComponent(csg.slug)}`}
               >
-                View records
-                <span className="sr-only"> from {csg.name}</span>
+                View records<span className="sr-only"> for {csg.name}</span>
               </Link>
             </li>
           ))}

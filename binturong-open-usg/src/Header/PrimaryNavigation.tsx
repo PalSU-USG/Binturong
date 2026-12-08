@@ -85,11 +85,13 @@ export function PrimaryNavigation({ items }: { items: NavItem[] }) {
     const onOutside = (event: PointerEvent) => {
       if (!root.contains(event.target as Node)) closeAll()
     }
-    const wide = window.matchMedia('(min-width: 64rem)')
+    const wide = window.matchMedia('(min-width: 72rem)')
     let lastFocused: Element | null = null
     const onFocusIn = (event: FocusEvent) => (lastFocused = event.target as Element)
     const onFocusOut = (event: FocusEvent) => {
-      if (event.relatedTarget) lastFocused = null
+      if (!event.relatedTarget) return
+      lastFocused = null
+      if (!wide.matches && !root.contains(event.relatedTarget as Node)) closeAll()
     }
     // Hiding focused content (narrowing to the Menu form) must not strand focus on <body>.
     const restoreFocus = () => {
@@ -109,7 +111,7 @@ export function PrimaryNavigation({ items }: { items: NavItem[] }) {
     }
     // Hover opens a group on wide pointers as a convenience; click and keyboard still work,
     // and touch devices never hover. A short delay lets the pointer cross into the panel.
-    const hover = window.matchMedia('(min-width: 64rem) and (hover: hover)')
+    const hover = window.matchMedia('(min-width: 72rem) and (hover: hover)')
     const groupOf = (item: Element) =>
       item.querySelector<HTMLDetailsElement>(':scope > details.site-nav-group')
     let closeTimer: number | undefined

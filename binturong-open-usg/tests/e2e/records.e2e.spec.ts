@@ -8,6 +8,7 @@ test.describe('record pages and sections', () => {
   let fx: ReturnType<typeof createRecordSectionFixtures>
   let year: { id: number; slug: string; label: string }
   let emptyYear: { slug: string }
+  let college: { name: string; slug: string }
   const ids: Record<string, string> = {}
   let issuanceID = 0
   let fileID = 0
@@ -16,6 +17,7 @@ test.describe('record pages and sections', () => {
     payload = await getPayload({ config })
     fx = createRecordSectionFixtures(payload)
     const usg = await fx.org({ name: `USG ${fx.tag}` })
+    college = await fx.org({ name: `College ${fx.tag}`, kind: 'csg', participating: true })
     year = await fx.year({ label: `AY ${fx.tag}` })
     emptyYear = await fx.year({ label: `Empty ${fx.tag}` })
     const office = await fx.office({
@@ -153,6 +155,23 @@ test.describe('record pages and sections', () => {
 
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false })
+    test('clears the academic year without leaving the college archive', async ({ page }) => {
+      await page.setViewportSize({ width: 400, height: 641 })
+      await page.goto('/government/participating-csgs')
+      await page.getByRole('link', { name: `View records for ${college.name}` }).click()
+      const heading = page.getByRole('heading', { name: `${college.name} records`, level: 1 })
+      await expect(heading).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Apply filters' })).toBeInViewport()
+      await page.getByLabel('Academic year').selectOption(emptyYear.slug)
+      await page.getByRole('button', { name: 'Apply filters' }).click()
+      await expect(heading).toBeVisible()
+      await page.getByRole('link', { name: 'Clear filters' }).click()
+      await expect(page).toHaveURL(new RegExp(`\\?csg=${college.slug}$`))
+      await expect(heading).toBeVisible()
+      await expect(page.getByLabel('Academic year')).toHaveValue('')
+      await page.getByRole('link', { name: 'View all CSG records' }).click()
+      await expect(page).toHaveURL(/\/archives\/participating-csgs$/)
+    })
     test('archives filter through a plain form and show empty and notice states', async ({
       page,
     }) => {

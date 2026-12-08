@@ -29,35 +29,33 @@ export function HomePage({ data }: { data: HomeData }) {
     <>
       {/* Full-bleed campus gate hero with a flush bottom deep-rust statement band so the gate
           arch and buntings read cleanly above it while keeping 8.4:1 text contrast. */}
-      <section
-        aria-labelledby="home-statement"
-        className="relative isolate flex min-h-[clamp(22rem,36vw,32rem)] items-end pt-28"
-      >
-        <Image
-          alt=""
-          className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_28%]"
-          fetchPriority="high"
-          height={768}
-          priority
-          sizes="100vw"
-          src="/brand/campus-gate.png"
-          width={1024}
-        />
-        <div className="w-full border-t-2 border-accent-gold bg-brand-deep py-4 text-center text-on-brand-deep md:py-5">
-          <div className="container">
-            <h1
-              className="mx-auto my-0 max-w-[64rem] text-[clamp(1.5rem,1.1rem+2vw,2.75rem)] font-semibold leading-tight [overflow-wrap:anywhere]"
-              id="home-statement"
-            >
-              {HOME_STATEMENT}
-            </h1>
+      <section aria-labelledby="home-statement">
+        <div className="home-campus-hero relative isolate flex min-h-[clamp(16rem,36vw,32rem)] items-end pt-36 lg:min-h-[clamp(22rem,36vw,32rem)]">
+          <Image
+            alt=""
+            className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_28%]"
+            fetchPriority="high"
+            height={768}
+            priority
+            sizes="100vw"
+            src="/brand/campus-gate.png"
+            width={1024}
+          />
+          <div className="w-full border-t-2 border-accent-gold bg-brand-deep py-4 text-center text-on-brand-deep md:py-5">
+            <div className="container">
+              <h1
+                className="mx-auto my-0 max-w-[64rem] text-[clamp(1.5rem,1.1rem+2vw,2.75rem)] font-semibold leading-tight [overflow-wrap:anywhere]"
+                id="home-statement"
+              >
+                {HOME_STATEMENT}
+              </h1>
+            </div>
           </div>
         </div>
+        <QuickAccessStrip />
       </section>
 
       {data.notice && <HomeNoticeBlock notice={data.notice} />}
-
-      <QuickAccessStrip />
 
       {/* Band 1: Full-width Latest updates (featured lead card + 3-up photo cards). */}
       <div className="container py-12">
@@ -83,7 +81,7 @@ export function HomePage({ data }: { data: HomeData }) {
       {/* Band 2: Warm tinted split band — Student services (left) & GPOA (right). */}
       <div className="border-y border-border bg-card">
         <div className="container py-12">
-          <div className="grid items-start gap-10 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2">
             <HomeSection className="pt-0" id="home-services" title="Student services">
               {data.services.length ? (
                 <LinkList compact links={data.services} surface="background" />

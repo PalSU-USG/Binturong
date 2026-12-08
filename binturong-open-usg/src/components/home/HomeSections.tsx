@@ -3,6 +3,7 @@ import React from 'react'
 
 import type { HomeEntry, HomeLink, HomeNotice } from '@/home/getHomeData'
 import { formatInstantDate, formatLongDate } from '@/components/records/format'
+import { UpdateImage } from './UpdateImage'
 
 const sectionTitle =
   'text-[length:var(--text-section)] font-semibold leading-tight [overflow-wrap:anywhere]'
@@ -47,7 +48,7 @@ export function SmartLink({
 }
 
 const taskShortcuts = [
-  { label: 'Executive orders', href: '/archives/executive' },
+  { label: 'Executive orders', href: '/archives/executive?type=executive_order' },
   { label: 'Financial reports', href: '/transparency/financial-reports' },
   { label: 'Offices', href: '/government/offices' },
 ] as const
@@ -55,10 +56,7 @@ const taskShortcuts = [
 /** Civic inline search bar + direct task shortcuts below the hero (avoids duplicating top nav). */
 export function QuickAccessStrip() {
   return (
-    <section
-      aria-label="Search and direct tasks"
-      className="border-b border-border bg-card"
-    >
+    <section aria-label="Search and direct tasks" className="border-b border-border bg-card">
       <div className="container flex flex-col gap-3 py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
         <form
           action="/search"
@@ -73,7 +71,7 @@ export function QuickAccessStrip() {
             className="min-h-[var(--target-hit)] min-w-0 flex-1 rounded-md border border-input bg-background px-3.5 text-[length:var(--text-meta)] text-foreground placeholder:text-muted-foreground"
             id="home-quick-search"
             name="q"
-            placeholder="Search orders, resolutions, reports, or updates"
+            placeholder="Search the USG site"
             type="search"
           />
           <button
@@ -116,7 +114,7 @@ export function HomeSection({
   children: React.ReactNode
 }) {
   return (
-    <section aria-labelledby={id} className={className}>
+    <section aria-labelledby={id} className={`min-w-0 ${className}`}>
       <div
         className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-3 ${
           inverted ? 'border-accent-gold' : 'border-border'
@@ -190,7 +188,7 @@ export function HomeNoticeBlock({ notice }: { notice: HomeNotice }) {
 
 function TypeTag({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-block rounded-sm border border-border bg-card px-2 py-0.5 font-heading text-[length:var(--text-label)] font-semibold uppercase tracking-wide text-muted-foreground">
+    <span className="inline-block max-w-full rounded-sm border border-border bg-card px-2 py-0.5 font-heading text-[length:var(--text-label)] font-semibold uppercase tracking-wide text-muted-foreground [overflow-wrap:anywhere]">
       {children}
     </span>
   )
@@ -204,24 +202,15 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
 
   return (
     <div className="space-y-6">
-      <article
-        className={`grid gap-6 rounded-md border border-border bg-card p-5 transition-colors hover:border-link${
-          lead.image ? ' md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-center' : ''
-        }`}
-      >
+      <article className="grid grid-cols-1 gap-6 rounded-md border border-border bg-card p-5 transition-colors hover:border-link md:has-[img]:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:has-[img]:items-center">
         {lead.image && (
-          <SmartLink
+          <UpdateImage
             className="block overflow-clip rounded-sm border border-border bg-muted"
             href={lead.href}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              alt={lead.image.alt}
-              className="aspect-[16/10] w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
-              loading="eager"
-              src={lead.image.url}
-            />
-          </SmartLink>
+            image={lead.image}
+            key={lead.image.url}
+            loading="eager"
+          />
         )}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -261,7 +250,7 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
 
       {rest.length > 0 && (
         <ul
-          className={`m-0 grid list-none items-start gap-5 p-0 sm:grid-cols-2${
+          className={`m-0 grid grid-cols-1 list-none items-start gap-5 p-0 sm:grid-cols-2${
             rest.length >= 3 ? ' lg:grid-cols-3' : ''
           }`}
         >
@@ -269,22 +258,17 @@ export function UpdateList({ entries }: { entries: HomeEntry[] }) {
             const date = rowDate(entry)
             return (
               <li
-                className="flex flex-col overflow-clip rounded-md border border-border bg-card transition-colors hover:border-link"
+                className="flex min-w-0 flex-col overflow-clip rounded-md border border-border bg-card transition-colors hover:border-link"
                 key={entry.key}
               >
                 {entry.image && (
-                  <SmartLink
+                  <UpdateImage
                     className="block overflow-clip border-b border-border bg-muted"
                     href={entry.href}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      alt={entry.image.alt}
-                      className="aspect-[16/10] w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
-                      loading="lazy"
-                      src={entry.image.url}
-                    />
-                  </SmartLink>
+                    image={entry.image}
+                    key={entry.image.url}
+                    loading="lazy"
+                  />
                 )}
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -344,14 +328,14 @@ export function EntryList({
   const cardBg = surface === 'background' ? 'bg-background' : 'bg-card'
   const badgeBg = surface === 'background' ? 'bg-card' : 'bg-background'
   return (
-    <ul className={`m-0 grid list-none gap-3 p-0${compact ? '' : ' sm:grid-cols-2'}`}>
+    <ul className={`m-0 grid grid-cols-1 list-none gap-3 p-0${compact ? '' : ' sm:grid-cols-2'}`}>
       {entries.map((entry) => {
         const date = rowDate(entry)
         const parts = date ? date.split(' ') : []
         const hasDateBlock = parts.length >= 3
         return (
           <li
-            className={`flex items-start gap-4 rounded-md border border-border ${cardBg} p-4 transition-colors hover:border-link`}
+            className={`flex min-w-0 flex-wrap items-start gap-4 rounded-md border border-border ${cardBg} p-4 transition-colors hover:border-link`}
             key={entry.key}
           >
             {hasDateBlock && (
@@ -367,7 +351,7 @@ export function EntryList({
                 </span>
               </div>
             )}
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 grow basis-[min(100%,9rem)]">
               {date && (
                 <p className="m-0 font-heading text-[length:var(--text-label)] font-semibold uppercase tracking-wide text-link">
                   <span className="sr-only">{entry.dateLabel}: </span>
@@ -442,7 +426,7 @@ export function LinkList({
   const cardBg = surface === 'background' ? 'bg-background' : 'bg-card'
   return (
     <ul
-      className={`m-0 grid list-none gap-3 p-0${
+      className={`m-0 grid grid-cols-1 list-none gap-3 p-0${
         compact ? '' : links.length <= 2 ? ' sm:grid-cols-2' : ' sm:grid-cols-2 lg:grid-cols-3'
       }`}
     >
@@ -457,7 +441,7 @@ export function LinkList({
             href={link.href}
             newTab={link.newTab}
           >
-            <span>{link.label}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{link.label}</span>
             <span
               aria-hidden="true"
               className={

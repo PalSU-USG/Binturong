@@ -22,7 +22,7 @@ export const ThemeSelector: FC = () => {
   return (
     <div
       aria-label="Color theme"
-      className="inline-flex shrink-0 items-center rounded-md border border-accent-gold/70 bg-brand-deep p-0.5"
+      className="inline-flex max-w-full flex-wrap items-center rounded-md border border-accent-gold/70 bg-brand-deep p-0.5"
       role="group"
     >
       {options.map(({ value, label, Icon }) => {

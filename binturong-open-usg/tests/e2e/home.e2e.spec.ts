@@ -173,9 +173,7 @@ test.describe('Front page', () => {
     ).toBeVisible()
   })
 
-  test('wears the USG identity: orange authority band with black text, seal, hero within 55vh', async ({
-    page,
-  }) => {
+  test('keeps the USG identity and puts search and shortcuts in the hero', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/')
     const header = page.getByRole('banner')
@@ -187,9 +185,16 @@ test.describe('Front page', () => {
     expect(style).toEqual({ background: 'rgb(246, 147, 30)', color: 'rgb(0, 0, 0)' })
     await expect(header.locator('img.site-wordmark-seal')).toBeVisible()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    const hero = await page.locator('section[aria-labelledby="home-statement"]').boundingBox()
+    const hero = await page.locator('.home-campus-hero').boundingBox()
     expect(hero!.height).toBeLessThanOrEqual(900 * 0.55)
-    expect(hero!.height).toBeGreaterThanOrEqual(900 * 0.3)
+    const search = page.locator('section[aria-labelledby="home-statement"]').getByRole('searchbox')
+    await expect(search).toBeVisible()
+    await page.setViewportSize({ width: 400, height: 641 })
+    await expect(search).toBeInViewport()
+    await expect(
+      page.getByRole('main').getByRole('link', { name: 'Executive orders', exact: true }),
+    ).toBeInViewport()
+    await page.setViewportSize({ width: 1280, height: 900 })
     const shotDir = process.env.HOME_SCREENSHOT_DIR
     if (shotDir) {
       await page.screenshot({ path: `${shotDir}/home-1280.png`, fullPage: false })
@@ -226,7 +231,7 @@ test.describe('Front page', () => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/')
     const links = await page
-      .locator('main a[href]')
+      .locator('main a[href], main form input, main form button')
       .evaluateAll((els) => els.map((el) => el.getAttribute('href')))
     expect(links.length).toBeGreaterThan(3)
     const seen: (string | null)[] = []
@@ -234,7 +239,7 @@ test.describe('Front page', () => {
       await page.keyboard.press('Tab')
       const info = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement | null
-        if (!el || !el.closest('main')) return null
+        if (!el?.matches('main a[href], main form input, main form button')) return null
         const style = getComputedStyle(el)
         return {
           href: el.getAttribute('href'),

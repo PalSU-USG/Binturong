@@ -23,13 +23,13 @@ export async function Footer() {
 
   return (
     <footer className="site-footer mt-auto border-t-4 border-accent-gold bg-brand-deep text-on-brand-deep">
-      <div className="container flex flex-col gap-6 py-7 lg:flex-row lg:items-center lg:justify-between">
+      <div className="container flex flex-col gap-3 py-6 xl:flex-row xl:items-center xl:justify-between">
         <div className="shrink-0">
           <Wordmark />
         </div>
         <nav aria-label="Footer">
           {navItems.length > 0 && (
-            <ul className="m-0 flex list-none flex-col gap-x-6 gap-y-1 p-0 sm:flex-row sm:flex-wrap lg:justify-end">
+            <ul className="m-0 flex list-none flex-wrap gap-x-5 p-0">
               {navItems.map(({ link }, i) => (
                 <li key={i}>
                   <CMSLink

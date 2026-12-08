@@ -265,7 +265,6 @@ export interface Post {
    * The headline readers see, for example "Orientation week schedule".
    */
   title: string;
-  heroImage?: (number | null) | Media;
   content: {
     root: {
       type: string;
@@ -281,6 +280,7 @@ export interface Post {
     };
     [k: string]: unknown;
   };
+  heroImage?: (number | null) | Media;
   relatedPosts?: (number | Post)[] | null;
   categories?: (number | Category)[] | null;
   meta?: {
@@ -1956,8 +1956,8 @@ export interface FormBlockSelect<T extends boolean = true> {
  */
 export interface PostsSelect<T extends boolean = true> {
   title?: T;
-  heroImage?: T;
   content?: T;
+  heroImage?: T;
   relatedPosts?: T;
   categories?: T;
   meta?:
