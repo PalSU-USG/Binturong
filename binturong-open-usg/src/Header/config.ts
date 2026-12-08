@@ -3,6 +3,7 @@ import { publishContent } from '@/access/contentAccess'
 
 import { hiddenBelow } from '@/admin/navVisibility'
 import { link } from '@/fields/link'
+import { defaultNavItems } from './defaults'
 import { revalidateHeader } from './hooks/revalidateHeader'
 
 export const navigationSections = [
@@ -30,6 +31,7 @@ export const Header: GlobalConfig = {
       name: 'navItems',
       type: 'array',
       label: 'Menu items',
+      defaultValue: defaultNavItems,
       fields: [
         link({
           appearances: false,

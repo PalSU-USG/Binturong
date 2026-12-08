@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('next/navigation', () => ({
@@ -41,10 +41,10 @@ afterEach(cleanup)
 
 describe('frontend admin bar identity', () => {
   it('welcomes the signed-in user by name and email, and hides the email-only link', async () => {
-    render(React.createElement(AdminBar))
+    const view = render(React.createElement(AdminBar))
 
-    const welcome = await screen.findByText('Welcome, Juan Dela Cruz (juan@example.com)')
+    const welcome = await view.findByText('Welcome, Juan Dela Cruz (juan@example.com)')
     expect(welcome.getAttribute('href')).toBe('http://localhost:3000/admin/collections/users/1')
-    expect(screen.getByTestId('payload-user').style.display).toBe('none')
+    expect(view.getByTestId('payload-user').style.display).toBe('none')
   })
 })

@@ -4,6 +4,7 @@ import { hiddenBelow } from '../../admin/navVisibility'
 import { getActiveAccount } from '../../access/activeAccount'
 import { userRoles, type UserRole } from '../../access/roles'
 import { clearSupabaseSession, ssoMe, supabaseStrategy } from '@/auth/supabaseStrategy'
+import { getServerSideURL } from '@/utilities/getURL'
 import { inviteGoogleStaff } from './inviteGoogleStaff'
 import {
   createAccounts,
@@ -41,7 +42,15 @@ export const Users: CollectionConfig = {
     defaultColumns: ['name', 'email', 'role'],
     useAsTitle: 'name',
   },
-  auth: { useSessions: true, strategies: [supabaseStrategy] },
+  auth: {
+    useSessions: true,
+    strategies: [supabaseStrategy],
+    forgotPassword: {
+      generateEmailSubject: () => 'Reset your Binturong password',
+      generateEmailHTML: ({ token } = {}) =>
+        `<p>Use this link to reset your Binturong password:</p><p><a href="${getServerSideURL()}/admin/reset?token=${encodeURIComponent(token ?? '')}">Reset password</a></p><p>If you sign in with Google, use “Sign in with Google” instead. Ignore this message if you did not request a reset.</p>`,
+    },
+  },
   endpoints: [inviteGoogleStaff],
   hooks: {
     afterLogout: clearSupabaseSession,

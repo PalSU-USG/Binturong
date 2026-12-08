@@ -20,6 +20,7 @@ import * as migration_20261130_035258 from './20261130_035258';
 import * as migration_20261204_092112_people_contact_fields from './20261204_092112_people_contact_fields';
 import * as migration_20261208_080916_people_positions from './20261208_080916_people_positions';
 import * as migration_20261208_085906_people_vice_president from './20261208_085906_people_vice_president';
+import * as migration_20261208_093000_seed_header_navigation from './20261208_093000_seed_header_navigation';
 
 export const migrations = [
   {

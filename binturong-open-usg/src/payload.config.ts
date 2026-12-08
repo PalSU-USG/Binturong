@@ -1,3 +1,5 @@
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
+import { resendAdapter } from '@payloadcms/email-resend'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import sharp from 'sharp'
 import path from 'path'
@@ -53,7 +55,32 @@ const withStateLinks = (collection: CollectionConfig): CollectionConfig =>
       }
     : collection
 
+const emailFromAddress = process.env.EMAIL_FROM_ADDRESS || 'no-reply@localhost'
+const emailFromName = process.env.EMAIL_FROM_NAME || 'Binturong'
+const smtpPort = Number(process.env.SMTP_PORT || 587)
+const email = process.env.RESEND_API_KEY
+  ? resendAdapter({
+      apiKey: process.env.RESEND_API_KEY,
+      defaultFromAddress: emailFromAddress,
+      defaultFromName: emailFromName,
+    })
+  : process.env.SMTP_HOST
+    ? nodemailerAdapter({
+        defaultFromAddress: emailFromAddress,
+        defaultFromName: emailFromName,
+        transportOptions: {
+          host: process.env.SMTP_HOST,
+          port: smtpPort,
+          secure: process.env.SMTP_SECURE === 'true',
+          auth: process.env.SMTP_USER
+            ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+            : undefined,
+        },
+      })
+    : undefined
+
 export default buildConfig({
+  ...(email ? { email } : {}),
   admin: {
     components: {
       actions: ['@/admin/viewSite'],
