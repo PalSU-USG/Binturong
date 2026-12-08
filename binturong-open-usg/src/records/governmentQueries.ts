@@ -58,6 +58,99 @@ export type OfficePage = {
   holders: Holder[]
 }
 
+export type OrganizationEntry = { id: number; name: string; slug: string }
+
+/** Published organizations with a usable slug. An entry that cannot open is not listed. */
+export async function listOrganizations(payload: Payload): Promise<OrganizationEntry[]> {
+  const { docs } = await payload.find({
+    collection: 'organizations',
+    ...base,
+    pagination: false,
+    sort: 'name',
+    select: { name: true, slug: true },
+    where: published,
+  })
+  return docs.flatMap((o) =>
+    usable(o.slug) ? [{ id: o.id, name: o.name, slug: o.slug }] : [],
+  )
+}
+
+export type OrganizationTerm = {
+  key: string
+  personName: string
+  position: string | null
+  officeName: string
+  startDate: string | null
+  endDate: string | null
+}
+
+export type OrganizationChart = {
+  name: string
+  slug: string
+  terms: OrganizationTerm[]
+}
+
+const dateText = (value: unknown): string | null =>
+  typeof value === 'string' && value ? value : null
+
+/** One published organization with one card per published person term in its offices. */
+export async function readOrganizationChart(
+  payload: Payload,
+  slug: string,
+): Promise<OrganizationChart | null> {
+  if (!usable(slug)) return null
+  const found = await payload.find({
+    collection: 'organizations',
+    ...base,
+    limit: 1,
+    where: { and: [{ slug: { equals: slug } }, published] },
+  })
+  const org = found.docs[0]
+  if (!org || !usable(org.slug)) return null
+
+  const offices = await payload.find({
+    collection: 'offices',
+    ...base,
+    pagination: false,
+    sort: 'name',
+    select: { name: true },
+    where: { and: [published, { organization: { equals: org.id } }] },
+  })
+  const officeNames = new Map(offices.docs.map((o) => [o.id, o.name]))
+  if (!officeNames.size) return { name: org.name, slug: org.slug, terms: [] }
+
+  const people = await payload.find({
+    collection: 'people',
+    ...base,
+    pagination: false,
+    sort: 'name',
+    select: { name: true, terms: true },
+    where: { and: [published, { 'terms.office': { in: [...officeNames.keys()] } }] },
+  })
+  const terms: OrganizationTerm[] = []
+  for (const person of people.docs)
+    for (const term of person.terms ?? []) {
+      const officeID = relId(term.office)
+      if (!officeID || !officeNames.has(officeID)) continue
+      terms.push({
+        key: `${person.id}-${term.id ?? `${officeID}-${terms.length}`}`,
+        personName: person.name ?? '',
+        position:
+          typeof term.position === 'string' && term.position.trim() ? term.position.trim() : null,
+        officeName: officeNames.get(officeID)!,
+        startDate: dateText(term.startDate),
+        endDate: dateText(term.endDate),
+      })
+    }
+  terms.sort(
+    (a, b) =>
+      a.officeName.localeCompare(b.officeName) ||
+      a.personName.localeCompare(b.personName) ||
+      (b.startDate ?? '').localeCompare(a.startDate ?? ''),
+  )
+  return { name: org.name, slug: org.slug, terms }
+}
+
 /** One published office with its published parent, children and holders. No person pages exist. */
 export async function readOffice(
   payload: Payload,

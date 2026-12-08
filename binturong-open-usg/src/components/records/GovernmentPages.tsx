@@ -6,8 +6,13 @@ import React from 'react'
 
 import { DestinationList } from '@/components/DestinationList'
 import { SectionLayout } from '@/components/SectionLayout'
-import { listOffices, listParticipatingCsgs, readOffice } from '@/records/governmentQueries'
-import { buildOfficeTree, type OfficeNode } from '@/records/officeTree'
+import {
+  listOffices,
+  listOrganizations,
+  listParticipatingCsgs,
+  readOffice,
+  readOrganizationChart,
+} from '@/records/governmentQueries'
 import { formatLongDate } from './format'
 
 const linkClass = 'inline-flex min-h-[var(--target-hit)] items-center underline'
@@ -47,7 +52,7 @@ export function GovernmentHome() {
           {
             href: '/government/organizational-chart',
             title: 'Organizational chart',
-            description: 'Published offices grouped by branch, with the offices under each.',
+            description: 'Published organizations, with the people in each.',
           },
           {
             href: '/government/offices',
@@ -65,36 +70,66 @@ export function GovernmentHome() {
   )
 }
 
-function Tree({ nodes }: { nodes: OfficeNode[] }) {
+export async function OrganizationalChartPage() {
+  const organizations = await listOrganizations(await getPayloadClient())
   return (
-    <ul className="ml-0 list-none pl-0 [&_ul]:ml-4 [&_ul]:border-l [&_ul]:border-border [&_ul]:pl-4">
-      {nodes.map((node) => (
-        <li key={node.id}>
-          <Link className={linkClass} href={officeHref(node.slug)}>
-            {node.name}
-          </Link>
-          {node.children.length > 0 && <Tree nodes={node.children} />}
-        </li>
-      ))}
-    </ul>
+    <Shell path="/government/organizational-chart" title="Organizational chart">
+      {organizations.length === 0 ? (
+        <p role="status">No organizations have been published yet.</p>
+      ) : (
+        <DestinationList
+          items={organizations.map((organization) => ({
+            href: `/government/organizational-chart/${encodeURIComponent(organization.slug)}`,
+            title: organization.name,
+            description: 'People and offices in this organization.',
+          }))}
+        />
+      )}
+    </Shell>
   )
 }
 
-export async function OrganizationalChartPage() {
-  const groups = buildOfficeTree(await listOffices(await getPayloadClient()))
+const termRange = (start: string | null, end: string | null) => {
+  const s = formatLongDate(start)
+  const e = formatLongDate(end)
+  if (s && e) return `${s} to ${e}`
+  if (s) return `From ${s}`
+  if (e) return `Until ${e}`
+  return 'Term dates not recorded'
+}
+
+export async function OrganizationChartPage({ params }: { params: Promise<{ slug?: string }> }) {
+  let slug = ''
+  try {
+    slug = decodeURIComponent((await params).slug ?? '')
+  } catch {
+    notFound()
+  }
+  const organization = await readOrganizationChart(await getPayloadClient(), slug)
+  if (!organization) notFound()
   return (
-    <Shell path="/government/organizational-chart" title="Organizational chart">
-      {groups.length === 0 ? (
-        <p role="status">No offices have been published yet.</p>
+    <Shell
+      path={`/government/organizational-chart/${organization.slug}`}
+      title={organization.name}
+      trail={[{ label: 'Organizational chart', href: '/government/organizational-chart' }]}
+    >
+      {organization.terms.length === 0 ? (
+        <p role="status">No people have been published for this organization yet.</p>
       ) : (
-        groups.map((group) => (
-          <section aria-labelledby={`g-${group.label}`} className="mb-8" key={group.label}>
-            <h2 className="text-xl font-semibold" id={`g-${group.label}`}>
-              {group.label}
-            </h2>
-            <Tree nodes={group.roots} />
-          </section>
-        ))
+        <ul className="grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+          {organization.terms.map((term) => (
+            <li className="rounded-sm border border-border p-4" key={term.key}>
+              <p className="m-0 font-heading font-semibold">{term.personName}</p>
+              <p className="m-0">{term.position ?? 'Position not recorded'}</p>
+              <p className="m-0 text-[length:var(--text-meta)] text-muted-foreground">
+                {term.officeName}
+              </p>
+              <p className="m-0 text-[length:var(--text-meta)]">
+                {termRange(term.startDate, term.endDate)}
+              </p>
+            </li>
+          ))}
+        </ul>
       )}
     </Shell>
   )
@@ -133,14 +168,6 @@ export async function OfficeDetailPage({ params }: { params: Promise<{ slug?: st
   }
   const office = await readOffice(await getPayloadClient(), slug)
   if (!office) notFound()
-  const range = (start: string | null, end: string | null) => {
-    const s = formatLongDate(start)
-    const e = formatLongDate(end)
-    if (s && e) return `${s} to ${e}`
-    if (s) return `From ${s}`
-    if (e) return `Until ${e}`
-    return 'Term dates not recorded'
-  }
   return (
     <Shell
       path={`/government/offices/${office.slug}`}
@@ -201,7 +228,7 @@ export async function OfficeDetailPage({ params }: { params: Promise<{ slug?: st
                 {holder.current && ' (current)'}
                 <br />
                 <span className="text-sm text-muted-foreground">
-                  {range(holder.start, holder.end)}
+                  {termRange(holder.start, holder.end)}
                   {holder.academicYear ? ` · ${holder.academicYear}` : ''}
                 </span>
                 {holder.position ? <span className="text-sm text-muted-foreground"> · {holder.position}</span> : null}
