@@ -639,9 +639,9 @@ The repository currently includes these local engineering skills:
 | PostgreSQL/schema/index/RLS/performance | `.agents/skills/supabase-postgres-best-practices/SKILL.md` |
 | Supabase services/storage/clients/MCP | `.agents/skills/supabase/SKILL.md` |
 
-The root `.agents/skills/` directory currently contains Supabase/Postgres skills; the Payload skill
-lives under the application workspace. Design/Figma skills may be supplied by the active agent
-harness rather than stored in this repository.
+See the [skill inventory](agents/skills.md) for local UI review, accessibility, and
+frontend guidance. Figma capabilities and some process skills come from the active
+agent harness.
 
 ### Harness design/process skills
 

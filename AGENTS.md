@@ -112,6 +112,9 @@ and workflow records; their source map is in the guide.
 
 ## Skills and references
 
+See the [local skill inventory](docs/agents/skills.md) for browser, accessibility,
+and commit-message guidance.
+
 Read only the references needed for the task; examples must be adapted to this app's
 actual identity model, database roles, and connection behavior.
 
@@ -172,3 +175,12 @@ Five canonical roles: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-fo
 ### Domain docs
 
 single-context. See `docs/agents/domain.md`. `GLOSSARY.md`; `docs/adr/`.
+
+<!-- antislop:start -->
+## UI and accessibility skills
+
+Use the [Binturong design guide](docs/design.md) as the design source. Read
+[antislop](.agents/skills/antislop/SKILL.md) and the relevant local companion
+before applying those rules. Use the [skill inventory](docs/agents/skills.md)
+for paths, selection, and tool requirements.
+<!-- antislop:end -->

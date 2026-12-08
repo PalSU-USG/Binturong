@@ -5,6 +5,9 @@ Binturong. Use the app's actual Payload architecture and verification commands.
 
 ## Commits
 
+Read the [Conventional Commits skill](../.agents/skills/conventional-commits/SKILL.md)
+when drafting or checking a Binturong commit message.
+
 Use `type(scope): summary`; the scope is optional. Use a lowercase type, a short
 subsystem scope, and a plain-English imperative summary naming the actual change.
 Aim for 72 characters or fewer and omit the final period. Avoid vague subjects
@@ -205,7 +208,7 @@ reports. Binturong applies them at each task boundary, not only in its documenta
 
 | Bintanong evidence                                                             | Practice adapted here                                                             |
 | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| `.agents/skills/conventional-commits/SKILL.md` and recent Git subjects         | Message grammar, change types, staged-diff review, and protected history          |
+| Bintanong skill `.agents/skills/conventional-commits/SKILL.md` and recent Git subjects         | Message grammar, change types, staged-diff review, and protected history          |
 | `.claude/agents/extractor-implementer.md` and `extractor-reviewer.md`          | Test-first scoped work; specification, evidence, compatibility, then defects      |
 | `docs/decisions/phase-04-security-review.md` and runtime-privilege migrations  | Effective-role verification; clean advisors can miss application failures         |
 | `tests/test_storage_loader_idempotency.py` and `test_storage_concurrency.py`   | Exact replay, conflict rejection, rollback, and observed concurrency barriers     |
