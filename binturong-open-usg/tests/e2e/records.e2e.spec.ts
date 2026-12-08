@@ -205,7 +205,7 @@ test.describe('record pages and sections', () => {
     await page.goto(`/transparency/financial-reports?year=${year.slug}`)
     await expect(page.getByRole('link', { name: `Financial ${fx.tag}`, exact: true })).toBeVisible()
     await page.goto('/government/organizational-chart')
-    await expect(page.getByRole('link', { name: `Office ${fx.tag}` })).toBeVisible()
+    await expect(page.getByRole('link', { name: `USG ${fx.tag}` })).toBeVisible()
     await page.goto(`/government/offices/${ids.office}`)
     await expect(page.getByText(`Holder ${fx.tag}`)).toBeVisible()
     await expect(page.getByText('(current)')).toBeVisible()

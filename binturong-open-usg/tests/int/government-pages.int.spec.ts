@@ -3,16 +3,24 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const listOffices = vi.fn()
+const listOrganizations = vi.fn()
 const readOffice = vi.fn()
+const readOrganizationChart = vi.fn()
 const listParticipatingCsgs = vi.fn()
 const readPublicActivity = vi.fn()
 vi.mock('@/records/governmentQueries', () => ({
   listOffices: (...a: unknown[]) => listOffices(...a),
+  listOrganizations: (...a: unknown[]) => listOrganizations(...a),
   readOffice: (...a: unknown[]) => readOffice(...a),
+  readOrganizationChart: (...a: unknown[]) => readOrganizationChart(...a),
   listParticipatingCsgs: (...a: unknown[]) => listParticipatingCsgs(...a),
 }))
 vi.mock('@/records/recordQueries', () => ({
   readPublicActivity: (...a: unknown[]) => readPublicActivity(...a),
+  listAcademicYears: async () => [
+    { slug: '2026-2027', label: '2026-2027' },
+    { slug: '2025-2026', label: '2025-2026' },
+  ],
 }))
 vi.mock('payload', async (importOriginal) => ({
   ...(await importOriginal<typeof import('payload')>()),
@@ -29,6 +37,15 @@ vi.mock('next/link', () => ({
     React.createElement('a', { href }, children),
 }))
 vi.mock('@/components/RichText', () => ({ default: () => React.createElement('p', null, 'RICH') }))
+vi.mock('@/components/Media', () => ({
+  Media: ({
+    resource,
+    imgClassName,
+  }: {
+    resource: { url?: string; alt?: string }
+    imgClassName?: string
+  }) => React.createElement('img', { src: resource.url, alt: resource.alt, className: imgClassName }),
+}))
 vi.mock('@/components/SectionLayout', () => ({
   SectionLayout: ({ children, title }: { children: React.ReactNode; title: string }) =>
     React.createElement('div', null, React.createElement('h1', null, title), children),
@@ -44,6 +61,7 @@ import {
   OfficeDetailPage,
   OfficesDirectoryPage,
   OrganizationalChartPage,
+  OrganizationChartPage,
   ParticipatingCsgsPage,
 } from '@/components/records/GovernmentPages'
 
@@ -52,29 +70,127 @@ const html = async (element: Promise<React.ReactElement> | React.ReactElement) =
 
 describe('government and activity pages', () => {
   beforeEach(() => {
-    for (const m of [listOffices, readOffice, listParticipatingCsgs, readPublicActivity])
+    for (const m of [
+      listOffices,
+      listOrganizations,
+      readOffice,
+      readOrganizationChart,
+      listParticipatingCsgs,
+      readPublicActivity,
+    ])
       m.mockReset()
   })
 
   it('show_honest_empty_states', async () => {
     listOffices.mockResolvedValue([])
+    listOrganizations.mockResolvedValue([])
     listParticipatingCsgs.mockResolvedValue([])
-    expect(await html(OrganizationalChartPage())).toContain('No offices have been published yet.')
+    expect(await html(OrganizationalChartPage())).toContain(
+      'No organizations have been published yet.',
+    )
     expect(await html(OfficesDirectoryPage())).toContain('No offices have been published yet.')
     expect(await html(ParticipatingCsgsPage())).toContain(
       'No participating CSGs have been published yet.',
     )
   })
 
-  it('render_the_chart_with_branch_groups_and_nesting', async () => {
-    listOffices.mockResolvedValue([
-      { id: 1, name: 'President', slug: 'president', branch: 'executive', parent: null },
-      { id: 2, name: 'Aide', slug: 'aide', branch: 'executive', parent: 1 },
+  it('lists only organizations that have a usable slug', async () => {
+    listOrganizations.mockResolvedValue([
+      { id: 1, name: 'USG Executive', slug: 'usg-executive' },
     ])
     const out = await html(OrganizationalChartPage())
-    expect(out).toContain('Executive')
-    expect(out.indexOf('President')).toBeLessThan(out.indexOf('Aide'))
-    expect(out).toContain('href="/government/offices/aide"')
+    expect(out).toContain('href="/government/organizational-chart/usg-executive"')
+    expect(out).toContain('USG Executive')
+    expect(out).toContain('site-destination-title')
+    expect(out).toContain('People and offices in this organization.')
+    expect(out).toContain('aria-hidden="true" class="site-destination-arrow"')
+    expect(out).not.toContain('No web address yet')
+  })
+
+  it('renders one card per published person term inside an organization', async () => {
+    readOrganizationChart.mockResolvedValue({
+      name: 'USG Executive',
+      slug: 'usg-executive',
+      terms: [
+        {
+          key: 'p1-t1',
+          personName: 'Juan Dela Cruz',
+          position: 'President',
+          officeName: 'Office of the President',
+          startDate: '2026-01-01T00:00:00.000Z',
+          endDate: null,
+          profilePicture: { url: '/api/media/file/portrait.jpg', alt: 'Portrait of Juan' },
+          corporateEmail: 'juan@example.edu.ph',
+          socialLinks: [
+            { label: 'Facebook', url: 'https://facebook.com/juan' },
+            { label: 'Discord', url: 'https://discord.gg/juan' },
+            { label: 'Unsafe', url: 'javascript:alert(1)' },
+          ],
+        },
+        {
+          key: 'p1-t2',
+          personName: 'Juan Dela Cruz',
+          position: 'Senator',
+          officeName: 'Senate',
+          startDate: '2025-01-01T00:00:00.000Z',
+          endDate: '2025-12-31T00:00:00.000Z',
+          profilePicture: null,
+          corporateEmail: null,
+          socialLinks: [],
+        },
+      ],
+    })
+    const out = await html(OrganizationChartPage({ params: Promise.resolve({ slug: 'usg' }) }))
+    expect(out).toContain('All years')
+    expect(out.indexOf('2026-2027')).toBeLessThan(out.indexOf('2025-2026'))
+    expect(readOrganizationChart).toHaveBeenCalledWith({}, 'usg', '2026-2027')
+    expect(out).toContain('Juan Dela Cruz')
+    expect(out).toContain('President')
+    expect(out).toContain('Office of the President')
+    expect(out).toContain('Senator')
+    expect(out).toContain('From 1 January 2026')
+    expect(out).toContain('src="/api/media/file/portrait.jpg"')
+    expect(out).toContain('alt="Portrait of Juan"')
+    expect(out).toContain('href="mailto:juan@example.edu.ph"')
+    expect(out).toContain('juan@example.edu.ph')
+    expect(out).toContain('href="https://facebook.com/juan"')
+    expect(out).toContain('aria-label="Facebook"')
+    expect(out).toContain('href="https://discord.gg/juan"')
+    expect(out).toContain('>Discord<')
+    expect(out).toContain('>Office of the President<')
+    expect(out).toContain('justify-center')
+    expect(out).toContain('aspect-[210/198]')
+    expect(out).toContain('border-primary')
+    expect(out).toContain('rounded-lg')
+    expect(out).toContain('text-center')
+    expect(out).not.toContain('Office of the President, From')
+    expect(out).not.toContain('javascript:')
+    expect(out).not.toContain('Unsafe')
+  })
+
+  it('uses All years when the year parameter is explicitly empty', async () => {
+    readOrganizationChart.mockResolvedValue({ name: 'USG Executive', slug: 'usg', terms: [] })
+    await html(
+      OrganizationChartPage({
+        params: Promise.resolve({ slug: 'usg' }),
+        searchParams: Promise.resolve({ year: '' }),
+      }),
+    )
+    expect(readOrganizationChart).toHaveBeenCalledWith({}, 'usg', null)
+  })
+
+  it('shows an honest empty state for an organization with no published people', async () => {
+    readOrganizationChart.mockResolvedValue({ name: 'USG Executive', slug: 'usg', terms: [] })
+    expect(await html(OrganizationChartPage({ params: Promise.resolve({ slug: 'usg' }) }))).toContain(
+      'No people have been published for this organization yet.',
+    )
+  })
+
+  it('returns not found for an unknown organization slug', async () => {
+    readOrganizationChart.mockResolvedValue(null)
+    await expect(
+      html(OrganizationChartPage({ params: Promise.resolve({ slug: 'missing' }) })),
+    ).rejects.toThrow('NOT_FOUND')
   })
 
   it('link_each_participating_csg_to_its_records', async () => {

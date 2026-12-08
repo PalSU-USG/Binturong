@@ -18,6 +18,8 @@ import * as migration_20261121_051921_media_storage_fields from './20261121_0519
 import * as migration_20261121_112130_staff_access_requests from './20261121_112130_staff_access_requests';
 import * as migration_20261130_035258 from './20261130_035258';
 import * as migration_20261204_092112_people_contact_fields from './20261204_092112_people_contact_fields';
+import * as migration_20261208_080916_people_positions from './20261208_080916_people_positions';
+import * as migration_20261208_085906_people_vice_president from './20261208_085906_people_vice_president';
 
 export const migrations = [
   {
@@ -118,6 +120,16 @@ export const migrations = [
   {
     up: migration_20261204_092112_people_contact_fields.up,
     down: migration_20261204_092112_people_contact_fields.down,
-    name: '20261204_092112_people_contact_fields'
+    name: '20261204_092112_people_contact_fields',
+  },
+  {
+    up: migration_20261208_080916_people_positions.up,
+    down: migration_20261208_080916_people_positions.down,
+    name: '20261208_080916_people_positions',
+  },
+  {
+    up: migration_20261208_085906_people_vice_president.up,
+    down: migration_20261208_085906_people_vice_president.down,
+    name: '20261208_085906_people_vice_president',
   },
 ];

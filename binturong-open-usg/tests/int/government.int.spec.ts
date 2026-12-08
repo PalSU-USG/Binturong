@@ -220,7 +220,10 @@ describe('government queries', () => {
     })
     await fx.person({
       name: `Holder ${fx.tag}`,
-      terms: [{ office: office.id, academicYear: year.id }, { office: parent.id }],
+      terms: [
+        { office: office.id, academicYear: year.id, position: 'other', positionOther: 'p01' },
+        { office: parent.id },
+      ],
     })
     await fx.person({
       name: `Past ${fx.tag}`,
@@ -248,6 +251,7 @@ describe('government queries', () => {
       [`Holder ${fx.tag}`, true],
       [`Past ${fx.tag}`, false],
     ])
+    expect(page!.holders[0]!.position).toBe('p01')
     const text = JSON.stringify(page)
     for (const hidden of [hiddenChild.name, `DraftPerson ${fx.tag}`])
       expect(text).not.toContain(hidden)

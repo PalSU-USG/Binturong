@@ -1397,7 +1397,7 @@ export interface Person {
    */
   name: string;
   /**
-   * Optional. Visible to signed-in staff only, not on the public site.
+   * Optional. Use an official contact address intended for the public site.
    */
   corporateEmail?: string | null;
   /**
@@ -1410,9 +1410,53 @@ export interface Person {
          */
         office: number | Office;
         /**
-         * The role or position held.
+         * The role or position held. Choose Other to type one not listed.
          */
-        position?: string | null;
+        position?:
+          | (
+              | 'p01'
+              | 'p36'
+              | 'p02'
+              | 'p03'
+              | 'p04'
+              | 'p05'
+              | 'p06'
+              | 'p07'
+              | 'p08'
+              | 'p09'
+              | 'p10'
+              | 'p11'
+              | 'p12'
+              | 'p13'
+              | 'p14'
+              | 'p15'
+              | 'p16'
+              | 'p17'
+              | 'p18'
+              | 'p19'
+              | 'p20'
+              | 'p21'
+              | 'p22'
+              | 'p23'
+              | 'p24'
+              | 'p25'
+              | 'p26'
+              | 'p27'
+              | 'p28'
+              | 'p29'
+              | 'p30'
+              | 'p31'
+              | 'p32'
+              | 'p33'
+              | 'p34'
+              | 'p35'
+              | 'other'
+            )
+          | null;
+        /**
+         * The position title when it is not in the list.
+         */
+        positionOther?: string | null;
         /**
          * Optional. The first day in this position.
          */
@@ -2150,6 +2194,7 @@ export interface PeopleSelect<T extends boolean = true> {
     | {
         office?: T;
         position?: T;
+        positionOther?: T;
         startDate?: T;
         endDate?: T;
         academicYear?: T;

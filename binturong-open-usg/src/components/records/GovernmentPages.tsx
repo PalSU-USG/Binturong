@@ -1,13 +1,23 @@
 import configPromise from '@payload-config'
+import { Facebook, Instagram, Linkedin, Mail, Twitter, Youtube } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import React from 'react'
 
 import { DestinationList } from '@/components/DestinationList'
+import { Media } from '@/components/Media'
+import { RecordFilters } from '@/components/records/RecordFilters'
 import { SectionLayout } from '@/components/SectionLayout'
-import { listOffices, listParticipatingCsgs, readOffice } from '@/records/governmentQueries'
-import { buildOfficeTree, type OfficeNode } from '@/records/officeTree'
+import {
+  listOffices,
+  listOrganizations,
+  listParticipatingCsgs,
+  readOffice,
+  readOrganizationChart,
+} from '@/records/governmentQueries'
+import { listAcademicYears } from '@/records/recordQueries'
+import { safeUrl } from '@/utilities/safeUrl'
 import { formatLongDate } from './format'
 
 const linkClass = 'inline-flex min-h-[var(--target-hit)] items-center underline'
@@ -47,7 +57,7 @@ export function GovernmentHome() {
           {
             href: '/government/organizational-chart',
             title: 'Organizational chart',
-            description: 'Published offices grouped by branch, with the offices under each.',
+            description: 'Published organizations, with the people in each.',
           },
           {
             href: '/government/offices',
@@ -65,36 +75,170 @@ export function GovernmentHome() {
   )
 }
 
-function Tree({ nodes }: { nodes: OfficeNode[] }) {
+export async function OrganizationalChartPage() {
+  const organizations = await listOrganizations(await getPayloadClient())
   return (
-    <ul className="ml-0 list-none pl-0 [&_ul]:ml-4 [&_ul]:border-l [&_ul]:border-border [&_ul]:pl-4">
-      {nodes.map((node) => (
-        <li key={node.id}>
-          <Link className={linkClass} href={officeHref(node.slug)}>
-            {node.name}
-          </Link>
-          {node.children.length > 0 && <Tree nodes={node.children} />}
-        </li>
-      ))}
-    </ul>
+    <Shell path="/government/organizational-chart" title="Organizational chart">
+      {organizations.length === 0 ? (
+        <p role="status">No organizations have been published yet.</p>
+      ) : (
+        <DestinationList
+          items={organizations.map((organization) => ({
+            href: `/government/organizational-chart/${encodeURIComponent(organization.slug)}`,
+            title: organization.name,
+            description: 'People and offices in this organization.',
+          }))}
+        />
+      )}
+    </Shell>
   )
 }
 
-export async function OrganizationalChartPage() {
-  const groups = buildOfficeTree(await listOffices(await getPayloadClient()))
+const termRange = (start: string | null, end: string | null) => {
+  const s = formatLongDate(start)
+  const e = formatLongDate(end)
+  if (s && e) return `${s} to ${e}`
+  if (s) return `From ${s}`
+  if (e) return `Until ${e}`
+  return 'Term dates not recorded'
+}
+
+export async function OrganizationChartPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug?: string }>
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
+}) {
+  let slug = ''
+  try {
+    slug = decodeURIComponent((await params).slug ?? '')
+  } catch {
+    notFound()
+  }
+  const raw = (await searchParams)?.year
+  const requested = Array.isArray(raw) ? raw[0] : raw
+  const payload = await getPayloadClient()
+  const years = await listAcademicYears(payload)
+  const selected =
+    requested === ''
+      ? null
+      : requested && years.some((year) => year.slug === requested)
+        ? requested
+        : (years[0]?.slug ?? null)
+  const organization = await readOrganizationChart(payload, slug, selected)
+  if (!organization) notFound()
   return (
-    <Shell path="/government/organizational-chart" title="Organizational chart">
-      {groups.length === 0 ? (
-        <p role="status">No offices have been published yet.</p>
+    <Shell
+      path={`/government/organizational-chart/${organization.slug}`}
+      title={organization.name}
+      trail={[{ label: 'Organizational chart', href: '/government/organizational-chart' }]}
+    >
+      <div className="mb-6">
+        <RecordFilters
+          action={`/government/organizational-chart/${encodeURIComponent(organization.slug)}`}
+          filters={{ page: 1, year: selected, type: null, csg: null, notices: [] }}
+          years={years}
+          withType={false}
+        />
+      </div>
+      {organization.terms.length === 0 ? (
+        <p role="status">No people have been published for this organization yet.</p>
       ) : (
-        groups.map((group) => (
-          <section aria-labelledby={`g-${group.label}`} className="mb-8" key={group.label}>
-            <h2 className="text-xl font-semibold" id={`g-${group.label}`}>
-              {group.label}
-            </h2>
-            <Tree nodes={group.roots} />
-          </section>
-        ))
+        <>
+          <h2 className="text-xl font-semibold">People</h2>
+          <ul className="flex list-none flex-wrap justify-center gap-4 p-0">
+          {organization.terms.map((term) => {
+            const links = term.socialLinks.flatMap((social) => {
+              const href = safeUrl(social.url)
+              if (!href) return []
+              const label = social.label ?? href
+              const key = label.toLowerCase()
+              const Icon = key.includes('facebook')
+                ? Facebook
+                : key.includes('twitter') || key === 'x'
+                  ? Twitter
+                  : key.includes('instagram')
+                    ? Instagram
+                    : key.includes('linkedin')
+                      ? Linkedin
+                      : key.includes('youtube')
+                        ? Youtube
+                        : null
+              return [{ href, label, Icon }]
+            })
+            const email = term.corporateEmail ? safeUrl(`mailto:${term.corporateEmail}`) : null
+            return (
+              <li
+                className="flex w-[13.5rem] flex-col overflow-hidden rounded-lg border-2 border-primary bg-card text-card-foreground md:w-[16rem]"
+                key={term.key}
+              >
+                {term.profilePicture &&
+                typeof term.profilePicture === 'object' &&
+                term.profilePicture.url ? (
+                  <Media
+                    alt={term.personName ? `Portrait of ${term.personName}` : ''}
+                    resource={term.profilePicture}
+                    pictureClassName="block w-full"
+                    imgClassName="aspect-[210/198] w-full object-cover"
+                  />
+                ) : null}
+                <div className="flex flex-1 flex-col items-center p-3 text-center">
+                  <h3 className="m-0 font-heading text-base font-semibold leading-tight">
+                    {term.personName}
+                  </h3>
+                  <p className="m-0 text-xs text-muted-foreground">
+                    {term.position ?? 'Position not recorded'}
+                  </p>
+                  <dl className="mt-2 grid gap-0.5 text-xs">
+                    <dt className="sr-only">Office</dt>
+                    <dd className="m-0">{term.officeName}</dd>
+                    <dt className="sr-only">Term</dt>
+                    <dd className="m-0 text-muted-foreground">
+                      {termRange(term.startDate, term.endDate)}
+                    </dd>
+                  </dl>
+                  {(email || links.length > 0) && (
+                    <div className="mt-auto flex flex-wrap items-center justify-center gap-x-1 pt-2 text-sm">
+                      {email && (
+                        <a
+                          aria-label={`Email ${term.personName}`}
+                          className="inline-flex min-h-[var(--target-hit)] min-w-[var(--target-hit)] items-center justify-center text-link hover:bg-muted"
+                          href={email}
+                        >
+                          <Mail aria-hidden="true" className="size-4" />
+                        </a>
+                      )}
+                      {links.map((link) =>
+                        link.Icon ? (
+                          <a
+                            aria-label={link.label}
+                            className="inline-flex min-h-[var(--target-hit)] min-w-[var(--target-hit)] items-center justify-center text-link hover:bg-muted"
+                            href={link.href}
+                            key={link.href}
+                            rel="noreferrer noopener"
+                          >
+                            <link.Icon aria-hidden="true" className="size-4" />
+                          </a>
+                        ) : (
+                          <a
+                            className="inline-flex min-h-[var(--target-hit)] items-center text-link underline underline-offset-4"
+                            href={link.href}
+                            key={link.href}
+                            rel="noreferrer noopener"
+                          >
+                            {link.label}
+                          </a>
+                        ),
+                      )}
+                    </div>
+                  )}
+                </div>
+              </li>
+            )
+          })}
+          </ul>
+        </>
       )}
     </Shell>
   )
@@ -133,14 +277,6 @@ export async function OfficeDetailPage({ params }: { params: Promise<{ slug?: st
   }
   const office = await readOffice(await getPayloadClient(), slug)
   if (!office) notFound()
-  const range = (start: string | null, end: string | null) => {
-    const s = formatLongDate(start)
-    const e = formatLongDate(end)
-    if (s && e) return `${s} to ${e}`
-    if (s) return `From ${s}`
-    if (e) return `Until ${e}`
-    return 'Term dates not recorded'
-  }
   return (
     <Shell
       path={`/government/offices/${office.slug}`}
@@ -212,7 +348,7 @@ export async function OfficeDetailPage({ params }: { params: Promise<{ slug?: st
                 ) : null}
                 <br />
                 <span className="text-sm text-muted-foreground">
-                  {range(holder.start, holder.end)}
+                  {termRange(holder.start, holder.end)}
                   {holder.academicYear ? ` · ${holder.academicYear}` : ''}
                 </span>
                 {holder.corporateEmail ? (

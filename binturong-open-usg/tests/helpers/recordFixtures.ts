@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import type { Payload } from 'payload'
 
+import type { Person } from '@/payload-types'
+
 import { richText } from './searchFixtures'
 
 type Slug =
@@ -236,7 +238,10 @@ export function createRecordSectionFixtures(payload: Payload) {
   const person = async (o: {
     name?: string
     status?: Status
-    terms: { office: number; startDate?: string; endDate?: string; academicYear?: number }[]
+    terms: ({
+      office: number
+      academicYear?: number
+    } & Pick<NonNullable<Person['terms']>[number], 'startDate' | 'endDate' | 'position' | 'positionOther'>)[]
   }) => {
     const name = o.name ?? `Synthetic person ${randomUUID().slice(0, 6)}`
     const id = await make('people', {

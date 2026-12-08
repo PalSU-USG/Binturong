@@ -6,7 +6,7 @@ import config from '@/payload.config'
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 describe('people fields', () => {
-  it('supports an optional text position inside terms', async () => {
+  it('offers the ordered position list, Other, and a conditional custom title', async () => {
     const resolved = await config
     const people = resolved.collections.find((c) => c.slug === 'people')
     expect(people).toBeDefined()
@@ -14,10 +14,15 @@ describe('people fields', () => {
       (f): f is Extract<Field, { type: 'array' }> => 'name' in f && f.name === 'terms' && f.type === 'array',
     )
     expect(terms).toBeDefined()
-    const position = terms!.fields.find((f) => 'name' in f && f.name === 'position')
-    expect(position).toBeDefined()
-    expect(position!.type).toBe('text')
-    expect((position as { required?: boolean }).required).toBeFalsy()
+    const position = terms!.fields.find(
+      (f): f is Extract<Field, { type: 'select' }> => 'name' in f && f.name === 'position',
+    )
+    expect(position?.type).toBe('select')
+    expect(position?.options[0]).toMatchObject({ label: 'President', value: 'p01' })
+    expect(position?.options[1]).toMatchObject({ label: 'Vice President', value: 'p36' })
+    expect(position?.options.at(-1)).toMatchObject({ label: 'Other', value: 'other' })
+    const other = terms!.fields.find((f) => 'name' in f && f.name === 'positionOther')
+    expect(other?.type).toBe('text')
   })
 })
 
@@ -34,7 +39,7 @@ describe('people fields', () => {
 })
 
 describe('people fields', () => {
-  it('requires a profilePicture upload related to media at person level', async () => {
+  it('supports an optional profilePicture upload related to media at person level', async () => {
     const resolved = await config
     const people = resolved.collections.find((c) => c.slug === 'people')
     expect(people).toBeDefined()
@@ -42,7 +47,7 @@ describe('people fields', () => {
     expect(profilePicture).toBeDefined()
     expect(profilePicture!.type).toBe('upload')
     expect((profilePicture as { relationTo?: string }).relationTo).toBe('media')
-    expect((profilePicture as { required?: boolean }).required).toBe(true)
+    expect((profilePicture as { required?: boolean }).required).not.toBe(true)
   })
 })
 

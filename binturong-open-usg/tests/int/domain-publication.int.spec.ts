@@ -1140,7 +1140,10 @@ describe('reviewed domain publication', () => {
       })
     const publicResponse = await readPerson()
     expect(publicResponse.status).toBe(200)
-    expect(await publicResponse.json()).not.toHaveProperty('corporateEmail')
+    expect(await publicResponse.json()).toHaveProperty(
+      'corporateEmail',
+      'synthetic-private-person@example.invalid',
+    )
     const staffResponse = await readPerson('publisher')
     expect(staffResponse.status).toBe(200)
     expect(await staffResponse.json()).toHaveProperty(

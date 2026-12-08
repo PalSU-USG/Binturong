@@ -1,3 +1,5 @@
+import { resolvePosition } from '@/collections/People/positions'
+
 export type SocialLink = { label?: string | null; url: string }
 export type ProfilePicture = { url: string | null; alt: string | null }
 export type TermInput = {
@@ -7,6 +9,7 @@ export type TermInput = {
   academicYear?: { label: string; startDate?: string | null; endDate?: string | null } | null
   /** The role/position title for this term. */
   position?: string | null
+  positionOther?: string | null
   /** Person-level corporate email, shown for published holders only. */
   corporateEmail?: string | null
   /** Person-level profile picture (media url + alt), if present. */
@@ -63,7 +66,7 @@ export function resolveHolders(terms: TermInput[], now: Date): Holder[] {
       end: supplied ? (endSource ?? null) : null,
       academicYear: term.academicYear?.label ?? null,
       current: supplied && (start === null || start <= today) && (end === null || today <= end),
-      position: term.position ?? null,
+      position: resolvePosition(term.position, term.positionOther),
       corporateEmail: term.corporateEmail ?? null,
       profilePicture: term.profilePicture ?? null,
       socialLinks: term.socialLinks ?? [],

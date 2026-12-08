@@ -1,4 +1,6 @@
 import type { Payload, Where } from 'payload'
+import type { Media } from '@/payload-types'
+import { comparePositions, resolvePosition } from '@/collections/People/positions'
 
 import { resolveHolders, type Holder } from './holders'
 import type { Branch, OfficeInput } from './officeTree'
@@ -56,6 +58,133 @@ export type OfficePage = {
   parent: { name: string; slug: string } | null
   children: { name: string; slug: string }[]
   holders: Holder[]
+}
+
+export type OrganizationEntry = { id: number; name: string; slug: string }
+
+/** Published organizations with a usable slug. An entry that cannot open is not listed. */
+export async function listOrganizations(payload: Payload): Promise<OrganizationEntry[]> {
+  const { docs } = await payload.find({
+    collection: 'organizations',
+    ...base,
+    pagination: false,
+    sort: 'name',
+    select: { name: true, slug: true },
+    where: published,
+  })
+  return docs.flatMap((o) =>
+    usable(o.slug) ? [{ id: o.id, name: o.name, slug: o.slug }] : [],
+  )
+}
+
+export type OrganizationTerm = {
+  key: string
+  personName: string
+  position: string | null
+  officeName: string
+  startDate: string | null
+  endDate: string | null
+  profilePicture: Media | number | null
+  corporateEmail: string | null
+  socialLinks: { label: string | null; url: string }[]
+}
+
+export type OrganizationChart = {
+  name: string
+  slug: string
+  terms: OrganizationTerm[]
+}
+
+const dateText = (value: unknown): string | null =>
+  typeof value === 'string' && value ? value : null
+
+/** One published organization with one card per published person term in its offices. */
+export async function readOrganizationChart(
+  payload: Payload,
+  slug: string,
+  yearSlug: string | null = null,
+): Promise<OrganizationChart | null> {
+  if (!usable(slug)) return null
+  const found = await payload.find({
+    collection: 'organizations',
+    ...base,
+    limit: 1,
+    where: { and: [{ slug: { equals: slug } }, published] },
+  })
+  const org = found.docs[0]
+  if (!org || !usable(org.slug)) return null
+
+  let yearID: number | null = null
+  if (yearSlug) {
+    const year = await payload.find({
+      collection: 'academic-years',
+      ...base,
+      limit: 1,
+      where: { and: [{ slug: { equals: yearSlug } }, published] },
+    })
+    yearID = year.docs[0]?.id ?? null
+    if (!yearID) return { name: org.name, slug: org.slug, terms: [] }
+  }
+
+  const offices = await payload.find({
+    collection: 'offices',
+    ...base,
+    pagination: false,
+    sort: 'name',
+    select: { name: true },
+    where: { and: [published, { organization: { equals: org.id } }] },
+  })
+  const officeNames = new Map(offices.docs.map((o) => [o.id, o.name]))
+  if (!officeNames.size) return { name: org.name, slug: org.slug, terms: [] }
+
+  const people = await payload.find({
+    collection: 'people',
+    ...base,
+    depth: 1,
+    pagination: false,
+    sort: 'name',
+    select: {
+      name: true,
+      terms: true,
+      profilePicture: true,
+      corporateEmail: true,
+      socialLinks: true,
+    },
+    where: { and: [published, { 'terms.office': { in: [...officeNames.keys()] } }] },
+  })
+  const terms: OrganizationTerm[] = []
+  for (const person of people.docs)
+    for (const term of person.terms ?? []) {
+      const officeID = relId(term.office)
+      if (!officeID || !officeNames.has(officeID)) continue
+      if (yearID && relId(term.academicYear) !== yearID) continue
+      terms.push({
+        key: `${person.id}-${term.id ?? `${officeID}-${terms.length}`}`,
+        personName: person.name ?? '',
+        position: resolvePosition(term.position, term.positionOther),
+        officeName: officeNames.get(officeID)!,
+        startDate: dateText(term.startDate),
+        endDate: dateText(term.endDate),
+        profilePicture: person.profilePicture ?? null,
+        corporateEmail:
+          typeof person.corporateEmail === 'string' && person.corporateEmail.trim()
+            ? person.corporateEmail.trim()
+            : null,
+        socialLinks: (person.socialLinks ?? []).flatMap((link) =>
+          typeof link?.url === 'string' && link.url.trim()
+            ? [
+                {
+                  label:
+                    typeof link.label === 'string' && link.label.trim() ? link.label.trim() : null,
+                  url: link.url,
+                },
+              ]
+            : [],
+        ),
+      })
+    }
+  terms.sort(comparePositions)
+  return { name: org.name, slug: org.slug, terms }
 }
 
 /** One published office with its published parent, children and holders. No person pages exist. */
@@ -163,7 +292,8 @@ export async function readOffice(
         startDate: t.startDate,
         endDate: t.endDate,
         academicYear: yearById.get(relId(t.academicYear) ?? 0) ?? null,
-        position: t.position ?? null,
+        position: t.position,
+        positionOther: t.positionOther,
         corporateEmail: p.corporateEmail ?? null,
         profilePicture,
         socialLinks,
