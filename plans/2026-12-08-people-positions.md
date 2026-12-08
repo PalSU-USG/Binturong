@@ -40,3 +40,27 @@
 
 - The migration was applied only to the local `binturong_test` database. Production needs the owner to run it.
 - The shared dev/test database remains, as previously chosen.
+
+## Organizational chart order
+
+- The organization chart sorts terms by position order, not by office or name.
+- `President` is first. `Assistant Website Manager` is last among known titles. `Other`, legacy text, and empty rank after the known list.
+- Ties sort by person name, then newest start date.
+- Browser check: `Website Manager` (Nestor Jann Asag) appears before `Assistant Website Manager` (Mark Cedie B. Buday).
+- `positions` tests: 4 passed. `tsc`: 0 source errors.
+
+
+## Portrait ratio
+
+- The portrait uses `aspect-[210/198]`, meaning A4 width with height at 4/6 of A4 height.
+- Measured in the browser: 214 x 202 px on mobile and 254 x 239 px on desktop, ratio 1.061. No horizontal overflow at 320, 768, or 1280 px.
+- `government-pages`: 9 passed. `tsc`: 0 source errors.
+
+- Profile cards use `rounded-lg` (4 px, the design system's large radius) and `border-2 border-primary`. In light mode primary resolves to `#70430c`; the border is 2 px.
+
+## Vice President
+
+- Added `Vice President` with stable code `p36`. Existing codes `p01` to `p35` did not move.
+- Dropdown and chart sort order now put Vice President second, after President.
+- Migration history includes `20261208_085906_people_vice_president` adding `p36` to both enum types. `payload_migrations` has 22 rows.
+- `positions`, `people-fields`, and `government-pages`: 17 passed. `tsc`: 0 source errors.

@@ -1412,6 +1412,7 @@ export interface Person {
         position?:
           | (
               | 'p01'
+              | 'p36'
               | 'p02'
               | 'p03'
               | 'p04'

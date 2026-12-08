@@ -1,6 +1,6 @@
 import type { Payload, Where } from 'payload'
 import type { Media } from '@/payload-types'
-import { resolvePosition } from '@/collections/People/positions'
+import { comparePositions, resolvePosition } from '@/collections/People/positions'
 
 import { resolveHolders, type Holder } from './holders'
 import type { Branch, OfficeInput } from './officeTree'
@@ -102,6 +102,7 @@ const dateText = (value: unknown): string | null =>
 export async function readOrganizationChart(
   payload: Payload,
   slug: string,
+  yearSlug: string | null = null,
 ): Promise<OrganizationChart | null> {
   if (!usable(slug)) return null
   const found = await payload.find({
@@ -112,6 +113,18 @@ export async function readOrganizationChart(
   })
   const org = found.docs[0]
   if (!org || !usable(org.slug)) return null
+
+  let yearID: number | null = null
+  if (yearSlug) {
+    const year = await payload.find({
+      collection: 'academic-years',
+      ...base,
+      limit: 1,
+      where: { and: [{ slug: { equals: yearSlug } }, published] },
+    })
+    yearID = year.docs[0]?.id ?? null
+    if (!yearID) return { name: org.name, slug: org.slug, terms: [] }
+  }
 
   const offices = await payload.find({
     collection: 'offices',
@@ -144,6 +157,7 @@ export async function readOrganizationChart(
     for (const term of person.terms ?? []) {
       const officeID = relId(term.office)
       if (!officeID || !officeNames.has(officeID)) continue
+      if (yearID && relId(term.academicYear) !== yearID) continue
       terms.push({
         key: `${person.id}-${term.id ?? `${officeID}-${terms.length}`}`,
         personName: person.name ?? '',
@@ -169,12 +183,7 @@ export async function readOrganizationChart(
         ),
       })
     }
-  terms.sort(
-    (a, b) =>
-      a.officeName.localeCompare(b.officeName) ||
-      a.personName.localeCompare(b.personName) ||
-      (b.startDate ?? '').localeCompare(a.startDate ?? ''),
-  )
+  terms.sort(comparePositions)
   return { name: org.name, slug: org.slug, terms }
 }
 

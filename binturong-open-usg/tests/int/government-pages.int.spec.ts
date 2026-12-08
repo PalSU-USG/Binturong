@@ -17,6 +17,10 @@ vi.mock('@/records/governmentQueries', () => ({
 }))
 vi.mock('@/records/recordQueries', () => ({
   readPublicActivity: (...a: unknown[]) => readPublicActivity(...a),
+  listAcademicYears: async () => [
+    { slug: '2026-2027', label: '2026-2027' },
+    { slug: '2025-2026', label: '2025-2026' },
+  ],
 }))
 vi.mock('payload', async (importOriginal) => ({
   ...(await importOriginal<typeof import('payload')>()),
@@ -34,8 +38,13 @@ vi.mock('next/link', () => ({
 }))
 vi.mock('@/components/RichText', () => ({ default: () => React.createElement('p', null, 'RICH') }))
 vi.mock('@/components/Media', () => ({
-  Media: ({ resource }: { resource: { url?: string; alt?: string } }) =>
-    React.createElement('img', { src: resource.url, alt: resource.alt }),
+  Media: ({
+    resource,
+    imgClassName,
+  }: {
+    resource: { url?: string; alt?: string }
+    imgClassName?: string
+  }) => React.createElement('img', { src: resource.url, alt: resource.alt, className: imgClassName }),
 }))
 vi.mock('@/components/SectionLayout', () => ({
   SectionLayout: ({ children, title }: { children: React.ReactNode; title: string }) =>
@@ -132,6 +141,9 @@ describe('government and activity pages', () => {
       ],
     })
     const out = await html(OrganizationChartPage({ params: Promise.resolve({ slug: 'usg' }) }))
+    expect(out).toContain('All years')
+    expect(out.indexOf('2026-2027')).toBeLessThan(out.indexOf('2025-2026'))
+    expect(readOrganizationChart).toHaveBeenCalledWith({}, 'usg', '2026-2027')
     expect(out).toContain('Juan Dela Cruz')
     expect(out).toContain('President')
     expect(out).toContain('Office of the President')
@@ -147,10 +159,24 @@ describe('government and activity pages', () => {
     expect(out).toContain('>Discord<')
     expect(out).toContain('>Office of the President<')
     expect(out).toContain('justify-center')
+    expect(out).toContain('aspect-[210/198]')
+    expect(out).toContain('border-primary')
+    expect(out).toContain('rounded-lg')
     expect(out).toContain('text-center')
     expect(out).not.toContain('Office of the President, From')
     expect(out).not.toContain('javascript:')
     expect(out).not.toContain('Unsafe')
+  })
+
+  it('uses All years when the year parameter is explicitly empty', async () => {
+    readOrganizationChart.mockResolvedValue({ name: 'USG Executive', slug: 'usg', terms: [] })
+    await html(
+      OrganizationChartPage({
+        params: Promise.resolve({ slug: 'usg' }),
+        searchParams: Promise.resolve({ year: '' }),
+      }),
+    )
+    expect(readOrganizationChart).toHaveBeenCalledWith({}, 'usg', null)
   })
 
   it('shows an honest empty state for an organization with no published people', async () => {

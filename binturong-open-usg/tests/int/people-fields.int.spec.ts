@@ -19,6 +19,7 @@ describe('people fields', () => {
     )
     expect(position?.type).toBe('select')
     expect(position?.options[0]).toMatchObject({ label: 'President', value: 'p01' })
+    expect(position?.options[1]).toMatchObject({ label: 'Vice President', value: 'p36' })
     expect(position?.options.at(-1)).toMatchObject({ label: 'Other', value: 'other' })
     const other = terms!.fields.find((f) => 'name' in f && f.name === 'positionOther')
     expect(other?.type).toBe('text')

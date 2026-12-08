@@ -57,3 +57,11 @@
 - Full Playwright e2e was not run. The dev server currently has a `next/cache` module resolution issue for Playwright, and the branch has known unrelated e2e failures.
 - The five published organizations named `x` have empty slugs, so they are omitted from the index and have no detail page.
 - The shared `binturong_test` database remains in use, as the user chose.
+
+## Organization year filter (2026-12-08)
+
+- The organization detail page has the shared `RecordFilters` year dropdown above the people grid.
+- Options are `All years` plus published academic years, newest first from `listAcademicYears` (`-startDate, -label`).
+- The latest year is selected by default. An explicit empty `year` parameter selects All years.
+- Terms without an academic year appear only under All years.
+- `government-pages`: 10 passed. `tsc`: 0 source errors. Live page: 2026-2027 selected, people grid rendered.

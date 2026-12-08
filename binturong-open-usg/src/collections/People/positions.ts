@@ -37,13 +37,25 @@ export const positions = [
   'Assistant Secretary for Planning and Student Monitoring',
   'Website Manager',
   'Assistant Website Manager',
+  'Vice President',
 ] as const
 
 export type Position = (typeof positions)[number]
 
 const code = (index: number) => `p${String(index + 1).padStart(2, '0')}`
 
-export const positionOptions = positions.map((label, index) => ({ label, value: code(index) }))
+const stored = positions.map((label, index) => ({ label, value: code(index) }))
+const byLabel = new Map<string, string>(
+  stored.map((option) => [option.label, option.value]),
+)
+
+/** Dropdown and sort order. Vice President sits second without changing stored codes. */
+const displayOrder = [
+  'President',
+  'Vice President',
+  ...positions.filter((label) => label !== 'President' && label !== 'Vice President'),
+]
+export const positionOptions = displayOrder.map((label) => ({ label, value: byLabel.get(label)! }))
 
 const labels = new Map(positionOptions.map((option) => [option.value, option.label]))
 
@@ -52,4 +64,26 @@ export function resolvePosition(position: unknown, other: unknown): string | nul
     return typeof other === 'string' && other.trim() ? other.trim() : 'Other'
   if (typeof position !== 'string' || !position.trim()) return null
   return labels.get(position) ?? position
+}
+
+
+const rankByLabel = new Map<string, number>(
+  positionOptions.map((option, index) => [option.label, index]),
+)
+
+/** Known titles rank in dropdown order; Other, legacy text, and empty rank last. */
+export function positionRank(value: unknown): number {
+  return typeof value === 'string' ? (rankByLabel.get(value) ?? positionOptions.length) : positionOptions.length
+}
+
+/** Position order first: President first, Assistant Website Manager last among known titles. */
+export function comparePositions(
+  a: { position: string | null; personName: string; startDate: string | null },
+  b: { position: string | null; personName: string; startDate: string | null },
+): number {
+  return (
+    positionRank(a.position) - positionRank(b.position) ||
+    a.personName.localeCompare(b.personName) ||
+    (b.startDate ?? '').localeCompare(a.startDate ?? '')
+  )
 }

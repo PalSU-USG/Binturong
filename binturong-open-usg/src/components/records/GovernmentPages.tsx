@@ -7,6 +7,7 @@ import React from 'react'
 
 import { DestinationList } from '@/components/DestinationList'
 import { Media } from '@/components/Media'
+import { RecordFilters } from '@/components/records/RecordFilters'
 import { SectionLayout } from '@/components/SectionLayout'
 import {
   listOffices,
@@ -15,6 +16,7 @@ import {
   readOffice,
   readOrganizationChart,
 } from '@/records/governmentQueries'
+import { listAcademicYears } from '@/records/recordQueries'
 import { safeUrl } from '@/utilities/safeUrl'
 import { formatLongDate } from './format'
 
@@ -101,14 +103,30 @@ const termRange = (start: string | null, end: string | null) => {
   return 'Term dates not recorded'
 }
 
-export async function OrganizationChartPage({ params }: { params: Promise<{ slug?: string }> }) {
+export async function OrganizationChartPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug?: string }>
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
+}) {
   let slug = ''
   try {
     slug = decodeURIComponent((await params).slug ?? '')
   } catch {
     notFound()
   }
-  const organization = await readOrganizationChart(await getPayloadClient(), slug)
+  const raw = (await searchParams)?.year
+  const requested = Array.isArray(raw) ? raw[0] : raw
+  const payload = await getPayloadClient()
+  const years = await listAcademicYears(payload)
+  const selected =
+    requested === ''
+      ? null
+      : requested && years.some((year) => year.slug === requested)
+        ? requested
+        : (years[0]?.slug ?? null)
+  const organization = await readOrganizationChart(payload, slug, selected)
   if (!organization) notFound()
   return (
     <Shell
@@ -116,6 +134,14 @@ export async function OrganizationChartPage({ params }: { params: Promise<{ slug
       title={organization.name}
       trail={[{ label: 'Organizational chart', href: '/government/organizational-chart' }]}
     >
+      <div className="mb-6">
+        <RecordFilters
+          action={`/government/organizational-chart/${encodeURIComponent(organization.slug)}`}
+          filters={{ page: 1, year: selected, type: null, csg: null, notices: [] }}
+          years={years}
+          withType={false}
+        />
+      </div>
       {organization.terms.length === 0 ? (
         <p role="status">No people have been published for this organization yet.</p>
       ) : (
@@ -144,7 +170,7 @@ export async function OrganizationChartPage({ params }: { params: Promise<{ slug
             const email = term.corporateEmail ? safeUrl(`mailto:${term.corporateEmail}`) : null
             return (
               <li
-                className="flex w-[13.5rem] flex-col overflow-hidden rounded-md border border-border bg-card text-card-foreground md:w-[16rem]"
+                className="flex w-[13.5rem] flex-col overflow-hidden rounded-lg border-2 border-primary bg-card text-card-foreground md:w-[16rem]"
                 key={term.key}
               >
                 {term.profilePicture &&
@@ -154,7 +180,7 @@ export async function OrganizationChartPage({ params }: { params: Promise<{ slug
                     alt={term.personName ? `Portrait of ${term.personName}` : ''}
                     resource={term.profilePicture}
                     pictureClassName="block w-full"
-                    imgClassName="h-[8rem] w-full object-cover md:h-[10rem]"
+                    imgClassName="aspect-[210/198] w-full object-cover"
                   />
                 ) : null}
                 <div className="flex flex-1 flex-col items-center p-3 text-center">
