@@ -303,7 +303,7 @@ export async function runAdvancedSearch(
     // `publishedAt=null` rows are never inside a range.
     and.push({ publishedAt: { exists: true } })
     if (newerDay) and.push({ publishedAt: { greater_than_equal: `${newerDay}T00:00:00.000Z` } })
-    if (olderDay) and.push({ publishedAt: { less_than_equal: `${olderDay}T00:00:00.000Z` } })
+    if (olderDay) and.push({ publishedAt: { less_than_equal: `${olderDay}T23:59:59.999Z` } })
   }
 
   const where: Where = { and }

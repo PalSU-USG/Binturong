@@ -25,18 +25,20 @@ type Schedule = (args: ScheduleArgs) => Promise<{ message: string }>
 export const authorizeScheduling: Schedule = async (args) => {
   // Provider verification of an official publication happens before the transaction and lock.
   const { doc, type, deleteID, expected } = args
+  const rawDocID =
+    typeof doc?.value === 'string' || typeof doc?.value === 'number' ? String(doc.value) : null
   if (
     !deleteID &&
     type === 'publish' &&
     (doc?.relationTo === 'issuances' || doc?.relationTo === 'reports') &&
     validRevisionProof(expected) &&
-    typeof doc.value === 'string' &&
-    /^[1-9][0-9]*$/.test(doc.value) &&
-    serialID(Number(doc.value))
+    rawDocID !== null &&
+    /^[1-9][0-9]*$/.test(rawDocID) &&
+    serialID(Number(rawDocID))
   )
     await preflightOfficialPublication(args.req, {
       collection: doc.relationTo,
-      documentID: Number(doc.value),
+      documentID: Number(rawDocID),
       action: 'publish',
       expected,
     })

@@ -40,7 +40,7 @@ export const deleteAccounts: Access = async ({ req }) => {
 
 async function authorizeChange(
   req: PayloadRequest,
-  data: { role?: unknown; disabled?: unknown },
+  data: { role?: unknown; disabled?: unknown; email?: unknown },
   target?: User,
 ) {
   if (isAccountProvisioning(req)) return
@@ -52,7 +52,10 @@ async function authorizeChange(
   if (target && actor.id === target.id) {
     const roleChanged = data.role !== undefined && data.role !== target.role
     const statusChanged = data.disabled !== undefined && data.disabled !== target.disabled
-    if (!roleChanged && !statusChanged) return
+    const emailChanged =
+      typeof data.email === 'string' &&
+      data.email.trim().toLowerCase() !== (target.email ?? '').trim().toLowerCase()
+    if (!roleChanged && !statusChanged && (!emailChanged || hasRole(actor.role, 'admin'))) return
   }
   if (
     !canManageRole(actor.role, target?.role ?? desiredRole) ||

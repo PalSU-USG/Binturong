@@ -50,6 +50,10 @@ const nextConfig: NextConfig = {
   },
   // The PDF verifier loads this package by resolved path inside a worker thread, which needs a real file path.
   serverExternalPackages: ['pdf-lib'],
+  outputFileTracingIncludes: {
+    '/api/**': ['./node_modules/pdf-lib/**/*'],
+    '/admin/**': ['./node_modules/pdf-lib/**/*'],
+  },
   reactStrictMode: true,
   redirects,
   turbopack: {
