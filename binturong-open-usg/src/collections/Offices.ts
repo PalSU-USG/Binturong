@@ -10,7 +10,26 @@ import { authenticated } from '@/access/authenticated'
 import { deleteDraftContent, readPublishedOrStaff } from '@/access/contentAccess'
 import { plainFields } from '@/admin/plainFields'
 import { protectDomainWrites } from './shared/protectDomainWrites'
-import { protectDomainReferences, validateDomainReferences } from './shared/protectDomainReferences'
+import {
+  protectDomainReferences,
+  referenceID,
+  validateDomainReferences,
+} from './shared/protectDomainReferences'
+
+/** Parents stay in the form's organization and never include the office being edited. */
+const parentOptions = ({
+  id,
+  data,
+}: {
+  id?: number | string
+  data?: { organization?: unknown }
+}) => {
+  const organization = referenceID(data?.organization)
+  return {
+    ...(id ? { id: { not_in: [id] } } : {}),
+    ...(organization ? { organization: { equals: organization } } : {}),
+  }
+}
 
 export const Offices: CollectionConfig = {
   slug: 'offices',
@@ -41,7 +60,13 @@ export const Offices: CollectionConfig = {
           required: true,
           index: true,
         },
-        { name: 'parent', type: 'relationship', relationTo: 'offices', index: true },
+        {
+          name: 'parent',
+          type: 'relationship',
+          relationTo: 'offices',
+          index: true,
+          filterOptions: parentOptions,
+        },
         { name: 'branch', type: 'select', options: ['executive', 'legislative', 'judicial'] },
       ],
       {

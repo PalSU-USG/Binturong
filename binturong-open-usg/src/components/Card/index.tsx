@@ -35,7 +35,7 @@ export const Card: React.FC<{
         'overflow-hidden border-t-2 border-brand pt-4 hover:cursor-pointer',
         className,
       )}
-      ref={card.ref}
+      ref={card}
     >
       <div className="relative w-full ">
         {metaImage && typeof metaImage !== 'string' && <Media resource={metaImage} size="33vw" />}
@@ -65,7 +65,7 @@ export const Card: React.FC<{
         )}
         {titleToUse && (
           <h3 className="m-0 font-heading text-[length:var(--text-record-title)] font-semibold leading-snug">
-            <Link className="text-link underline underline-offset-4" href={href} ref={link.ref}>
+            <Link className="text-link underline underline-offset-4" href={href} ref={link}>
               {titleToUse}
             </Link>
           </h3>

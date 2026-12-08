@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto'
 
 import config from '@/payload.config'
 import type { Post } from '@/payload-types'
-import { runSearch } from '@/search/query'
+import type { AdvancedSearchParams } from '@/search/params'
+import { runAdvancedSearch, runSearch, type SearchPage } from '@/search/query'
 import { createAccessFixtures, removeTestAccounts } from '../helpers/accessFixtures'
 import { syntheticContent } from '../helpers/contentFixtures'
 import { createRecordFixtures } from '../helpers/searchFixtures'
@@ -228,4 +229,337 @@ describe('public search query', () => {
       expect((await search(`resolved${tag}`, 'updates')).totalDocs).toBe(0)
     }
   })
+
+  describe('runAdvancedSearch', () => {
+  const advanced = (over: Partial<AdvancedSearchParams> = {}, now?: Date): Promise<SearchPage> =>
+    runAdvancedSearch(
+      payload,
+      {
+        q: `adv${tag}`,
+        type: 'all',
+        page: 1,
+        titleOnly: false,
+        postedBy: [],
+        newerThan: null,
+        olderThan: null,
+        order: 'relevance',
+        ...over,
+      },
+      now,
+    )
+
+  const markSearchRow = async (
+    id: number,
+    data: Record<string, unknown>,
+    relationTo: 'posts' | 'issuances' | 'reports' = 'posts',
+  ) =>
+    payload.db.updateOne({
+      collection: 'search',
+      where: { 'doc.relationTo': { equals: relationTo }, 'doc.value': { equals: id } },
+      data,
+    })
+
+  it('restricts matching to title only when titleOnly is set, with no fallback', async () => {
+    const needle = `Titleonly${tag}`
+    await post(`${needle} heading`)
+    await post(`Plain${tag} heading`, { meta: { description: needle } })
+    await post(`Other${tag}`, { slug: `${needle.toLowerCase()}-slug` })
+    // without titleOnly, `needle` also matches meta.description + slug
+    expect((await advanced({ q: needle })).totalDocs).toBe(3)
+    const titleOnly = await advanced({ q: needle, titleOnly: true })
+    expect(titleOnly.hits.map((h) => h.title)).toEqual([`${needle} heading`])
+    expect(titleOnly.totalDocs).toBe(1)
+    // no fallback to summary / meta / identifier / slug
+    expect((await advanced({ q: `${tag}-slug`.toLowerCase(), titleOnly: true })).totalDocs).toBe(0)
+    expect((await advanced({ q: `${tag}-slug`.toLowerCase() })).totalDocs).toBe(1)
+  })
+
+  it('filters postedBy to posts only, any-match multi-name, case-insensitive, unknown no-match', async () => {
+    const authorName = fixtures.users.publisher.name ?? ''
+    await post(`ByAuthor${tag} one`, { authors: [fixtures.users.publisher.id] })
+    await post(`ByAuthor${tag} two`, { authors: [fixtures.users.publisher.id] })
+    await post(`ByAuthor${tag} other`)
+    // posts only restriction
+    expect((await advanced({ q: `byauthor${tag}`, type: 'updates', postedBy: [authorName] })).totalDocs).toBe(2)
+    // case-insensitive + any-match multi-name + unknown names ignored alongside known
+    expect(
+      (await advanced({ q: `byauthor${tag}`, type: 'updates', postedBy: ['nobody', authorName.toUpperCase()] })).totalDocs,
+    ).toBe(2)
+    // unknown no-match
+    expect((await advanced({ q: `byauthor${tag}`, type: 'updates', postedBy: ['nobody'] })).totalDocs).toBe(0)
+    // LIKE-safe: wildcards in a name are literal
+    expect((await advanced({ q: `byauthor${tag}`, type: 'updates', postedBy: ['%', `${authorName}%`, `${authorName}_`] })).totalDocs).toBe(0)
+    // no user enumeration: matching by email is not matching by name
+    expect(
+      (await advanced({ q: `byauthor${tag}`, type: 'updates', postedBy: [fixtures.users.publisher.email ?? ''] })).totalDocs,
+    ).toBe(0)
+  })
+
+  it('applies postedBy before pagination', async () => {
+    const authorName = fixtures.users.publisher.name ?? ''
+    const stamp = new Date(Date.now() - DAY).toISOString()
+    for (let i = 0; i < 14; i++)
+      await post(`PagedAuthor${tag} item ${i}`, { authors: [fixtures.users.publisher.id], publishedAt: stamp })
+    for (let i = 0; i < 5; i++) await post(`PagedAuthor${tag} noise ${i}`, { publishedAt: stamp })
+    const page1 = await advanced({ q: `pagedauthor${tag}`, type: 'updates', postedBy: [authorName], page: 1 })
+    const page2 = await advanced({ q: `pagedauthor${tag}`, type: 'updates', postedBy: [authorName], page: 2 })
+    expect(page1.totalDocs).toBe(14)
+    expect(page1.totalPages).toBe(2)
+    expect(page1.hits).toHaveLength(12)
+    expect(page2.hits).toHaveLength(2)
+    expect(new Set([...page1.hits, ...page2.hits].map((h) => h.href)).size).toBe(14)
+  })
+
+  it('postedBy is a no-op for issuances/reports and type=all still includes nonposts', async () => {
+    await post(`Mixed${tag} update`, { authors: [fixtures.users.publisher.id] })
+    const issuance = await records.issuance({ title: `Mixed${tag} issuance`, identifier: `MX-${tag}` })
+    const report = await records.report({ title: `Mixed${tag} report`, identifier: `MX-${tag}` })
+    const now = new Date().toISOString()
+    await payload.db.create({
+      collection: 'search',
+      data: {
+        doc: { relationTo: 'issuances', value: issuance.id },
+        title: `Mixed${tag} issuance`,
+        slug: issuance.slug,
+        identifier: `MX-${tag}`,
+        sortAt: now,
+        publishedAt: now,
+      },
+    })
+    await payload.db.create({
+      collection: 'search',
+      data: {
+        doc: { relationTo: 'reports', value: report.id },
+        title: `Mixed${tag} report`,
+        slug: report.slug,
+        identifier: `MX-${tag}`,
+        sortAt: now,
+        publishedAt: now,
+      },
+    })
+    const noName = await advanced({ q: `mixed${tag}`, type: 'all', postedBy: ['nobody'] })
+    const labels = noName.hits.map((h) => h.label).sort()
+    // unknown postedBy removes posts only; nonposts are not filtered by postedBy
+    expect(labels).toEqual(['Issuance', 'Report'])
+    expect(noName.hits.some((h) => h.label === 'Update')).toBe(false)
+    // postedBy for a real author keeps matching posts + still includes nonposts
+    const withName = await advanced({ q: `mixed${tag}`, type: 'all', postedBy: [fixtures.users.publisher.name ?? ''] })
+    expect(withName.hits.map((h) => h.label).sort()).toEqual(['Issuance', 'Report', 'Update'])
+    // type=issuances is unaffected by postedBy
+    expect((await advanced({ q: `mixed${tag}`, type: 'issuances', postedBy: ['nobody'] })).totalDocs).toBe(1)
+    expect((await advanced({ q: `mixed${tag}`, type: 'reports', postedBy: ['nobody'] })).totalDocs).toBe(1)
+  })
+
+  it('applies an inclusive publishedAt range; null publishedAt excluded; invalid range no results; invalid dates ignored', async () => {
+    const a = await post(`Range${tag} a`, { publishedAt: '2026-06-01T00:00:00.000Z' })
+    await post(`Range${tag} b`, { publishedAt: '2026-06-15T12:00:00.000Z' })
+    const c = await post(`Range${tag} c`, { publishedAt: '2026-07-01T00:00:00.000Z' })
+    await post(`Range${tag} out`, { publishedAt: '2026-08-01T00:00:00.000Z' })
+    const nullPost = await post(`Range${tag} null`, { publishedAt: '2026-06-15T12:00:00.000Z' })
+    await markSearchRow(nullPost.id, { publishedAt: null })
+    const inRange = await advanced({ q: `range${tag}`, newerThan: '2026-06-01', olderThan: '2026-07-01' })
+    const titles = inRange.hits.map((h) => h.title).sort()
+    expect(titles).toEqual([`Range${tag} a`, `Range${tag} b`, `Range${tag} c`].sort())
+    expect(a.id).toBeTruthy()
+    expect(c.id).toBeTruthy() // boundary `publishedAt == olderThan` is inclusive
+    // null publishedAt excluded from range
+    expect((await advanced({ q: `range${tag} null`, newerThan: '2026-06-01' })).totalDocs).toBe(0)
+    // invalid range -> no results
+    expect((await advanced({ q: `range${tag}`, newerThan: '2026-07-02', olderThan: '2026-06-01' })).totalDocs).toBe(0)
+    // invalid dates ignored
+    const noBounds = await advanced({ q: `range${tag}`, newerThan: 'not-a-date', olderThan: '2026-99-99' })
+    expect(noBounds.totalDocs).toBe(5)
+  })
+
+  it('orders relevance by -sortAt,-id and date by publishedAt desc + id desc', async () => {
+    const stamp = '2026-06-10T00:00:00.000Z'
+    const first = await post(`Order${tag} item`, { publishedAt: stamp })
+    const second = await post(`Order${tag} item`, { publishedAt: stamp })
+    await post(`Order${tag} newest`, { publishedAt: '2026-06-11T00:00:00.000Z' })
+    // relevance order preserves current -sortAt,-id
+    const relevance = await advanced({ q: `order${tag}`, order: 'relevance' })
+    expect(relevance.hits[0].title).toBe(`Order${tag} newest`)
+    const byDate = await advanced({ q: `order${tag}`, order: 'date' })
+    expect(byDate.hits[0].title).toBe(`Order${tag} newest`)
+    // tie on equal publishedAt -> id descending
+    const tied = await advanced({ q: `order${tag} item`, order: 'date' })
+    expect(tied.hits).toHaveLength(2)
+    expect(first.id).toBeLessThan(second.id)
+    // higher id first on tie
+    expect(tied.hits[0].href).toBe(`/posts/${second.slug}`)
+    expect(tied.hits[1].href).toBe(`/posts/${first.slug}`)
+  })
+
+  it('order=date puts missing publishedAt last, publishedAt desc + id desc, preserves totals/pagination', async () => {
+    const q = `nullorder${tag}`
+    await post(`NullOrder${tag} dated old`, { publishedAt: '2026-06-01T00:00:00.000Z' })
+    await post(`NullOrder${tag} dated new`, { publishedAt: '2026-06-03T00:00:00.000Z' })
+    const nullPost = await post(`NullOrder${tag} undated`, { publishedAt: '2026-06-02T00:00:00.000Z' })
+    await markSearchRow(nullPost.id, { publishedAt: null })
+    const result = await advanced({ q, order: 'date' })
+    expect(result.totalDocs).toBe(3)
+    expect(result.totalPages).toBe(1)
+    // publishedAt desc...
+    expect(result.hits[0].title).toBe(`NullOrder${tag} dated new`)
+    // ...missing dates last
+    expect(result.hits[result.hits.length - 1].title).toBe(`NullOrder${tag} undated`)
+    expect(result.hits[result.hits.length - 1].publishedAt).toBeNull()
+    // relevance unchanged when order=relevance
+    expect((await advanced({ q, order: 'relevance' })).totalDocs).toBe(3)
+  })
+
+  it('order=date totals/pagination past-end stable (PAGE_SIZE=12)', async () => {
+    const q = `pagednull${tag}`
+    const stamp = new Date(Date.now() - DAY).toISOString()
+    for (let i = 0; i < 14; i++) await post(`PagedNull${tag} item ${i}`, { publishedAt: stamp })
+    const first = await advanced({ q, order: 'date', page: 1 })
+    const second = await advanced({ q, order: 'date', page: 2 })
+    const past = await advanced({ q, order: 'date', page: 99 })
+    expect(first.totalDocs).toBe(14)
+    expect(first.totalPages).toBe(2)
+    expect(first.hits).toHaveLength(12)
+    expect(second.hits).toHaveLength(2)
+    expect(new Set([...first.hits, ...second.hits].map((h) => h.href)).size).toBe(14)
+    expect(past.hits).toEqual([])
+    expect(past.totalDocs).toBe(14)
+    expect(past.totalPages).toBe(2)
+  })
+
+  it('postedBy no-op for nonposts does not query posts when posts not in collections', async () => {
+    const issuance = await records.issuance({ title: `NoPosts${tag} issuance`, identifier: `NP-${tag}` })
+    const now = new Date().toISOString()
+    await payload.db.create({
+      collection: 'search',
+      data: {
+        doc: { relationTo: 'issuances', value: issuance.id },
+        title: `NoPosts${tag} issuance`,
+        slug: issuance.slug,
+        identifier: `NP-${tag}`,
+        sortAt: now,
+        publishedAt: now,
+      },
+    })
+    const findSpy = vi.spyOn(payload, 'find')
+    try {
+      const result = await advanced({ q: `noposts${tag}`, type: 'issuances', postedBy: ['nobody'] })
+      expect(result.totalDocs).toBe(1)
+      // matchingPostIds not called: no extra posts query, no users query
+      const calls = findSpy.mock.calls.map(([args]) => args as { collection?: string; req?: unknown; pagination?: boolean; limit?: number; select?: unknown })
+      expect(calls.some((c) => c.collection === 'users')).toBe(false)
+      expect(
+        calls.some(
+          (c) =>
+            c.collection === 'posts' &&
+            !('req' in (c as Record<string, unknown>)) &&
+            c.pagination === false &&
+            c.limit === 0 &&
+            c.select === undefined,
+        ),
+      ).toBe(false)
+    } finally {
+      findSpy.mockRestore()
+    }
+  })
+
+  it('postedBy applies to posts only; type=all still includes nonposts; no users query', async () => {
+    await post(`TypeAll${tag} update`, { authors: [fixtures.users.publisher.id] })
+    const findSpy = vi.spyOn(payload, 'find')
+    try {
+      const result = await advanced({ q: `typeall${tag}`, type: 'all', postedBy: ['nobody'] })
+      // unknown postedBy removes posts; nonposts unaffected; type=all retained
+      expect(result.hits.some((h) => h.title === `TypeAll${tag} update`)).toBe(false)
+      expect(findSpy.mock.calls.some(([args]) => (args as { collection?: string }).collection === 'users')).toBe(false)
+    } finally {
+      findSpy.mockRestore()
+    }
+  })
+
+  it('inverted and null ranges', async () => {
+    await post(`RangeNull${tag} a`, { publishedAt: '2026-06-15T12:00:00.000Z' })
+    const q = `rangenull${tag}`
+    // inverted range -> no results (not an error)
+    expect((await advanced({ q, newerThan: '2026-07-02', olderThan: '2026-06-01' })).totalDocs).toBe(0)
+    // null bounds ignored
+    expect((await advanced({ q, newerThan: null, olderThan: null })).totalDocs).toBe(1)
+    // invalid dates ignored
+    expect((await advanced({ q, newerThan: 'not-a-date', olderThan: '2026-99-99' })).totalDocs).toBe(1)
+    // a null-publishedAt row is excluded once a bound is active
+    const nullPost = await post(`RangeNull${tag} null`, { publishedAt: '2026-06-15T12:00:00.000Z' })
+    await markSearchRow(nullPost.id, { publishedAt: null })
+    expect((await advanced({ q: `rangenull${tag}`, newerThan: '2026-06-01' })).totalDocs).toBe(1)
+    expect((await advanced({ q: `rangenull${tag}`, olderThan: '2026-12-31' })).totalDocs).toBe(1)
+    // order=date includes nulls when no range...
+    expect((await advanced({ q: `rangenull${tag}`, order: 'date' })).totalDocs).toBe(2)
+  })
+
+  it('preserves totals/pagination and past-end behavior', async () => {
+    const stamp = new Date(Date.now() - DAY).toISOString()
+    for (let i = 0; i < 14; i++) await post(`PagedAdv${tag} item ${i}`, { publishedAt: stamp })
+    const first = await advanced({ q: `pagedadv${tag}`, page: 1 })
+    const second = await advanced({ q: `pagedadv${tag}`, page: 2 })
+    const past = await advanced({ q: `pagedadv${tag}`, page: 99 })
+    expect(first.totalDocs).toBe(14)
+    expect(first.totalPages).toBe(2)
+    expect(first.hits).toHaveLength(12)
+    expect(second.hits).toHaveLength(2)
+    expect(past.hits).toEqual([])
+    expect(past.totalDocs).toBe(14)
+    expect(past.totalPages).toBe(2)
+  })
+
+  it('preserves summaryFallback for stale null summary', async () => {
+    const doc = await post(`Summary${tag} note`, { meta: { description: `fallback${tag} summary text` } })
+    await markSearchRow(doc.id, { summary: null })
+    const result = await advanced({ q: `summary${tag}` })
+    expect(result.hits).toHaveLength(1)
+    expect(result.hits[0].summary).toBeTruthy()
+  })
+
+  it('keeps published-only, slug-required, canonical results', async () => {
+    await post(`PubOnly${tag} draft`, {}, false)
+    const gone = await post(`PubOnly${tag} withdrawn`)
+    await payload.update({
+      collection: 'posts',
+      id: gone.id,
+      data: { _status: 'draft' },
+      user: { ...fixtures.users.publisher, collection: 'users' },
+      overrideAccess: false,
+      context,
+    })
+    const slugless = await post(`PubOnly${tag} slugless`, { slug: `pubonly-${tag}-slugless` })
+    await markSearchRow(slugless.id, { slug: null })
+    const shown = await post(`PubOnly${tag} shown`, { slug: `pubonly-${tag}-shown` })
+    const result = await advanced({ q: `pubonly${tag}` })
+    expect(result.hits.map((h) => h.title)).toEqual([`PubOnly${tag} shown`])
+    expect(result.hits[0].href).toBe(`/posts/pubonly-${tag}-shown`)
+    expect(shown).toBeTruthy()
+    expect(JSON.stringify(result.hits)).not.toMatch(/\/api\/|documents/)
+  })
+
+  it('treats wildcards and SQL-like text as literal data', async () => {
+    await post(`WildAdv${tag} sample`)
+    // `wildadv${tag}%` / `wildadv${tag}_` -> trailing wildcard stripped by cleanQueryText, still matches the real term
+    expect((await advanced({ q: `wildadv${tag}%` })).totalDocs).toBe(1)
+    expect((await advanced({ q: `wildadv${tag}_` })).totalDocs).toBe(1)
+    expect((await advanced({ q: `WildAdv${tag}% sample` })).totalDocs).toBe(1)
+    expect((await advanced({ q: `W_ldAdv${tag}` })).totalDocs).toBe(0)
+    expect((await advanced({ q: `Wi%dAdv${tag}` })).totalDocs).toBe(0)
+    expect((await advanced({ q: `nomatch${tag}%` })).totalDocs).toBe(0)
+    for (const hostile of ["'; drop table search; --", '<script>alert(1)</script>', `${tag}' or '1'='1`, `%nomatch${tag}%`, `_nomatch${tag}_`])
+      expect((await advanced({ q: hostile })).totalDocs).toBe(0)
+    // still works afterwards
+    expect((await advanced({ q: `wildadv${tag}` })).totalDocs).toBe(1)
+    // safe no-throw on emoji
+    await expect(advanced({ q: '😀😀' })).resolves.toMatchObject({ totalDocs: 0 })
+  })
+
+  it('is bounded to MAX_WORDS=8', async () => {
+    const words = Array.from({ length: 9 }, (_, i) => `w${i}x${tag}`)
+    await post(`${words.join(' ')} tail${tag}`)
+    // all eight counted words match; a ninth word would have to also match but is ignored
+    const eight = words.slice(0, 8).join(' ')
+    expect((await advanced({ q: eight })).totalDocs).toBe(1)
+    expect((await advanced({ q: `${eight} nope${tag}` })).totalDocs).toBe(1) // 9th word sliced off by MAX_WORDS
+  })
+})
 })

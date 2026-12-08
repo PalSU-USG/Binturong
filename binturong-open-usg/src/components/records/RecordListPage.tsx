@@ -70,7 +70,7 @@ export async function RecordListPage({
       title={title}
       trail={title === fallback.label ? [] : [...trail, { label: title }]}
     >
-      <div className="pt-6 pb-16">
+      <div className="pt-6">
         <RecordFilters action={basePath} filters={filters} withType={withType} years={years} />
         {list.notices.length > 0 && (
           <ul className="mt-4" role="status">

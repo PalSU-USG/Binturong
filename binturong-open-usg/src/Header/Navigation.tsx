@@ -1,36 +1,12 @@
-import { SearchIcon } from 'lucide-react'
-import Link from 'next/link'
 import { draftMode } from 'next/headers'
 import React from 'react'
 
 import { getCachedGlobal } from '@/utilities/getGlobals'
 import { PrimaryNavigation } from './PrimaryNavigation'
+import { MinimalNavigation } from './MinimalNavigation'
 import { resolveNavigation } from './resolveNavigation'
 
-export function MinimalNavigation({ unavailable = false }: { unavailable?: boolean }) {
-  return (
-    <nav aria-label="Primary" className="site-nav">
-      <div className="site-nav-bar">
-        <ul className="site-nav-list site-nav-minimal">
-          <li className="site-nav-item">
-            <Link className="site-nav-link" href="/">
-              Home
-            </Link>
-          </li>
-        </ul>
-        <Link className="site-nav-link site-nav-search gap-1.5" href="/search">
-          <SearchIcon aria-hidden="true" className="size-4 shrink-0" />
-          <span>Search</span>
-        </Link>
-      </div>
-      {unavailable && (
-        <p className="site-nav-notice">
-          Navigation is unavailable right now. Home and Search still work.
-        </p>
-      )}
-    </nav>
-  )
-}
+export { MinimalNavigation }
 
 /** Empty configuration and failed reads are different states; neither falls back to draft data. */
 export async function HeaderNavigation() {

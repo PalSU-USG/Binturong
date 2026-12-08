@@ -31,19 +31,31 @@ const collectionLabels = {
 
 const Title: React.FC = () => <span>Dashboard</span>
 
+/** `me` returns the full user document; the package type only names id and email. */
+type AdminUser = PayloadMeUser & { name?: string | null }
+
+const displayName = (user: AdminUser): string => {
+  const name = typeof user?.name === 'string' ? user.name.trim() : ''
+  return name ? `${name} (${user.email})` : (user?.email ?? '')
+}
+
 export const AdminBar: React.FC<{
   adminBarProps?: PayloadAdminBarProps
 }> = (props) => {
   const { adminBarProps } = props || {}
   const segments = useSelectedLayoutSegments()
   const [show, setShow] = useState(false)
+  const [user, setUser] = useState<AdminUser>()
   const collection = (
     collectionLabels[segments?.[1] as keyof typeof collectionLabels] ? segments[1] : 'pages'
   ) as keyof typeof collectionLabels
   const router = useRouter()
+  const cmsURL = getClientSideURL()
 
-  const onAuthChange = React.useCallback((user: PayloadMeUser) => {
-    setShow(Boolean(user?.id))
+  const onAuthChange = React.useCallback((me: PayloadMeUser) => {
+    const current = me as AdminUser
+    setUser(current ?? null)
+    setShow(Boolean(current?.id))
   }, [])
 
   return (
@@ -53,7 +65,17 @@ export const AdminBar: React.FC<{
         hidden: !show,
       })}
     >
-      <div className="container">
+      <div className="container flex flex-wrap items-center gap-x-4">
+        {user?.id && (
+          <a
+            className="text-white"
+            href={`${cmsURL}/admin/collections/users/${user.id}`}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            Welcome, {displayName(user)}
+          </a>
+        )}
         <PayloadAdminBar
           {...adminBarProps}
           className="py-2 text-white"
@@ -62,7 +84,8 @@ export const AdminBar: React.FC<{
             logo: 'text-white',
             user: 'text-white',
           }}
-          cmsURL={getClientSideURL()}
+          cmsURL={cmsURL}
+          userProps={{ style: { display: 'none' } }}
           collectionSlug={collection}
           collectionLabels={{
             plural: collectionLabels[collection]?.plural || 'Pages',
@@ -78,8 +101,11 @@ export const AdminBar: React.FC<{
           }}
           style={{
             backgroundColor: 'transparent',
+            flex: '1 1 auto',
+            minWidth: 0,
             padding: 0,
             position: 'relative',
+            width: 'auto',
             zIndex: 'unset',
           }}
         />

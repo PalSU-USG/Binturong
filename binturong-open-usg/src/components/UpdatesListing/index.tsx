@@ -55,7 +55,7 @@ export async function UpdatesListing({ page }: { page: number }) {
       title="Latest updates"
       trail={page > 1 ? [{ label: `Page ${page}` }] : []}
     >
-      <div className="pt-6 pb-16">
+      <div className="pt-6">
         {entries.length === 0 ? (
           <p role="status">No updates have been published yet.</p>
         ) : (

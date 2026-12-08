@@ -3,8 +3,9 @@ import React from 'react'
 
 import { matchPath } from '@/Header/currentPath'
 import type { NavItem } from '@/Header/resolveNavigation'
+import { mergeSectionPages } from '@/Header/sectionPages'
 
-/** Reuses the resolved Header group; there is no second CMS copy of the menu. */
+/** Reuses the resolved Header group and fills in pages the CMS row does not list yet. */
 export function SectionIndex({
   section,
   currentPath,
@@ -16,7 +17,10 @@ export function SectionIndex({
   currentLabel?: string
   review?: boolean
 }) {
-  const children = section.children.filter((child) => child.available || review)
+  const children = mergeSectionPages(
+    section.section,
+    section.children.filter((child) => child.available || review),
+  )
   if (!children.length) return null
   const exact = children.some((child) => matchPath(child.href, currentPath) === 'page')
   // A menu whose only entry is the page you are on gives no way to go anywhere.

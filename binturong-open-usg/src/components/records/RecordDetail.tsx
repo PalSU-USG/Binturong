@@ -31,7 +31,7 @@ export function RecordDetail({
   const main = facts?.main
   const versions = facts?.versions ?? []
   return (
-    <article className="pt-6 pb-16">
+    <article className="pt-6">
 
       <RecordMetadata
         items={[

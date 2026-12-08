@@ -25,7 +25,7 @@ export function PlainPage({
   return (
     <div role={role}>
       <PageHeader crumbs={[{ label: 'Home', href: '/' }, ...crumbs]} intro={intro} title={title} />
-      {children ? <div className="container pt-6 pb-16">{children}</div> : null}
+      {children ? <div className="container pt-6">{children}</div> : null}
     </div>
   )
 }

@@ -39,7 +39,7 @@ export async function TransparencyOverview() {
       title="Transparency"
       trail={[]}
     >
-      <div className="pt-2 pb-16">
+      <div className="pt-2">
         {sections.map((s, i) => {
           const list = lists[i]!
           return (

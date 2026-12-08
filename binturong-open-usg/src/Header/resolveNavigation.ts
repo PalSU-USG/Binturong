@@ -1,5 +1,6 @@
 import type { Header } from '@/payload-types'
 import { resolveLink, type LinkInput } from '@/utilities/resolveLink'
+import { mergeSectionPages } from './sectionPages'
 
 export { resolveLink }
 
@@ -44,7 +45,11 @@ export function resolveNavigation(
       const link = toLink(child, childIndex, review)
       return link ? [link] : []
     })
-    items.push({ ...parent, section: row.section ?? null, children })
+    items.push({
+      ...parent,
+      section: row.section ?? null,
+      children: mergeSectionPages(row.section ?? null, children),
+    })
   })
   return items
 }

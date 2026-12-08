@@ -158,3 +158,17 @@ and data, index relevant predicates, and compare measured results. Use `(select 
 only where Supabase identity exists and the expression is independent of the current row.
 Treat `SECURITY DEFINER` as a privilege boundary requiring explicit review, not a routine
 performance fix.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `PalSU-USG/Binturong`. See `docs/agents/issue-tracker.md`. (no-git; `gh` issue ops require explicit permission.)
+
+### Triage labels
+
+Five canonical roles: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+single-context. See `docs/agents/domain.md`. `GLOSSARY.md`; `docs/adr/`.

@@ -61,6 +61,37 @@ describe('Breadcrumbs', () => {
 })
 
 describe('SectionIndex', () => {
+  it('keeps_organizational_chart_available_across_government_pages', () => {
+    const government = { ...section, section: 'government' as const, children: [link('o', 'Offices', '/government/offices')] }
+    const html = renderToStaticMarkup(SectionIndex({ section: government, currentPath: '/government/offices' }))
+    expect(html).toContain('href="/government/organizational-chart"')
+    expect(html).toContain('Organizational chart')
+    expect(html).toContain('href="/government/offices"')
+    expect(html).toContain('href="/government/participating-csgs"')
+  })
+  it('lists_every_transparency_page_even_when_the_header_row_is_partial', () => {
+    const transparency = { ...section, section: 'transparency' as const, children: [link('f', 'Financial Reports', '/transparency/financial-reports')] }
+    const html = renderToStaticMarkup(SectionIndex({ section: transparency, currentPath: '/transparency/financial-reports' }))
+    expect(html).toContain('href="/transparency"')
+    expect(html).toContain('href="/transparency/financial-reports"')
+    expect(html).toContain('href="/transparency/accomplishment-reports"')
+    expect(html.match(/href="\/transparency\/financial-reports"/g)).toHaveLength(1)
+  })
+  it('lists_every_archives_group_and_keeps_cms_only_rows', () => {
+    const archives = { ...section, section: 'archives' as const, children: [link('e', 'Executive', '/archives/executive'), link('x', 'External archive', 'https://example.invalid/archive')] }
+    const html = renderToStaticMarkup(SectionIndex({ section: archives, currentPath: '/archives/legislative' }))
+    for (const href of ['/archives', '/archives/executive', '/archives/legislative', '/archives/judicial', '/archives/participating-csgs']) expect(html).toContain(`href="${href}"`)
+    expect(html).toContain('https://example.invalid/archive')
+  })
+  it('does_not_duplicate_organizational_chart_when_header_already_has_it', () => {
+    const government = {
+      ...section,
+      section: 'government' as const,
+      children: [link('c', 'Organizational chart', '/government/organizational-chart')],
+    }
+    const html = renderToStaticMarkup(SectionIndex({ section: government, currentPath: '/government/offices' }))
+    expect(html.match(/href="\/government\/organizational-chart"/g)).toHaveLength(1)
+  })
   it('matches_exact_paths_not_prefixes_and_ignores_external_links', () => {
     const html = renderToStaticMarkup(SectionIndex({ section, currentPath: '/posts' }))
     expect(html).toContain('aria-label="Latest Updates section"')
@@ -84,7 +115,7 @@ describe('SectionIndex', () => {
     expect(html).not.toMatch(/<a[^>]*>Pending/)
   })
   it('renders_nothing_without_available_children', () => {
-    expect(SectionIndex({ section: { ...section, children: [] }, currentPath: '/' })).toBeNull()
+    expect(SectionIndex({ section: { ...section, section: null, children: [] }, currentPath: '/' })).toBeNull()
   })
 })
 
