@@ -367,11 +367,11 @@ export default function SiteManagementClient({ data }: { data: SiteManagementDat
         {...({ closedby: 'any' } as Record<string, string>)}
       >
         <div className="site-mgmt__dialog-header">
-          <h1 id="site-mgmt-modal-title">
+          <h2 id="site-mgmt-modal-title">
             {modal === 'requests' && 'Access requests'}
             {modal === 'invite' && 'Invite staff by campus email'}
             {modal === 'recordTypes' && 'Record types'}
-          </h1>
+          </h2>
           <button
             type="button"
             className="site-mgmt__close"

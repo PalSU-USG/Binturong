@@ -397,3 +397,50 @@ body {
 .usg-google-sso button {
   min-height: 44px;
 }
+
+// Review saved revision drawer: consistent spacing, inputs, and action alignment.
+.domain-review {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-bottom: 1.5rem;
+
+  h3 {
+    margin: 0.75rem 0 0;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  #domain-schedule-date {
+    width: 100%;
+    max-width: 22rem;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border: 1px solid var(--usg-btn-border);
+    border-radius: 6px;
+    background: var(--usg-surface);
+    color: var(--usg-text);
+    font: inherit;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--usg-border);
+    border-radius: 6px;
+    background: var(--usg-surface);
+  }
+}

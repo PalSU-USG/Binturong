@@ -319,7 +319,7 @@
     padding: 1rem 1.25rem;
     border-bottom: 1px solid var(--usg-divider);
 
-    h1 {
+    h2 {
       margin: 0;
       font-size: 1.125rem;
       font-weight: 700;
@@ -330,17 +330,17 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    min-width: 44px;
+    min-height: 44px;
     border: 1px solid var(--usg-btn-border);
-    border-radius: 4px;
+    border-radius: 6px;
     background: var(--usg-surface);
     color: var(--usg-text);
     cursor: pointer;
   }
 
   &__dialog-body {
-    padding: 1rem;
+    padding: 1rem 1.25rem 1.25rem;
   }
 
   &__request-list {
