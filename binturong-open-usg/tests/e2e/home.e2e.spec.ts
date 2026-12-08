@@ -189,11 +189,22 @@ test.describe('Front page', () => {
     expect(hero!.height).toBeLessThanOrEqual(900 * 0.55)
     const search = page.locator('section[aria-labelledby="home-statement"]').getByRole('searchbox')
     await expect(search).toBeVisible()
-    await page.setViewportSize({ width: 400, height: 641 })
-    await expect(search).toBeInViewport()
-    await expect(
-      page.getByRole('main').getByRole('link', { name: 'Executive orders', exact: true }),
-    ).toBeInViewport()
+    const shortcuts = ['Executive orders', 'Financial reports', 'Offices'].map((name) =>
+      page.getByRole('main').getByRole('link', { name, exact: true }),
+    )
+    for (const viewport of [
+      { width: 1920, height: 720 },
+      { width: 400, height: 641 },
+    ]) {
+      await page.setViewportSize(viewport)
+      await expect(search).toBeInViewport()
+      for (const shortcut of shortcuts) await expect(shortcut).toBeInViewport({ ratio: 1 })
+      const input = (await search.boundingBox())!
+      const firstShortcut = (await shortcuts[0].boundingBox())!
+      expect(firstShortcut.x).toBeCloseTo(input.x, 0)
+      expect(firstShortcut.y - (input.y + input.height)).toBeGreaterThanOrEqual(0)
+      expect(firstShortcut.y - (input.y + input.height)).toBeLessThanOrEqual(12)
+    }
     await page.setViewportSize({ width: 1280, height: 900 })
     const shotDir = process.env.HOME_SCREENSHOT_DIR
     if (shotDir) {

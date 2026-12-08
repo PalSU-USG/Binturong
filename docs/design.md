@@ -229,6 +229,9 @@ page.
 
 The hero establishes PalSU identity. It must not consume the majority of the page or push official
 information below several screens of decorative content.
+Center the search group below the campus photo and statement. Align the three shortcuts with the
+search field on the next row. Keep the group visible on the first screen of a phone or a short
+desktop viewport.
 
 ## Latest Updates layout
 

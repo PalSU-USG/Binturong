@@ -57,10 +57,10 @@ const taskShortcuts = [
 export function QuickAccessStrip() {
   return (
     <section aria-label="Search and direct tasks" className="border-b border-border bg-card">
-      <div className="container flex flex-col gap-3 py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+      <div className="mx-auto grid max-w-3xl gap-1 px-4 py-4 sm:px-8 sm:py-5">
         <form
           action="/search"
-          className="flex w-full max-w-xl items-center gap-2"
+          className="flex min-w-0 items-center gap-2"
           method="get"
           role="search"
         >

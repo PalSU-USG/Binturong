@@ -30,7 +30,7 @@ export function HomePage({ data }: { data: HomeData }) {
       {/* Full-bleed campus gate hero with a flush bottom deep-rust statement band so the gate
           arch and buntings read cleanly above it while keeping 8.4:1 text contrast. */}
       <section aria-labelledby="home-statement">
-        <div className="home-campus-hero relative isolate flex min-h-[clamp(16rem,36vw,32rem)] items-end pt-36 lg:min-h-[clamp(22rem,36vw,32rem)]">
+        <div className="home-campus-hero relative isolate flex min-h-[clamp(16rem,36vw,32rem)] items-end pt-36 lg:min-h-[clamp(22rem,50svh,32rem)]">
           <Image
             alt=""
             className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_28%]"
