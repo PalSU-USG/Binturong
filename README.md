@@ -38,7 +38,7 @@ Versions come from `binturong-open-usg/package.json`.
 | Next.js | 16.3.3 |
 | React | 19.2.6 |
 | TypeScript | 5.7.3 |
-| Tailwind CSS | 4.3.3 |
+| Tailwind CSS | `^4.1.18` (`4.3.3` locked) |
 | Database | PostgreSQL through `@payloadcms/db-postgres` (local Supabase runs 17.6) |
 | Tests | Vitest 4.0.18 (integration), Playwright 1.58.2 (browser) |
 | Node.js | 22.x |
