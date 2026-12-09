@@ -1,12 +1,12 @@
-# Binturong
+# ![Binturong — Palawan State University, University Student Government](docs/assets/binturong-readme.jpg)
 
-Binturong is the public website and content management system for the University Student Government (USG) of Palawan State University (PalSU). One application serves both the public site and the staff admin.
+Binturong is the official website and publishing workspace for the University Student Government of Palawan State University. Students can find services, announcements, and government records. Staff can manage and publish that content through Payload CMS.
 
-**Status: in development. Nothing is deployed.** There is no production or staging site, and the hosted Supabase project is paused. The repository runs locally only.
+[Live site](https://binturong-xi.vercel.app) · [Local setup](#local-setup) · [Contributing](#contributing) · [Documentation](#documentation)
 
-## What it does
+## Portal and staff workspace
 
-Public site:
+### Public portal
 
 - Updates (posts) and pages
 - Student services
@@ -14,18 +14,19 @@ Public site:
 - Transparency section
 - Government directory: offices, organizations, people
 - Search across published content
-- Private documents (PDFs) held in private storage and delivered through the app
+- Published records and signed PDFs, with document access managed by the portal
 
-Staff admin, built on the Payload admin panel:
+### Staff workspace
 
 - Role-based editing with four roles: `editor`, `publisher`, `admin`, `super_admin`
 - Editors save drafts. Publishers and higher roles publish, withdraw, restore and schedule.
 - Published pages and posts cannot be hard-deleted.
 - Public requests see published content only. Preview requires a signed-in staff account.
+- Staff Google sign-in uses Supabase Auth.
 
 The roles and publishing rules are enforced on the server. See [binturong-open-usg/AGENTS.md](binturong-open-usg/AGENTS.md) for the invariants.
 
-Parts of the app still contain Payload website-template content. Check the code and [plans/product-alignment.md](plans/product-alignment.md) before treating any template page as a requirement.
+For product scope and remaining work, see the [product alignment record](plans/product-alignment.md).
 
 ## Stack
 
@@ -37,10 +38,10 @@ Versions come from `binturong-open-usg/package.json`.
 | Next.js | 16.3.3 |
 | React | 19.2.6 |
 | TypeScript | 5.7.3 |
-| Tailwind CSS | 4.x |
+| Tailwind CSS | 4.3.3 |
 | Database | PostgreSQL through `@payloadcms/db-postgres` (local Supabase runs 17.6) |
 | Tests | Vitest 4.0.18 (integration), Playwright 1.58.2 (browser) |
-| Node.js | 20.18.1 or newer; the setup was verified on 22.22.3 |
+| Node.js | 22.x |
 
 ## Repository layout
 
@@ -157,17 +158,14 @@ The binding rules are in [AGENTS.md](AGENTS.md) and [docs/engineering-workflow.m
 - Never commit `.env*` files, secrets, private uploads or production exports. Use synthetic data in tests.
 - For UI work, read [docs/design.md](docs/design.md) first.
 
-## Project status
+## Deployments
 
-Integrated on the local `dev` branch: account roles and publishing access, domain content types, private document storage, public search, navigation, record sections, and the code-owned home page. The current checkpoint and open follow-ups are in [plans/product-alignment.md](plans/product-alignment.md).
+| Environment | Branch | Access |
+| --- | --- | --- |
+| [Production](https://binturong-xi.vercel.app) | `main` | Public portal and staff sign-in |
+| [Preview](https://binturong-preview.vercel.app) | `dev` | Vercel sign-in required |
 
-Pending:
-
-- Admin usability work, then integration of its migration
-- Owner-supplied content: brand seal, logo, palette, section introductions, office branches and commission data
-- Moving the hosted Supabase database onto the migration history. Hosted baseline adoption has not been done, and the hosted project is paused.
-- Production storage bucket, rate limiting for document downloads, and real document uploads
-- Any deployment
+See the [production runbook](docs/production-runbook.md) for environment setup, deployment checks, and recovery.
 
 ## Documentation
 
