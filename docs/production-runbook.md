@@ -368,6 +368,22 @@ first deploy (on production, use the production admin and clearly fake test cont
    example, `20261020_060134_account_auth_revision` drops `users.auth_revision`).
 4. Record what happened, which deployment is live, and the migration state in the checkpoint.
 
+### Planned maintenance
+
+1. Before planned downtime, set the server-only `MAINTENANCE_MODE=1` on the
+   intended Vercel environment and create a fresh deployment. Test the switch
+   in Preview first. Deploy while the database is still online because the
+   build runs Payload migrations and queries it.
+2. Confirm the target deployment serves the branded notice with HTTP 503 and
+   `Cache-Control: no-store`. The switch also returns 503 for admin, auth,
+   cron, and API requests. API requests and non-read methods receive JSON.
+3. After maintenance, unset the variable or set it to `0`, create a fresh
+   deployment, and check the homepage, a public API, and admin sign-in.
+   Check the intended alias points to the restored deployment.
+
+Each deployment uses its own environment snapshot. Changing a variable does
+not change an existing deployment. [Vercel environment variables](https://vercel.com/docs/environment-variables)
+
 ## 4. Research (read 21 Nov 2026)
 
 Carried over from the V0 research notes written by a research agent on 21 Nov 2026. Items marked
