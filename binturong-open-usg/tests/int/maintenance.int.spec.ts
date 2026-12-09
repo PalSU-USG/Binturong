@@ -33,8 +33,14 @@ describe('maintenance mode', () => {
     expect((await proxy(request('/'))).headers.get('x-middleware-next')).toBe('1')
   })
 
-  it('keeps the maintenance emblem accessible', async () => {
-    vi.stubEnv('MAINTENANCE_MODE', '1')
-    expect((await proxy(request('/brand/usg-emblem.png'))).headers.get('x-middleware-next')).toBe('1')
-  })
+  it.each(['/brand/usg-emblem.png', '/brand/campus-gate.png'])(
+    'allows fetching the maintenance illustration at %s',
+    async (path) => {
+      vi.stubEnv('MAINTENANCE_MODE', '1')
+      for (const method of ['GET', 'HEAD']) {
+        expect((await proxy(request(path, method))).headers.get('x-middleware-next')).toBe('1')
+      }
+      expect((await proxy(request(path, 'POST'))).status).toBe(503)
+    },
+  )
 })
