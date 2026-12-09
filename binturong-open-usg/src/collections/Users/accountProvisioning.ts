@@ -1,4 +1,3 @@
-import { sql } from '@payloadcms/db-postgres'
 import { APIError, type PayloadRequest } from 'payload'
 
 const provisioning = new WeakSet<PayloadRequest>()
@@ -8,6 +7,8 @@ export function isAccountProvisioning(req: PayloadRequest): boolean {
 }
 
 export function assertLocalAccountDatabase(): void {
+  // PROTOTYPE (branch prototype/mongo-migration): local Mongo needs no PG guard.
+  if (process.env.MONGODB_URL) return
   const target = new URL(process.env.DATABASE_URL || '')
   if (
     !['postgres:', 'postgresql:'].includes(target.protocol) ||
@@ -42,8 +43,12 @@ export async function withFirstAccountProvisioning<T>(
   req: PayloadRequest,
   action: () => Promise<T>,
 ): Promise<T> {
+  // PROTOTYPE (branch prototype/mongo-migration): MongoDB transactions cannot run
+  // count operations, so the emptiness check runs outside the transaction (no req
+  // transaction passed). The lock still serializes the create; the count-then-lock
+  // race is a documented prototype deviation (unique email index still applies).
+  const { totalDocs } = await req.payload.count({ collection: 'users', overrideAccess: true })
   await lockAccounts(req)
-  const { totalDocs } = await req.payload.count({ collection: 'users', req, overrideAccess: true })
   if (totalDocs > 0)
     throw new APIError('Accounts already exist; sign in and use account management', 409)
   provisioning.add(req)
@@ -56,14 +61,33 @@ export async function withFirstAccountProvisioning<T>(
 
 export async function lockAccounts(req: PayloadRequest): Promise<void> {
   const transactionID = await req.transactionID
-  const transaction = transactionID && req.payload.db.sessions?.[transactionID]?.db
-  if (
-    !transaction ||
-    typeof transaction !== 'object' ||
-    !('execute' in transaction) ||
-    typeof transaction.execute !== 'function'
-  ) {
+  if (!transactionID) {
     throw new APIError('Account changes require a database transaction', 500)
   }
-  await transaction.execute(sql`select pg_advisory_xact_lock(20261020, 1)`)
+  // PROTOTYPE (branch prototype/mongo-migration): Mongo has no advisory locks.
+  // Touch a singleton lock document inside the caller's transaction so concurrent
+  // transactions write-conflict on the same document; if the adapter session is
+  // not reachable in the expected shape, the transaction check above stands alone
+  // (documented prototype deviation — lock hardening is a spec follow-up).
+  try {
+    const db = req.payload.db as unknown as {
+      sessions?: Record<string, unknown>
+      connection?: {
+        collection: (name: string) => {
+          updateOne: (...args: unknown[]) => Promise<unknown>
+        }
+      }
+    }
+    const entry = db.sessions?.[transactionID] as { session?: unknown } | undefined
+    const session = entry?.session ?? entry
+    if (db.connection && session && typeof session === 'object') {
+      await db.connection.collection('account_locks').updateOne(
+        { _id: 'provisioning' },
+        { $set: { lockedAt: new Date() } },
+        { upsert: true, session },
+      )
+    }
+  } catch {
+    // See prototype note above: never fail the operation on lock-touch errors here.
+  }
 }

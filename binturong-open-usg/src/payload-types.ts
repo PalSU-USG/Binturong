@@ -124,7 +124,7 @@ export interface Config {
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
   db: {
-    defaultIDType: number;
+    defaultIDType: string;
   };
   fallbackLocale: null;
   globals: {
@@ -176,7 +176,7 @@ export interface UserAuthOperations {
  * via the `definition` "pages".
  */
 export interface Page {
-  id: number;
+  id: string;
   /**
    * The heading readers see, for example "About the USG".
    */
@@ -206,11 +206,11 @@ export interface Page {
             reference?:
               | ({
                   relationTo: 'pages';
-                  value: number | Page;
+                  value: string | Page;
                 } | null)
               | ({
                   relationTo: 'posts';
-                  value: number | Post;
+                  value: string | Post;
                 } | null);
             url?: string | null;
             label: string;
@@ -222,7 +222,7 @@ export interface Page {
           id?: string | null;
         }[]
       | null;
-    media?: (number | null) | Media;
+    media?: (string | null) | Media;
   };
   layout: (CallToActionBlock | ContentBlock | MediaBlock | ArchiveBlock | FormBlock)[];
   meta?: {
@@ -230,7 +230,7 @@ export interface Page {
     /**
      * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
      */
-    image?: (number | null) | Media;
+    image?: (string | null) | Media;
     description?: string | null;
   };
   /**
@@ -248,7 +248,7 @@ export interface Page {
   /**
    * Filled in automatically with the person who last saved this.
    */
-  lastEditedBy?: (number | null) | User;
+  lastEditedBy?: (string | null) | User;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -260,7 +260,7 @@ export interface Page {
  * via the `definition` "posts".
  */
 export interface Post {
-  id: number;
+  id: string;
   /**
    * The headline readers see, for example "Orientation week schedule".
    */
@@ -280,15 +280,15 @@ export interface Post {
     };
     [k: string]: unknown;
   };
-  heroImage?: (number | null) | Media;
-  relatedPosts?: (number | Post)[] | null;
-  categories?: (number | Category)[] | null;
+  heroImage?: (string | null) | Media;
+  relatedPosts?: (string | Post)[] | null;
+  categories?: (string | Category)[] | null;
   meta?: {
     title?: string | null;
     /**
      * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
      */
-    image?: (number | null) | Media;
+    image?: (string | null) | Media;
     description?: string | null;
   };
   /**
@@ -298,7 +298,7 @@ export interface Post {
   /**
    * Staff members credited on the post.
    */
-  authors?: (number | User)[] | null;
+  authors?: (string | User)[] | null;
   populatedAuthors?:
     | {
         id?: string | null;
@@ -316,7 +316,7 @@ export interface Post {
   /**
    * Filled in automatically with the person who last saved this.
    */
-  lastEditedBy?: (number | null) | User;
+  lastEditedBy?: (string | null) | User;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -328,7 +328,7 @@ export interface Post {
  * via the `definition` "media".
  */
 export interface Media {
-  id: number;
+  id: string;
   alt?: string | null;
   caption?: {
     root: {
@@ -347,7 +347,7 @@ export interface Media {
   } | null;
   prefix?: string | null;
   _objectKey?: string | null;
-  folder?: (number | null) | FolderInterface;
+  folder?: (string | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -423,18 +423,18 @@ export interface Media {
  * via the `definition` "payload-folders".
  */
 export interface FolderInterface {
-  id: number;
+  id: string;
   name: string;
-  folder?: (number | null) | FolderInterface;
+  folder?: (string | null) | FolderInterface;
   documentsAndFolders?: {
     docs?: (
       | {
           relationTo?: 'payload-folders';
-          value: number | FolderInterface;
+          value: string | FolderInterface;
         }
       | {
           relationTo?: 'media';
-          value: number | Media;
+          value: string | Media;
         }
     )[];
     hasNextPage?: boolean;
@@ -451,7 +451,7 @@ export interface FolderInterface {
  * via the `definition` "categories".
  */
 export interface Category {
-  id: number;
+  id: string;
   title: string;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
@@ -461,10 +461,10 @@ export interface Category {
    * The last part of the page address. It is filled in from the title; you rarely need to change it.
    */
   slug: string;
-  parent?: (number | null) | Category;
+  parent?: (string | null) | Category;
   breadcrumbs?:
     | {
-        doc?: (number | null) | Category;
+        doc?: (string | null) | Category;
         url?: string | null;
         label?: string | null;
         id?: string | null;
@@ -480,7 +480,7 @@ export interface Category {
  * via the `definition` "users".
  */
 export interface User {
-  id: number;
+  id: string;
   name?: string | null;
   role: 'editor' | 'publisher' | 'admin' | 'super_admin';
   disabled: boolean;
@@ -533,11 +533,11 @@ export interface CallToActionBlock {
           reference?:
             | ({
                 relationTo: 'pages';
-                value: number | Page;
+                value: string | Page;
               } | null)
             | ({
                 relationTo: 'posts';
-                value: number | Post;
+                value: string | Post;
               } | null);
           url?: string | null;
           label: string;
@@ -583,11 +583,11 @@ export interface ContentBlock {
           reference?:
             | ({
                 relationTo: 'pages';
-                value: number | Page;
+                value: string | Page;
               } | null)
             | ({
                 relationTo: 'posts';
-                value: number | Post;
+                value: string | Post;
               } | null);
           url?: string | null;
           label: string;
@@ -608,7 +608,7 @@ export interface ContentBlock {
  * via the `definition` "MediaBlock".
  */
 export interface MediaBlock {
-  media: number | Media;
+  media: string | Media;
   id?: string | null;
   blockName?: string | null;
   blockType: 'mediaBlock';
@@ -635,12 +635,12 @@ export interface ArchiveBlock {
   } | null;
   populateBy?: ('collection' | 'selection') | null;
   relationTo?: 'posts' | null;
-  categories?: (number | Category)[] | null;
+  categories?: (string | Category)[] | null;
   limit?: number | null;
   selectedDocs?:
     | {
         relationTo: 'posts';
-        value: number | Post;
+        value: string | Post;
       }[]
     | null;
   id?: string | null;
@@ -652,7 +652,7 @@ export interface ArchiveBlock {
  * via the `definition` "FormBlock".
  */
 export interface FormBlock {
-  form: number | Form;
+  form: string | Form;
   enableIntro?: boolean | null;
   introContent?: {
     root: {
@@ -678,7 +678,7 @@ export interface FormBlock {
  * via the `definition` "forms".
  */
 export interface Form {
-  id: number;
+  id: string;
   title: string;
   fields?:
     | (
@@ -845,7 +845,7 @@ export interface Form {
  * via the `definition` "activities".
  */
 export interface Activity {
-  id: number;
+  id: string;
   /**
    * What the activity is called, for example "General Assembly".
    */
@@ -853,11 +853,11 @@ export interface Activity {
   /**
    * The organization holding the activity.
    */
-  organization: number | Organization;
+  organization: string | Organization;
   /**
    * Optional. The school year the activity belongs to.
    */
-  academicYear?: (number | null) | AcademicYear;
+  academicYear?: (string | null) | AcademicYear;
   /**
    * The day it happens or happened.
    */
@@ -897,17 +897,17 @@ export interface Activity {
    */
   lastTransition?: {
     action?: ('publish' | 'withdraw' | 'restore') | null;
-    actorID?: number | null;
+    actorID?: string | null;
     at?: string | null;
-    reviewedVersionID?: number | null;
+    reviewedVersionID?: string | null;
     reviewedVersionHash?: string | null;
-    expectedVersionID?: number | null;
+    expectedVersionID?: string | null;
     expectedVersionHash?: string | null;
   };
   /**
    * Filled in automatically with the person who last saved this.
    */
-  lastEditedBy?: (number | null) | User;
+  lastEditedBy?: (string | null) | User;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -927,7 +927,7 @@ export interface Activity {
  * via the `definition` "organizations".
  */
 export interface Organization {
-  id: number;
+  id: string;
   /**
    * The full name of the organization, for example "University Student Government".
    */
@@ -949,17 +949,17 @@ export interface Organization {
    */
   lastTransition?: {
     action?: ('publish' | 'withdraw' | 'restore') | null;
-    actorID?: number | null;
+    actorID?: string | null;
     at?: string | null;
-    reviewedVersionID?: number | null;
+    reviewedVersionID?: string | null;
     reviewedVersionHash?: string | null;
-    expectedVersionID?: number | null;
+    expectedVersionID?: string | null;
     expectedVersionHash?: string | null;
   };
   /**
    * Filled in automatically with the person who last saved this.
    */
-  lastEditedBy?: (number | null) | User;
+  lastEditedBy?: (string | null) | User;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -979,7 +979,7 @@ export interface Organization {
  * via the `definition` "academic-years".
  */
 export interface AcademicYear {
-  id: number;
+  id: string;
   /**
    * How the year is written, for example "2026-2027".
    */
@@ -1001,17 +1001,17 @@ export interface AcademicYear {
    */
   lastTransition?: {
     action?: ('publish' | 'withdraw' | 'restore') | null;
-    actorID?: number | null;
+    actorID?: string | null;
     at?: string | null;
-    reviewedVersionID?: number | null;
+    reviewedVersionID?: string | null;
     reviewedVersionHash?: string | null;
-    expectedVersionID?: number | null;
+    expectedVersionID?: string | null;
     expectedVersionHash?: string | null;
   };
   /**
    * Filled in automatically with the person who last saved this.
    */
-  lastEditedBy?: (number | null) | User;
+  lastEditedBy?: (string | null) | User;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -1031,11 +1031,11 @@ export interface AcademicYear {
  * via the `definition` "documents".
  */
 export interface Document {
-  id: number;
+  id: string;
   /**
    * The organization that owns the file.
    */
-  organization: number | Organization;
+  organization: string | Organization;
   /**
    * A clear name for the file, for example Resolution No. 12.
    */
@@ -1048,7 +1048,7 @@ export interface Document {
   /**
    * Set automatically when this file replaces an earlier upload.
    */
-  previousVersion?: (number | null) | Document;
+  previousVersion?: (string | null) | Document;
   uploadActor?: number | null;
   uploadRequestId?: string | null;
   uploadRequestHash?: string | null;
@@ -1084,7 +1084,7 @@ export interface Document {
  * via the `definition` "issuances".
  */
 export interface Issuance {
-  id: number;
+  id: string;
   /**
    * The full title as written on the document.
    */
@@ -1092,11 +1092,11 @@ export interface Issuance {
   /**
    * Who signed this paper, for example University Student Government.
    */
-  organization: number | Organization;
+  organization: string | Organization;
   /**
    * Optional. The office that issued it.
    */
-  issuingOffice?: (number | null) | Office;
+  issuingOffice?: (string | null) | Office;
   /**
    * Choose the closest match.
    */
@@ -1121,7 +1121,7 @@ export interface Issuance {
   /**
    * Optional. The school year of the issuance.
    */
-  academicYear?: (number | null) | AcademicYear;
+  academicYear?: (string | null) | AcademicYear;
   /**
    * Optional. A few sentences readers will see before opening the file.
    */
@@ -1143,11 +1143,11 @@ export interface Issuance {
   /**
    * Upload the signed copy here. It is checked before it can be attached.
    */
-  mainDocument: number | Document;
+  mainDocument: string | Document;
   /**
    * Optional. Other uploaded files that belong with it.
    */
-  attachments?: (number | Document)[] | null;
+  attachments?: (string | Document)[] | null;
   /**
    * Optional. Other issuances, reports, posts or activities readers may want next.
    */
@@ -1155,19 +1155,19 @@ export interface Issuance {
     | (
         | {
             relationTo: 'issuances';
-            value: number | Issuance;
+            value: string | Issuance;
           }
         | {
             relationTo: 'reports';
-            value: number | Report;
+            value: string | Report;
           }
         | {
             relationTo: 'posts';
-            value: number | Post;
+            value: string | Post;
           }
         | {
             relationTo: 'activities';
-            value: number | Activity;
+            value: string | Activity;
           }
       )[]
     | null;
@@ -1180,17 +1180,17 @@ export interface Issuance {
    */
   lastTransition?: {
     action?: ('publish' | 'withdraw' | 'restore') | null;
-    actorID?: number | null;
+    actorID?: string | null;
     at?: string | null;
-    reviewedVersionID?: number | null;
+    reviewedVersionID?: string | null;
     reviewedVersionHash?: string | null;
-    expectedVersionID?: number | null;
+    expectedVersionID?: string | null;
     expectedVersionHash?: string | null;
   };
   /**
    * Filled in automatically with the person who last saved this.
    */
-  lastEditedBy?: (number | null) | User;
+  lastEditedBy?: (string | null) | User;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -1210,7 +1210,7 @@ export interface Issuance {
  * via the `definition` "offices".
  */
 export interface Office {
-  id: number;
+  id: string;
   /**
    * For example "Office of the President".
    */
@@ -1218,11 +1218,11 @@ export interface Office {
   /**
    * The organization this office belongs to.
    */
-  organization: number | Organization;
+  organization: string | Organization;
   /**
    * Optional. Choose the larger office this one reports to.
    */
-  parent?: (number | null) | Office;
+  parent?: (string | null) | Office;
   /**
    * Optional. The branch of government this office belongs to.
    */
@@ -1236,17 +1236,17 @@ export interface Office {
    */
   lastTransition?: {
     action?: ('publish' | 'withdraw' | 'restore') | null;
-    actorID?: number | null;
+    actorID?: string | null;
     at?: string | null;
-    reviewedVersionID?: number | null;
+    reviewedVersionID?: string | null;
     reviewedVersionHash?: string | null;
-    expectedVersionID?: number | null;
+    expectedVersionID?: string | null;
     expectedVersionHash?: string | null;
   };
   /**
    * Filled in automatically with the person who last saved this.
    */
-  lastEditedBy?: (number | null) | User;
+  lastEditedBy?: (string | null) | User;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -1266,7 +1266,7 @@ export interface Office {
  * via the `definition` "reports".
  */
 export interface Report {
-  id: number;
+  id: string;
   /**
    * For example "Financial Report, First Semester".
    */
@@ -1274,11 +1274,11 @@ export interface Report {
   /**
    * The organization that produced the report.
    */
-  organization: number | Organization;
+  organization: string | Organization;
   /**
    * Optional. Offices in charge of this report.
    */
-  responsibleOffices?: (number | Office)[] | null;
+  responsibleOffices?: (string | Office)[] | null;
   /**
    * Choose the closest match.
    */
@@ -1298,7 +1298,7 @@ export interface Report {
   /**
    * Optional. The school year of the report.
    */
-  academicYear?: (number | null) | AcademicYear;
+  academicYear?: (string | null) | AcademicYear;
   /**
    * Optional. A few sentences readers will see before opening the report.
    */
@@ -1324,11 +1324,11 @@ export interface Report {
   /**
    * Upload the report PDF here. It is checked before it can be attached.
    */
-  mainDocument: number | Document;
+  mainDocument: string | Document;
   /**
    * Optional. Other uploaded files that belong with the report.
    */
-  attachments?: (number | Document)[] | null;
+  attachments?: (string | Document)[] | null;
   /**
    * Optional. Other issuances, reports, posts or activities readers may want next.
    */
@@ -1336,19 +1336,19 @@ export interface Report {
     | (
         | {
             relationTo: 'issuances';
-            value: number | Issuance;
+            value: string | Issuance;
           }
         | {
             relationTo: 'reports';
-            value: number | Report;
+            value: string | Report;
           }
         | {
             relationTo: 'posts';
-            value: number | Post;
+            value: string | Post;
           }
         | {
             relationTo: 'activities';
-            value: number | Activity;
+            value: string | Activity;
           }
       )[]
     | null;
@@ -1361,17 +1361,17 @@ export interface Report {
    */
   lastTransition?: {
     action?: ('publish' | 'withdraw' | 'restore') | null;
-    actorID?: number | null;
+    actorID?: string | null;
     at?: string | null;
-    reviewedVersionID?: number | null;
+    reviewedVersionID?: string | null;
     reviewedVersionHash?: string | null;
-    expectedVersionID?: number | null;
+    expectedVersionID?: string | null;
     expectedVersionHash?: string | null;
   };
   /**
    * Filled in automatically with the person who last saved this.
    */
-  lastEditedBy?: (number | null) | User;
+  lastEditedBy?: (string | null) | User;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -1391,7 +1391,7 @@ export interface Report {
  * via the `definition` "people".
  */
 export interface Person {
-  id: number;
+  id: string;
   /**
    * The name as it should appear on the site.
    */
@@ -1408,7 +1408,7 @@ export interface Person {
         /**
          * The office held.
          */
-        office: number | Office;
+        office: string | Office;
         /**
          * The role or position held. Choose Other to type one not listed.
          */
@@ -1468,7 +1468,7 @@ export interface Person {
         /**
          * Optional. The school year of this position.
          */
-        academicYear?: (number | null) | AcademicYear;
+        academicYear?: (string | null) | AcademicYear;
         id?: string | null;
       }[]
     | null;
@@ -1491,7 +1491,7 @@ export interface Person {
   /**
    * Optional. A photo shown alongside this person on the site.
    */
-  profilePicture?: (number | null) | Media;
+  profilePicture?: (string | null) | Media;
   /**
    * Set by the site when a publisher first makes this live. It cannot be edited.
    */
@@ -1501,17 +1501,17 @@ export interface Person {
    */
   lastTransition?: {
     action?: ('publish' | 'withdraw' | 'restore') | null;
-    actorID?: number | null;
+    actorID?: string | null;
     at?: string | null;
-    reviewedVersionID?: number | null;
+    reviewedVersionID?: string | null;
     reviewedVersionHash?: string | null;
-    expectedVersionID?: number | null;
+    expectedVersionID?: string | null;
     expectedVersionHash?: string | null;
   };
   /**
    * Filled in automatically with the person who last saved this.
    */
-  lastEditedBy?: (number | null) | User;
+  lastEditedBy?: (string | null) | User;
   /**
    * When enabled, the slug will auto-generate from the title field on save and autosave.
    */
@@ -1529,7 +1529,7 @@ export interface Person {
  * via the `definition` "access-requests".
  */
 export interface AccessRequest {
-  id: number;
+  id: string;
   email: string;
   name?: string | null;
   requestedAt: string;
@@ -1541,7 +1541,7 @@ export interface AccessRequest {
  * via the `definition` "redirects".
  */
 export interface Redirect {
-  id: number;
+  id: string;
   /**
    * You will need to rebuild the website when changing this field.
    */
@@ -1551,11 +1551,11 @@ export interface Redirect {
     reference?:
       | ({
           relationTo: 'pages';
-          value: number | Page;
+          value: string | Page;
         } | null)
       | ({
           relationTo: 'posts';
-          value: number | Post;
+          value: string | Post;
         } | null);
     url?: string | null;
   };
@@ -1567,8 +1567,8 @@ export interface Redirect {
  * via the `definition` "form-submissions".
  */
 export interface FormSubmission {
-  id: number;
-  form: number | Form;
+  id: string;
+  form: string | Form;
   submissionData?:
     | {
         field: string;
@@ -1586,21 +1586,21 @@ export interface FormSubmission {
  * via the `definition` "search".
  */
 export interface Search {
-  id: number;
+  id: string;
   title?: string | null;
   priority?: number | null;
   doc:
     | {
         relationTo: 'posts';
-        value: number | Post;
+        value: string | Post;
       }
     | {
         relationTo: 'issuances';
-        value: number | Issuance;
+        value: string | Issuance;
       }
     | {
         relationTo: 'reports';
-        value: number | Report;
+        value: string | Report;
       };
   identifier?: string | null;
   identifierKey?: string | null;
@@ -1611,7 +1611,7 @@ export interface Search {
   meta?: {
     title?: string | null;
     description?: string | null;
-    image?: (number | null) | Media;
+    image?: (string | null) | Media;
   };
   categories?:
     | {
@@ -1629,7 +1629,7 @@ export interface Search {
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
-  id: number;
+  id: string;
   key: string;
   data:
     | {
@@ -1646,7 +1646,7 @@ export interface PayloadKv {
  * via the `definition` "payload-jobs".
  */
 export interface PayloadJob {
-  id: number;
+  id: string;
   /**
    * Input data provided to the job
    */
@@ -1738,88 +1738,88 @@ export interface PayloadJob {
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: number;
+  id: string;
   document?:
     | ({
         relationTo: 'pages';
-        value: number | Page;
+        value: string | Page;
       } | null)
     | ({
         relationTo: 'posts';
-        value: number | Post;
+        value: string | Post;
       } | null)
     | ({
         relationTo: 'activities';
-        value: number | Activity;
+        value: string | Activity;
       } | null)
     | ({
         relationTo: 'documents';
-        value: number | Document;
+        value: string | Document;
       } | null)
     | ({
         relationTo: 'issuances';
-        value: number | Issuance;
+        value: string | Issuance;
       } | null)
     | ({
         relationTo: 'reports';
-        value: number | Report;
+        value: string | Report;
       } | null)
     | ({
         relationTo: 'academic-years';
-        value: number | AcademicYear;
+        value: string | AcademicYear;
       } | null)
     | ({
         relationTo: 'people';
-        value: number | Person;
+        value: string | Person;
       } | null)
     | ({
         relationTo: 'offices';
-        value: number | Office;
+        value: string | Office;
       } | null)
     | ({
         relationTo: 'organizations';
-        value: number | Organization;
+        value: string | Organization;
       } | null)
     | ({
         relationTo: 'media';
-        value: number | Media;
+        value: string | Media;
       } | null)
     | ({
         relationTo: 'categories';
-        value: number | Category;
+        value: string | Category;
       } | null)
     | ({
         relationTo: 'users';
-        value: number | User;
+        value: string | User;
       } | null)
     | ({
         relationTo: 'access-requests';
-        value: number | AccessRequest;
+        value: string | AccessRequest;
       } | null)
     | ({
         relationTo: 'redirects';
-        value: number | Redirect;
+        value: string | Redirect;
       } | null)
     | ({
         relationTo: 'forms';
-        value: number | Form;
+        value: string | Form;
       } | null)
     | ({
         relationTo: 'form-submissions';
-        value: number | FormSubmission;
+        value: string | FormSubmission;
       } | null)
     | ({
         relationTo: 'search';
-        value: number | Search;
+        value: string | Search;
       } | null)
     | ({
         relationTo: 'payload-folders';
-        value: number | FolderInterface;
+        value: string | FolderInterface;
       } | null);
   globalSlug?: string | null;
   user: {
     relationTo: 'users';
-    value: number | User;
+    value: string | User;
   };
   updatedAt: string;
   createdAt: string;
@@ -1829,10 +1829,10 @@ export interface PayloadLockedDocument {
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: number;
+  id: string;
   user: {
     relationTo: 'users';
-    value: number | User;
+    value: string | User;
   };
   key?: string | null;
   value?:
@@ -1852,7 +1852,7 @@ export interface PayloadPreference {
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: number;
+  id: string;
   name?: string | null;
   batch?: number | null;
   updatedAt: string;
@@ -2723,7 +2723,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  * via the `definition` "header".
  */
 export interface Header {
-  id: number;
+  id: string;
   /**
    * The main links readers use to move around the site. Up to 7.
    */
@@ -2735,11 +2735,11 @@ export interface Header {
           reference?:
             | ({
                 relationTo: 'pages';
-                value: number | Page;
+                value: string | Page;
               } | null)
             | ({
                 relationTo: 'posts';
-                value: number | Post;
+                value: string | Post;
               } | null);
           url?: string | null;
           label: string;
@@ -2759,11 +2759,11 @@ export interface Header {
                 reference?:
                   | ({
                       relationTo: 'pages';
-                      value: number | Page;
+                      value: string | Page;
                     } | null)
                   | ({
                       relationTo: 'posts';
-                      value: number | Post;
+                      value: string | Post;
                     } | null);
                 url?: string | null;
                 label: string;
@@ -2784,7 +2784,7 @@ export interface Header {
  * via the `definition` "footer".
  */
 export interface Footer {
-  id: number;
+  id: string;
   /**
    * Links shown at the bottom of every page. Up to 6.
    */
@@ -2796,11 +2796,11 @@ export interface Footer {
           reference?:
             | ({
                 relationTo: 'pages';
-                value: number | Page;
+                value: string | Page;
               } | null)
             | ({
                 relationTo: 'posts';
-                value: number | Post;
+                value: string | Post;
               } | null);
           url?: string | null;
           label: string;
@@ -2909,12 +2909,12 @@ export interface TaskSchedulePublish {
     global?: string | null;
     user?: {
       relationTo: 'users';
-      value: number | User;
+      value: string | User;
     } | null;
-    accountID?: number | null;
-    documentID?: number | null;
-    versionID?: number | null;
-    appliedVersionID?: number | null;
+    accountID?: string | null;
+    documentID?: string | null;
+    versionID?: string | null;
+    appliedVersionID?: string | null;
     collection?: string | null;
     versionHash?: string | null;
     appliedVersionHash?: string | null;

@@ -36,11 +36,11 @@ export const domainPublicationFields: Field[] = [
     access: { read: staff },
     fields: [
       { name: 'action', type: 'select', options: ['publish', 'withdraw', 'restore'] },
-      { name: 'actorID', type: 'number' },
+      { name: 'actorID', type: 'text' },
       { name: 'at', type: 'date' },
-      { name: 'reviewedVersionID', type: 'number' },
+      { name: 'reviewedVersionID', type: 'text' },
       { name: 'reviewedVersionHash', type: 'text' },
-      { name: 'expectedVersionID', type: 'number' },
+      { name: 'expectedVersionID', type: 'text' },
       { name: 'expectedVersionHash', type: 'text' },
     ],
   },
@@ -72,7 +72,7 @@ export const retainDomainAudit: CollectionBeforeChangeHook = async ({
 }) => {
   if (!originalDoc?.id || hasDomainTransition(req)) return data
   const canonical = await req.payload.db.findOne<{
-    id: number
+    id: string
     publishedAt?: string
     lastTransition?: unknown
   }>({

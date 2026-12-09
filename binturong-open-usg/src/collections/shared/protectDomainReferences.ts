@@ -45,13 +45,14 @@ function invalid(req: PayloadRequest, collection: string, path: string, message:
   throw new ValidationError({ collection, req, errors: [{ path, message }] })
 }
 
-export function referenceID(value: unknown): number | undefined {
+// PROTOTYPE (branch prototype/mongo-migration): reference IDs are Mongo ObjectId
+// strings (legacy numeric IDs are stringified for comparison compatibility).
+export function referenceID(value: unknown): string | undefined {
   if (value === null || value === undefined || value === '') return
   if (typeof value === 'object' && 'id' in value) return referenceID(value.id)
-  const id = typeof value === 'string' && /^[1-9]\d*$/.test(value) ? Number(value) : value
-  return typeof id === 'number' && Number.isInteger(id) && id > 0 && id <= 2147483647
-    ? id
-    : undefined
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' && Number.isInteger(value) && value > 0) return String(value)
+  return undefined
 }
 
 export function valuesAt(
@@ -75,7 +76,7 @@ export function valuesAt(
 async function hasReferences(
   req: PayloadRequest,
   target: DomainCollection,
-  id: number,
+  id: string,
 ): Promise<boolean> {
   for (const [source, paths] of Object.entries(references)) {
     const matching = Object.entries(paths).filter(([, collection]) =>
@@ -124,7 +125,7 @@ async function hasReferences(
 export async function validateDomainWithdrawal(
   req: PayloadRequest,
   target: 'organizations' | 'offices',
-  id: number,
+  id: string,
 ): Promise<void> {
   for (const [source, paths] of Object.entries(references)) {
     const collection = source as DomainCollection
@@ -153,7 +154,7 @@ export async function validateDomainWithdrawal(
   }
 }
 
-async function snapshots(req: PayloadRequest, collection: DomainCollection, id: number) {
+async function snapshots(req: PayloadRequest, collection: DomainCollection, id: string) {
   const canonical = await req.payload.findByID({
     collection,
     id,
@@ -171,7 +172,7 @@ async function snapshots(req: PayloadRequest, collection: DomainCollection, id: 
     depth: 0,
     limit: 1,
     where: { parent: { equals: id } },
-    sort: ['-updatedAt', '-id'],
+    sort: ['-updatedAt', '-createdAt'],
   })
   return [canonical, ...latest.docs.map(({ version }) => version)]
 }
@@ -317,8 +318,8 @@ export const validateDomainReferences: CollectionBeforeChangeHook = async ({
       (await hasReferences(req, 'offices', originalDoc.id))
     )
       throw new APIError('Retained references prevent changing this office’s organization', 409)
-    const pending = [referenceID(data.parent)].filter((id): id is number => id !== undefined)
-    const visited = new Set<number>()
+    const pending = [referenceID(data.parent)].filter((id): id is string => id !== undefined)
+    const visited = new Set<string>()
     while (pending.length) {
       const id = pending.pop()!
       if (id === originalDoc?.id)

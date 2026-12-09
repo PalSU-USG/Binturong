@@ -33,12 +33,11 @@ export const authorizeScheduling: Schedule = async (args) => {
     (doc?.relationTo === 'issuances' || doc?.relationTo === 'reports') &&
     validRevisionProof(expected) &&
     rawDocID !== null &&
-    /^[1-9][0-9]*$/.test(rawDocID) &&
-    serialID(Number(rawDocID))
+    serialID(rawDocID)
   )
     await preflightOfficialPublication(args.req, {
       collection: doc.relationTo,
-      documentID: Number(rawDocID),
+      documentID: rawDocID,
       action: 'publish',
       expected,
     })
@@ -47,11 +46,7 @@ export const authorizeScheduling: Schedule = async (args) => {
   try {
     await lockAccounts(args.req)
     const result = await schedule(args)
-    if (
-      !transactionID ||
-      (await args.req.transactionID) !== transactionID ||
-      !args.req.payload.db.sessions?.[transactionID]
-    )
+    if (!transactionID || (await args.req.transactionID) !== transactionID)
       throw new APIError('The scheduling transaction was aborted', 500)
     if (ownsTransaction) await commitTransaction(args.req)
     return result
@@ -121,8 +116,7 @@ const schedule: Schedule = async (args) => {
   }
   if (date.getTime() <= Date.now())
     throw new APIError('Choose a publication date in the future', 400)
-  const documentID =
-    typeof doc.value === 'string' && /^[1-9][0-9]*$/.test(doc.value) ? Number(doc.value) : doc.value
+  const documentID = typeof doc.value === 'string' ? doc.value : String(doc.value ?? '')
   if (!positiveID(documentID)) throw new APIError('Choose a valid document ID', 400)
   if (isDomainCollection(doc.relationTo) && !serialID(documentID))
     throw new APIError('Choose a valid document ID', 400)

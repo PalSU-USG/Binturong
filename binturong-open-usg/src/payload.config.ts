@@ -1,4 +1,4 @@
-import { postgresAdapter } from '@payloadcms/db-postgres'
+import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import sharp from 'sharp'
 import path from 'path'
 import { buildConfig, type CollectionConfig, PayloadRequest } from 'payload'
@@ -26,7 +26,6 @@ import { hiddenBelow } from './admin/navVisibility'
 import { plugins } from './plugins'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
-import { databasePool } from './utilities/databasePool'
 import { emailAdapter } from './utilities/emailAdapter'
 import { publishContent } from './access/contentAccess'
 import { scheduledPublication } from './jobs/authorizePublication'
@@ -115,9 +114,11 @@ export default buildConfig({
   },
   // This config helps us configure global or default features that the other editors can inherit
   editor: defaultLexical,
-  db: postgresAdapter({
-    push: false,
-    pool: databasePool(),
+  // PROTOTYPE (branch prototype/mongo-migration): Mongo adapter, local replica set.
+  db: mongooseAdapter({
+    url:
+      process.env.MONGODB_URL ||
+      'mongodb://127.0.0.1:27017/binturong_mongo_proto?replicaSet=rs0',
   }),
   folders: {
     collectionOverrides: [
@@ -209,7 +210,7 @@ export default buildConfig({
   tasks[0].inputSchema?.push(
     ...['accountID', 'documentID', 'versionID', 'appliedVersionID'].map((name) => ({
       name,
-      type: 'number' as const,
+      type: 'text' as const,
     })),
     ...['collection', 'versionHash', 'appliedVersionHash', 'timezone'].map((name) => ({
       name,
