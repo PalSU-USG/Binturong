@@ -66,6 +66,7 @@ Operational procedures and recovery notes live in [docs/production-runbook.md](d
 ## How it works
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#F6931E', 'primaryTextColor': '#1A0E04', 'primaryBorderColor': '#70430C', 'lineColor': '#70430C', 'secondaryColor': '#FFC61A', 'tertiaryColor': '#FFF3DC', 'edgeLabelBackground': '#FFF8EC', 'fontFamily': 'Montserrat, system-ui, sans-serif' }}}%%
 flowchart LR
     Staff["USG Staff (Supabase Google Auth)"] --> Admin["Payload Admin (/admin)"]
     Admin --> Guard["Role & Publication Guards"]
@@ -76,6 +77,14 @@ flowchart LR
     Bucket -->|"Signed URL via portal"| Public
 
     Public --> Views["Updates · Services · Government · Transparency · Archives · Search"]
+
+    style Staff fill:#70430C,color:#FFF8EC,stroke:#3C1E05
+    style Admin fill:#F6931E,color:#1A0E04,stroke:#70430C
+    style Guard fill:#FFC61A,color:#1A0E04,stroke:#70430C
+    style DB fill:#FFF3DC,color:#1A0E04,stroke:#70430C
+    style Bucket fill:#FFF3DC,color:#1A0E04,stroke:#70430C
+    style Public fill:#70430C,color:#FFF8EC,stroke:#3C1E05
+    style Views fill:#F6931E,color:#1A0E04,stroke:#70430C
 ```
 
 ## Stack
