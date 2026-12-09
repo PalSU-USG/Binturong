@@ -35,6 +35,7 @@ import { statusPanelComponents } from '@/components/StatusPanel/components'
 
 export const Posts: CollectionConfig<'posts'> = {
   slug: 'posts',
+  dbName: 'latest_updates',
   access: {
     create: authenticated,
     delete: deleteDraftContent,

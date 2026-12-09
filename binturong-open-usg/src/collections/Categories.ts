@@ -7,6 +7,7 @@ import { plainSlug } from '../fields/plainSlug'
 
 export const Categories: CollectionConfig = {
   slug: 'categories',
+  dbName: 'topics',
   access: {
     create: publishContent,
     delete: publishContent,

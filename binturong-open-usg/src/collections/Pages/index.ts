@@ -28,6 +28,7 @@ import {
 
 export const Pages: CollectionConfig<'pages'> = {
   slug: 'pages',
+  dbName: 'student_services',
   access: {
     create: authenticated,
     delete: deleteDraftContent,

@@ -14,6 +14,7 @@ import { protectDomainReferences, validateDomainReferences } from './shared/prot
 
 export const Activities: CollectionConfig = {
   slug: 'activities',
+  dbName: 'general_activities',
   endpoints: domainTransitionEndpoints('activities'),
   labels: { singular: 'Activity', plural: 'General plan of activities' },
   admin: {
