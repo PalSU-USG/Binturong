@@ -8,6 +8,7 @@
     "documents:manifest": "node --import=tsx scripts/document-manifest.ts",
     "bootstrap:super-admin": "node --import=tsx scripts/bootstrap-super-admin.ts",
     "create:first-account": "node --import=tsx scripts/create-first-account.ts",
+    "maintenance": "node scripts/maintenance.mjs",
     "build": "cross-env NODE_OPTIONS=--no-deprecation next build",
     "vercel-build": "node scripts/vercel-build.mjs",
     "postbuild": "next-sitemap --config next-sitemap.config.cjs",
