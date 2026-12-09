@@ -31,3 +31,14 @@ No route or collection slug was renamed.
 
 - Earlier compatibility views (30) were created in Supabase while diagnosing. They are now redundant with `dbName` and can be dropped after confirming nothing else depends on them.
 - `.env.local` was not created.
+
+## Relationship-column compatibility
+
+`dbName` fixed the main tables but not slug-based relationship columns in shared rel tables such as `payload_locked_documents_rels` and `header_rels`.
+
+Added in Supabase, in one transaction:
+- backward-compatible alias columns `pages_id`, `posts_id`, `activities_id`, `categories_id` wherever the renamed columns exist;
+- backfill from `student_services_id`, `latest_updates_id`, `general_activities_id`, `topics_id`;
+- two-way sync triggers so the old app and the newer Supabase app keep both names current.
+
+Verified after the change: `/admin`, `/`, `/search?q=first`, and `/api/search?limit=1` all return 200. `tsc` remains at 0 source errors. No `.env.local` was created. `bintu_cloud.sql` is the pre-change backup.
