@@ -35,6 +35,7 @@ import { statusPanelComponents } from '@/components/StatusPanel/components'
 
 export const Posts: CollectionConfig<'posts'> = {
   slug: 'posts',
+  dbName: process.env.PAYLOAD_USE_RENAMED_TABLES === '1' ? 'latest_updates' : undefined,
   access: {
     create: authenticated,
     delete: deleteDraftContent,
