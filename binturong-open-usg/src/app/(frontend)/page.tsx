@@ -7,9 +7,10 @@ import { HomePage } from '@/components/home/HomePage'
 import { getHomeData } from '@/home/getHomeData'
 import { siteDescription, siteName } from '@/utilities/mergeOpenGraph'
 
-// Per request: the notice window and "upcoming" depend on the clock, so a cached page would go
-// stale with no publish event to revalidate it, and a withdrawn record must disappear at once.
-export const dynamic = 'force-dynamic'
+// ISR every 60s keeps clock-based notice/upcoming windows fresh without paying a DB round-trip
+// on every visit; publish, withdrawal, restore and Header edits invalidate '/' immediately.
+export const dynamic = 'force-static'
+export const revalidate = 60
 
 export default async function Page() {
   const payload = await getPayload({ config: configPromise })
