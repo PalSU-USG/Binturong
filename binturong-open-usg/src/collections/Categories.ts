@@ -7,7 +7,7 @@ import { plainSlug } from '../fields/plainSlug'
 
 export const Categories: CollectionConfig = {
   slug: 'categories',
-  dbName: 'topics',
+  dbName: process.env.PAYLOAD_USE_RENAMED_TABLES === '1' ? 'topics' : undefined,
   access: {
     create: publishContent,
     delete: publishContent,

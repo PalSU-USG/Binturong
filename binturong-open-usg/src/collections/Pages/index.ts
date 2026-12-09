@@ -28,7 +28,7 @@ import {
 
 export const Pages: CollectionConfig<'pages'> = {
   slug: 'pages',
-  dbName: 'student_services',
+  dbName: process.env.PAYLOAD_USE_RENAMED_TABLES === '1' ? 'student_services' : undefined,
   access: {
     create: authenticated,
     delete: deleteDraftContent,

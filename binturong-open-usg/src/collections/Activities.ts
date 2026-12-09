@@ -14,7 +14,7 @@ import { protectDomainReferences, validateDomainReferences } from './shared/prot
 
 export const Activities: CollectionConfig = {
   slug: 'activities',
-  dbName: 'general_activities',
+  dbName: process.env.PAYLOAD_USE_RENAMED_TABLES === '1' ? 'general_activities' : undefined,
   endpoints: domainTransitionEndpoints('activities'),
   labels: { singular: 'Activity', plural: 'General plan of activities' },
   admin: {
