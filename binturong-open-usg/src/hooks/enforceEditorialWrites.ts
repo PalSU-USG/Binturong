@@ -1,5 +1,4 @@
 import { APIError, type CollectionBeforeOperationHook } from 'payload'
-import { sql } from '@payloadcms/db-postgres'
 
 import { getActiveAccount } from '@/access/activeAccount'
 import { hasRole } from '@/access/roles'
@@ -21,21 +20,22 @@ export async function enforceEditorialWrites({
     const id = 'id' in args ? args.id : undefined
     if (!id) throw new APIError('Delete one draft at a time', 403)
     const transactionID = await req.transactionID
-    const transaction = transactionID && req.payload.db.sessions?.[transactionID]?.db
-    if (
-      !transaction ||
-      typeof transaction !== 'object' ||
-      !('execute' in transaction) ||
-      typeof transaction.execute !== 'function'
-    )
+    if (!transactionID)
       throw new APIError('Draft deletion requires a database transaction', 500)
-    const tableName = req.payload.db.tableNameMap.get(
-      args.collection.config.slug.replaceAll('-', '_'),
-    )
-    const table = tableName && req.payload.db.tables[tableName]
-    if (!table) throw new APIError('The collection database table is unavailable', 500)
-    // Recheck the status under a row lock, after any concurrent publication commits.
-    await transaction.execute(sql`select id from ${table} where id = ${id} for update`)
+    // PROTOTYPE (branch prototype/mongo-migration): no SELECT FOR UPDATE on Mongo.
+    // Re-read the row inside the caller's transaction; a concurrent commit after
+    // this read is a documented prototype race window (spec follow-up: conditional
+    // delete on _status inside the transaction).
+    const existing = await req.payload.findByID({
+      collection: args.collection.config.slug as never,
+      id: String(id),
+      draft: true,
+      depth: 0,
+      overrideAccess: true,
+      disableErrors: true,
+      req,
+    })
+    if (!existing) throw new APIError('The collection document is unavailable', 500)
   }
   if (hasRole(actor.role, 'publisher')) return
 

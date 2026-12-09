@@ -7,15 +7,15 @@ export async function getActiveAccount(
   req: PayloadRequest,
 ): Promise<Pick<User, 'id' | 'role' | 'disabled'> | null> {
   const id = req.user?.id
-  // Users use PostgreSQL serial IDs; larger JS-safe integers fail its database cast.
-  if (
-    req.user?.collection !== 'users' ||
-    !Number.isSafeInteger(id) ||
-    !id ||
-    id < 1 ||
-    id > 2_147_483_647
-  )
+  // PROTOTYPE (branch prototype/mongo-migration): Mongo users have ObjectId string
+  // IDs. Legacy Postgres serial IDs remain accepted so branch code paths shared
+  // with mainline shapes do not silently reject numeric IDs.
+  const validMongoID = typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id)
+  const validLegacyID =
+    typeof id === 'number' && Number.isSafeInteger(id) && id >= 1 && id <= 2_147_483_647
+  if (req.user?.collection !== 'users' || (!validMongoID && !validLegacyID)) {
     return null
+  }
 
   const { docs } = await req.payload.find({
     collection: 'users',

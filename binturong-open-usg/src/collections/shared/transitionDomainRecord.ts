@@ -31,14 +31,14 @@ import { isIndexedCollection } from '@/search/searchTargets'
 export type { RevisionProof } from '@/jobs/publicationRevision'
 export type TransitionInput = {
   collection: DomainCollection
-  documentID: number
+  documentID: string
   action: 'publish' | 'withdraw' | 'restore'
   expected: RevisionProof
   restore?: RevisionProof
 }
 type Grant = {
   collection: DomainCollection
-  documentID: number
+  documentID: string
   data: Record<string, unknown>
   used: boolean
 }
@@ -67,8 +67,8 @@ export function consumeDomainTransition(
 export async function historicalDomainVersion(
   req: PayloadRequest,
   collection: DomainCollection,
-  documentID: number,
-  versionID: number,
+  documentID: string,
+  versionID: string,
 ) {
   if (!serialID(documentID) || !serialID(versionID))
     throw new APIError('Choose a valid record and historical version', 400)
@@ -82,7 +82,7 @@ export async function historicalDomainVersion(
   })
   const version = result.docs[0]
   if (!version) throw new APIError('The reviewed version does not belong to this record', 409)
-  return { ...version, id: Number(version.id), hash: versionHash(version) }
+  return { ...version, id: String(version.id), hash: versionHash(version) }
 }
 
 export async function transitionDomainRecord(req: PayloadRequest, input: TransitionInput) {
@@ -102,11 +102,9 @@ export async function transitionDomainRecord(req: PayloadRequest, input: Transit
   const ownsTransaction = await initTransaction(req)
   const transactionID = await req.transactionID
   const requireTransaction = async () => {
-    if (
-      !transactionID ||
-      (await req.transactionID) !== transactionID ||
-      !req.payload.db.sessions?.[transactionID]
-    )
+    // PROTOTYPE (Mongo): adapter session shape differs from Postgres; transaction
+    // identity on the request is the authority check here.
+    if (!transactionID || (await req.transactionID) !== transactionID)
       throw new APIError('The publication transaction was aborted', 500)
   }
   try {
@@ -137,29 +135,31 @@ export async function transitionDomainRecord(req: PayloadRequest, input: Transit
     if (!validRevisionProof(reviewedProof))
       throw new APIError('The published revision has no reviewed publication provenance', 409)
     if (current.id !== expected.versionID || current.hash !== expected.versionHash) {
+      // PROTOTYPE (Mongo): ObjectIds have no numeric order; preceding version is
+      // the next snapshot after the head in updatedAt/createdAt order.
       const previous = await req.payload.findVersions({
         collection,
         req,
         overrideAccess: false,
         depth: 0,
-        limit: 1,
-        sort: '-id',
-        where: { and: [{ parent: { equals: documentID } }, { id: { less_than: current.id } }] },
+        limit: 5,
+        sort: ['-updatedAt', '-createdAt'],
+        where: { parent: { equals: documentID } },
       })
-      const preceding = previous.docs[0]
+      const preceding = previous.docs.find((doc) => String(doc.id) !== String(current.id))
       if (
         audit &&
-        audit.actorID === actor.id &&
+        String(audit.actorID) === String(actor.id) &&
         audit.action === action &&
-        audit.expectedVersionID === expected.versionID &&
+        String(audit.expectedVersionID) === String(expected.versionID) &&
         audit.expectedVersionHash === expected.versionHash &&
-        audit.reviewedVersionID === reviewedProof.versionID &&
+        String(audit.reviewedVersionID) === String(reviewedProof.versionID) &&
         audit.reviewedVersionHash === reviewedProof.versionHash &&
         current.version._status === status &&
         canonical._status === status &&
         canonical.lastTransition?.at === audit.at &&
         preceding &&
-        Number(preceding.id) === expected.versionID &&
+        String(preceding.id) === String(expected.versionID) &&
         versionHash(preceding) === expected.versionHash
       ) {
         if (ownsTransaction) {

@@ -10,8 +10,8 @@ import { verifyPDF } from './verifyPDF'
 
 type FilePath = 'mainDocument' | 'attachments'
 type FileIdentity = {
-  id: number
-  organization: number
+  id: string
+  organization: string
   sha256: string
   size: number
   storageKey: string
@@ -19,7 +19,7 @@ type FileIdentity = {
 }
 type Proof = {
   collection: TransitionInput['collection']
-  documentID: number
+  documentID: string
   action: TransitionInput['action']
   revision: RevisionProof
   files: { path: FilePath; identity: FileIdentity }[]
@@ -35,10 +35,10 @@ const needsFiles = (input: TransitionInput) =>
 const revisionOf = (input: TransitionInput) =>
   input.action === 'restore' ? input.restore! : input.expected
 
-function relationID(value: unknown): number | null {
+function relationID(value: unknown): string | null {
   const id =
     value && typeof value === 'object' && 'id' in value ? (value as { id: unknown }).id : value
-  return typeof id === 'number' && serialID(id) ? id : null
+  return typeof id === 'string' && serialID(id) ? id : null
 }
 
 function fail(req: PayloadRequest, errors: { path: string; message: string }[]): never {
@@ -47,7 +47,7 @@ function fail(req: PayloadRequest, errors: { path: string; message: string }[]):
 
 /** Ordered file references of a candidate; invalid values surface as errors, never as omissions. */
 function referencedFiles(candidate: Candidate) {
-  const refs: { path: FilePath; id: number | null }[] = [
+  const refs: { path: FilePath; id: string | null }[] = [
     { path: 'mainDocument', id: relationID(candidate.mainDocument) },
   ]
   if (Array.isArray(candidate.attachments))
@@ -56,7 +56,7 @@ function referencedFiles(candidate: Candidate) {
   return refs
 }
 
-function identityOf(doc: Document | null, organization: number | null): FileIdentity | string {
+function identityOf(doc: Document | null, organization: string | null): FileIdentity | string {
   if (!doc) return 'This document no longer exists.'
   if (doc.state !== 'ready') return 'Upload and verify this document in private storage first.'
   if (
@@ -72,7 +72,7 @@ function identityOf(doc: Document | null, organization: number | null): FileIden
   )
     return 'This document is not a verified file of the record’s organization.'
   return {
-    id: Number(doc.id),
+    id: String(doc.id),
     organization,
     sha256: doc.sha256,
     size: doc.size,
@@ -122,7 +122,7 @@ export async function preflightOfficialPublication(
   const versions = await req.payload.findVersions({
     collection: input.collection,
     where: { parent: { equals: input.documentID } },
-    sort: ['-updatedAt', '-id'],
+    sort: ['-updatedAt', '-createdAt'],
     depth: 0,
     limit: 1,
     overrideAccess: false,
@@ -132,7 +132,7 @@ export async function preflightOfficialPublication(
   // A stale or already-applied revision is the transition's retry/conflict business, not ours.
   if (
     !head ||
-    Number(head.id) !== input.expected.versionID ||
+    String(head.id) !== input.expected.versionID ||
     versionHash(head) !== input.expected.versionHash
   )
     return

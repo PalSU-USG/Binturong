@@ -22,11 +22,11 @@ export function domainTransitionEndpoints(collection: DomainCollection): Endpoin
           await lockAccounts(req)
           if (!(await getActiveAccount(req)))
             throw new APIError('An active staff account is required', 403)
-          const id = Number(req.routeParams?.id)
+          const id = String(req.routeParams?.id || '')
           if (!serialID(id)) throw new APIError('Choose a valid record', 400)
           const head = await latestPublicationVersion(req, collection, id)
           const selected = new URL(req.url!).searchParams.get('versionID')
-          const versionID = selected === null ? undefined : Number(selected)
+          const versionID = selected === null ? undefined : selected
           if (versionID !== undefined && !serialID(versionID))
             throw new APIError('Choose a valid historical version', 400)
           const reviewed = versionID
@@ -47,7 +47,7 @@ export function domainTransitionEndpoints(collection: DomainCollection): Endpoin
             overrideAccess: false,
             depth: 0,
             limit: 0,
-            sort: ['-updatedAt', '-id'],
+            sort: ['-updatedAt', '-createdAt'],
             where: { parent: { equals: id } },
             select: { createdAt: true, updatedAt: true },
           })
@@ -91,7 +91,7 @@ export function domainTransitionEndpoints(collection: DomainCollection): Endpoin
         const result = await transitionDomainRecord(req, {
           ...body,
           collection,
-          documentID: Number(req.routeParams?.id),
+          documentID: String(req.routeParams?.id || ''),
         } as Parameters<typeof transitionDomainRecord>[1])
         return Response.json(result, { headers: { 'Cache-Control': 'private, no-store' } })
       },
