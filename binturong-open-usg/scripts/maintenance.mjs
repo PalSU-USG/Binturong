@@ -130,7 +130,7 @@ export function buildPlan(opts) {
       },
       {
         label: `Set MAINTENANCE_MODE=${value} on ${opts.env}`,
-        args: ['vercel', 'env', 'add', 'MAINTENANCE_MODE', opts.env, '--force'],
+        args: ['vercel', 'env', 'add', 'MAINTENANCE_MODE', opts.env, '--type', 'config', '--force'],
         stdin: value,
       },
       {
