@@ -1,0 +1,100 @@
+# Redis Published ID Set cache — task checkpoint
+
+## Goal
+
+Cache the search access Published ID Sets (posts/issuances/reports) in Redis
+(Upstash REST in prod) behind `publishedSearchAccess`, behaviour-preserving,
+evidence-gated. Full decision record: ADR 0002 (to be written with code).
+
+## Task isolation
+
+- Base commit: `b6cf007` (docs(plans): add production demo content removal plan)
+- Branch/worktree: `aceday/feature-redis` at
+  `/home/mac/orca/workspaces/Binturong/feature-redis`
+- This is the task implementation worktree. No integration/push authorised.
+
+## Settled decisions (grilled 2026-12-11, user confirmed)
+
+- Scope: only the `publishedSearchAccess` ID sets. Out: matchingPostIds,
+  date-ordered search rows, reindex, record lists, sessions, jobs, rate
+  limiting, delivery semaphore.
+- Behaviour-preserving: immediacy on normal paths; bypass paths
+  (direct SQL, `payload.db.*`) TTL-bounded only.
+- Invalidation: `afterChange`/`afterDelete` purge on all 3 collections
+  (new for issuances/reports; NOT gated on `disableRevalidate`) + post-commit
+  purge at `transitionDomainRecord` commit and `scheduledPublication` commit
+  (+ already-applied/receipt branches) + 60s TTL backstop (constant, v1).
+- One cache entry `{posts, issuances, reports}`; term: Published ID Set.
+- Fail-open: Redis unset/error/timeout/malformed ⇒ compute from Postgres.
+- Provider: interface + in-memory fake first; prod adapter Upstash REST
+  (`@upstash/redis`), single-region, free tier first. Account owned by user.
+- Env: `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`, server-only,
+  all-or-none (partial throws, `mediaStorage` precedent); unset = disabled.
+- Local/tests: disabled by default; dedicated suite with fake via real
+  lifecycle paths; flush helper for `payload.db.*` fixtures.
+- Observability: error logs only (no IDs/credentials); rollback = unset env.
+- Rollout: ship dark → enable prod-only by env after prototype gate.
+- Record: ADR 0002; no new GLOSSARY.md (per `docs/agents/domain.md`).
+
+## Prototype gate (all must pass before prod wiring)
+
+1. Hit ⇒ zero source finds (instrumented).
+2. Results identical cache-on/off incl. colliding IDs + empty corpus.
+3. Race: warm → withdraw in open tx → concurrent refill → commit →
+   post-commit purge ⇒ gone immediately.
+4. Publisher bulk-update Posts hook behaviour probed + documented.
+5. Throwing/malformed cache ⇒ identical results.
+6. Serialized size at ~10k IDs/collection well under 10 MB.
+Latency recorded, not gating (local wall-clock is noise).
+
+## Verification commands (from binturong-open-usg/)
+
+- `npm run test:int -- tests/int/search-published-ids-cache.int.spec.ts`
+  (new focused suite) + existing search suites
+- `npm exec -- tsc --noEmit --incremental false`
+- `npm run lint` (changed files strictly)
+- `npm run build` if time/env permits
+
+## State
+
+- 2026-12-11: implemented and committed as `34da72f`
+  (feat(search): cache Published ID Sets in Redis). ADR 0002 + this
+  checkpoint land with it in the following docs commit.
+- Test DB: isolated container `binturong-redis-db-45323` (podman,
+  volume `binturong-redis-45323`, plain postgres:17) on 127.0.0.1:45323,
+  `binturong_test` migrated fresh from this branch. The shared 55322 DB
+  belongs to the marc2 workspace (renamed tables/diverged schema) and was
+  not used. Ignored `.env.test` in this checkout targets 45323.
+  Container/volume are local-only; stop/remove after integration.
+- Verified (this checkout, 45323 DB):
+  - RED first: new suite failed on missing `@/search/publishedIdSetCache`.
+  - `search-published-ids-cache.int.spec.ts`: 17 passed (env all-or-none,
+    parse validation, memory TTL expiry, Upstash adapter key/ex/signal,
+    hit = zero finds incl. colliding ids, miss refill, empty-corpus entry,
+    throwing/garbage cache fail-open, purge helper never throws,
+    Payload warm→withdraw purge despite `disableRevalidate`, issuances/
+    reports hook purges, scheduled-unpublish hook+post-commit deletes ≥2,
+    bulk-update probe purges).
+  - Existing search suites (index/query/pure/page): 97 passed.
+  - `tsc --noEmit --incremental false`: clean.
+  - Strict eslint on all changed files: clean. Prettier applied to new
+    files; `authorizePublication.ts` was already prettier-dirty at HEAD
+    and was left unformatted to avoid unrelated churn.
+  - Production build: not run (no production env in this checkout);
+    config-load behaviour is covered by every int suite import.
+- Gate residuals (recorded in ADR 0002): direct-Posts pre-commit refill
+  race and hook-bypass writes are TTL-bounded (≤60s), not instant;
+  `transitionDomainRecord` post-commit purge verified by inspection +
+  symmetry with the exercised scheduled path, not via a full official
+  transition (sealed-storage stack unavailable here).
+- Commits: `34da72f` feat; docs commit follows (this checkpoint + ADR).
+- Dirty files after docs commit: none expected (`node_modules`,
+  `.env.test` ignored).
+
+## Next action
+
+Independent task review of `b6cf007..HEAD` (spec/evidence/compatibility/
+defects), fix blockers if any, then stop: integration/push/deploy and
+Upstash account creation are NOT authorised by this task. Owner enables
+prod by creating the Upstash DB (single region matching Vercel) and
+setting the two env vars on the Vercel production project only.
