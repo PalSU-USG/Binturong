@@ -3,10 +3,19 @@
 **Goal:** Add support for a real Neon database (Lakebase Postgres on Neon) to Binturong,
 using the official Neon skills, without provisioning a project or changing production.
 
-**Status:** Code support implemented and verified locally, committed on branch `db-neondb`
-(base `b6cf007`; see git log for the commit hash). No Neon project exists yet; no
-credential, deploy, push, or Vercel env change was made. Supabase remains the production path
-until `NEONDB_URL` is set (and `DATABASE_URL` unset) in a target environment.
+**Status:** Code support implemented and verified locally, committed on branch `db-neondb`,
+then rebased onto `e4239f0838bdb5a8fe9119cfe97507b589e1ebd5` (Mongo-proof tip) at owner
+request. Recovery ref `recovery/db-neondb-pre-rebase-e4239f0` points at the pre-rebase tip.
+One conflict (`700fb24` renamed tables): kept the env-gated `dbName`
+(`PAYLOAD_USE_RENAMED_TABLES`) over the base line's unconditional `dbName` in all four
+collections. No Neon project exists yet; no credential, deploy, push, or Vercel env change
+was made.
+
+**Load-bearing consequence of the rebase:** `e4239f0`'s `payload.config.ts` is unconditional
+`mongooseAdapter` (local replica-set prototype, `MONGODB_URL` override) and does not
+reference `postgresAdapter`/`databasePool`. So on this base the app boots on Mongo regardless
+of `NEONDB_URL`; the Neon pool/build code is present but not wired into the config until an
+adapter-selection decision is made (see Next action).
 
 ## Skill source
 
@@ -62,6 +71,12 @@ failed before the fix, existing tests passed. Then:
 - Not verified: any live Neon connection (no project/credentials), browser/E2E, production
   build, or a real `payload migrate` against Neon. `npm ci` was run to install deps
   (lockfile unchanged); generated `tsconfig.tsbuildinfo` was removed.
+- After rebase onto `e4239f0` (fresh `npm ci` from the rebased lockfile): script tests still
+  17/17; `database-pool` unit tests 7/8 — the adapter-wiring test fails with
+  `poolOptions undefined` because the config now builds the Mongo adapter (the `databasePool()`
+  unit behavior itself passes); `tsc --noEmit` exits 1 with 337 errors, concentrated in
+  Postgres-line integration tests expecting numeric IDs against the Mongo base's string-ID
+  `payload-types.ts`. Both failures come from the base change, not the Neon commit.
 
 ## Files changed in the `db-neondb` commit
 
@@ -74,6 +89,11 @@ failed before the fix, existing tests passed. Then:
 - Skills: `.agents/skills/neon/`, `.agents/skills/neon-postgres/`, `skills-lock.json`
 
 ## Next action
+
+Decision needed first: should `db-neondb` boot Mongo (keep `e4239f0`'s unconditional
+`mongooseAdapter`), Postgres/Neon (restore `postgresAdapter` + `databasePool`), or select by
+env (e.g. `MONGODB_URL` set → Mongo, else Postgres)? Until then Neon is not reachable from
+the running app on this base, and the Postgres-line integration tests do not typecheck.
 
 Owner: sign in to Neon (`neon login`, human step) or create a Neon project, then set only
 `NEONDB_URL` (pooled or direct string) in the target environment. Then, as a separate
