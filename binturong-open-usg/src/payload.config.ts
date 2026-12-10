@@ -114,11 +114,14 @@ export default buildConfig({
   },
   // This config helps us configure global or default features that the other editors can inherit
   editor: defaultLexical,
-  // PROTOTYPE (branch prototype/mongo-migration): Mongo adapter, local replica set.
+  // PROTOTYPE (branch prototype/mongo-migration): Mongo adapter.
+  // MONGODB_URI (Atlas SRV) wins, then MONGODB_URL, then local replica-set default.
   db: mongooseAdapter({
     url:
+      process.env.MONGODB_URI ||
       process.env.MONGODB_URL ||
       'mongodb://127.0.0.1:27017/binturong_mongo_proto?replicaSet=rs0',
+    connectOptions: { serverSelectionTimeoutMS: 30000, socketTimeoutMS: 60000 },
   }),
   folders: {
     collectionOverrides: [

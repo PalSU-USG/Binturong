@@ -12,7 +12,8 @@ import { Pool } from 'pg'
 // Target: local replica-set Mongo (MONGODB_URL). Never writes to Postgres source.
 
 type Row = Record<string, unknown>
-const TRANSIENT = /catalog changes|please retry|IX lock|WriteConflict|Unable to acquire/i
+const TRANSIENT =
+  /catalog changes|please retry|IX lock|WriteConflict|Unable to acquire|ETIMEDOUT|ENETUNREACH|ECONNRESET|ECONNREFUSED|connection.*closed|network|timed out|Topology|server selection/i
 
 async function main() {
   const { commitTransaction, createLocalReq, getPayload, initTransaction, killTransaction } =
@@ -90,8 +91,9 @@ async function main() {
         return await fn(await freshReq())
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e)
-        if (!TRANSIENT.test(msg) || i >= 2) throw e
-        await new Promise((r) => setTimeout(r, 600))
+        if (!TRANSIENT.test(msg) || i >= 5) throw e
+        console.log(`  transient retry ${i + 1}/5: ${msg.slice(0, 100)}`)
+        await new Promise((r) => setTimeout(r, 1200 * (i + 1)))
       }
     }
   }
