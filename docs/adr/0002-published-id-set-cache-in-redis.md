@@ -27,9 +27,14 @@ used as the search access gate. Redis is only its storage.
   Single-region database, not global replication (Upstash lists global as not
   strongly consistent; a lagging purge would reopen the race below). Region
   matches the Vercel project region at deploy time.
-- Env is all-or-none (`UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`,
-  server-only): neither set = disabled, exactly today's behaviour; partial =
-  startup failure (the `mediaStorage` precedent).
+- Env is all-or-none, server-only: neither pair set = disabled, exactly
+  today's behaviour; partial = startup failure (the `mediaStorage`
+  precedent). Pairs: `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`
+  (direct Upstash), falling back to `KV_REST_API_URL` + `KV_REST_API_TOKEN`
+  — the names the Vercel Marketplace integration sets (verified against
+  Upstash's Vercel docs, 2026-12-11). Preferred provisioning is the Vercel
+  Marketplace path (owner decision); the TCP URLs it also sets
+  (`KV_URL`/`REDIS_URL`) are intentionally unread — REST only.
 - Fail open: miss, Redis error/timeout (2s abort per command), or malformed
   value ⇒ compute the sets from Postgres as before; cached data is validated
   (`parsePublishedIdSet`) and a valid all-empty entry is not a miss.

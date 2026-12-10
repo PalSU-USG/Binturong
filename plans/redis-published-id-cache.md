@@ -88,7 +88,8 @@ Latency recorded, not gating (local wall-clock is noise).
   symmetry with the exercised scheduled path, not via a full official
   transition (sealed-storage stack unavailable here).
 - Commits: `34da72f` feat; `4e807b9` docs (ADR 0002 + checkpoint);
-  `d2035a1` fix (review blocker D1, below). This checkpoint update is
+  `d2035a1` fix (review blocker D1, below); `33abce4` feat (Vercel
+  Marketplace KV env fallback + wire tests, 21 passed). This update is
   committed separately as docs.
 - Independent review (base `b6cf007..HEAD`): first pass found blocker D1 —
   the adapter passed `{signal}` as a Redis command argument (SDK spreads
@@ -105,10 +106,16 @@ Latency recorded, not gating (local wall-clock is noise).
 ## Next action
 
 Stop here: integration/push/deploy are separate, not authorised by this
-task. Owner enablement when ready: create the Upstash account/DB
-(single region matching the Vercel project region, free tier fine),
-set `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` on the Vercel
-production project only, watch error logs; rollback = unset both.
+task. Owner enablement when ready (owner prefers Vercel Redis,
+2026-12-11): install the Vercel Marketplace **Upstash for Redis**
+integration on the `pal-su-usg/binturong` project, create/select a DB
+(single region matching the Vercel project region, free tier fine; a
+Vercel-managed Upstash account handles billing in-dashboard), scope
+env vars to Production, redeploy (env changes need a redeploy), watch
+error logs. The integration sets `KV_REST_API_URL`/`KV_REST_API_TOKEN`,
+accepted as fallback names since `33abce4`; alternatively set
+`UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` manually.
+Rollback: remove the integration/env vars and redeploy.
 Local test container `binturong-redis-db-45323` + volume
 `binturong-redis-45323` remain for re-runs; remove with
 `podman rm -f binturong-redis-db-45323 && podman volume rm binturong-redis-45323`
