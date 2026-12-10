@@ -36,11 +36,21 @@ export const domainPublicationFields: Field[] = [
     access: { read: staff },
     fields: [
       { name: 'action', type: 'select', options: ['publish', 'withdraw', 'restore'] },
-      { name: 'actorID', type: 'text' },
+      // Dual-mode storage: numeric in Postgres mode (legacy), text in Mongo mode (ObjectIds).
+      {
+        name: 'actorID',
+        type: process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb' ? 'text' : 'number',
+      },
       { name: 'at', type: 'date' },
-      { name: 'reviewedVersionID', type: 'text' },
+      {
+        name: 'reviewedVersionID',
+        type: process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb' ? 'text' : 'number',
+      },
       { name: 'reviewedVersionHash', type: 'text' },
-      { name: 'expectedVersionID', type: 'text' },
+      {
+        name: 'expectedVersionID',
+        type: process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb' ? 'text' : 'number',
+      },
       { name: 'expectedVersionHash', type: 'text' },
     ],
   },

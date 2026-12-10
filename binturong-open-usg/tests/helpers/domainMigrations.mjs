@@ -370,7 +370,7 @@ if (!process.argv[3]) {
       'academic_years',
       'offices',
       'people',
-      'activities',
+      'general_activities',
       'issuances',
       'reports',
     ]

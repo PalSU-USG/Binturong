@@ -194,19 +194,19 @@ export function matchesOfficialPreflight(req: PayloadRequest, input: TransitionI
     !proof.used &&
     !!revision &&
     proof.collection === input.collection &&
-    proof.documentID === input.documentID &&
+    String(proof.documentID) === String(input.documentID) &&
     proof.action === input.action &&
-    proof.revision.versionID === revision.versionID &&
+    String(proof.revision.versionID) === String(revision.versionID) &&
     proof.revision.versionHash === revision.versionHash
   )
 }
 
+const STORAGE_UNVERIFIED_MESSAGE = 'Upload and verify this document in private storage first.'
+
 /** No-op for non-official publications; otherwise the request proof must match this exact input. */
 export function assertOfficialPreflight(req: PayloadRequest, input: TransitionInput): void {
   if (needsFiles(input) && !matchesOfficialPreflight(req, input))
-    fail(req, [
-      { path: 'mainDocument', message: 'Private document storage verification is required first.' },
-    ])
+    fail(req, [{ path: 'mainDocument', message: STORAGE_UNVERIFIED_MESSAGE }])
 }
 
 export const clearOfficialPreflight = (req: PayloadRequest) => proofs.delete(req)
@@ -219,14 +219,9 @@ export async function consumeOfficialPreflight(
   const proof = proofs.get(req)
   if (!proof || proof.used)
     fail(req, [
-      { path: 'mainDocument', message: 'Private document storage verification is required first.' },
+      { path: 'mainDocument', message: STORAGE_UNVERIFIED_MESSAGE },
       ...(Array.isArray(candidate.attachments) && candidate.attachments.length
-        ? [
-            {
-              path: 'attachments',
-              message: 'Private document storage verification is required first.',
-            },
-          ]
+        ? [{ path: 'attachments', message: STORAGE_UNVERIFIED_MESSAGE }]
         : []),
     ])
   const current = await loadFiles(req, candidate)

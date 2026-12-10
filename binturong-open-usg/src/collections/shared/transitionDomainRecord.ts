@@ -29,14 +29,14 @@ import { validateDomainWithdrawal } from './protectDomainReferences'
 export type { RevisionProof } from '@/jobs/publicationRevision'
 export type TransitionInput = {
   collection: DomainCollection
-  documentID: string
+  documentID: string | number
   action: 'publish' | 'withdraw' | 'restore'
   expected: RevisionProof
   restore?: RevisionProof
 }
 type Grant = {
   collection: DomainCollection
-  documentID: string
+  documentID: string | number
   data: Record<string, unknown>
   used: boolean
 }
@@ -65,8 +65,8 @@ export function consumeDomainTransition(
 export async function historicalDomainVersion(
   req: PayloadRequest,
   collection: DomainCollection,
-  documentID: string,
-  versionID: string,
+  documentID: string | number,
+  versionID: string | number,
 ) {
   if (!serialID(documentID) || !serialID(versionID))
     throw new APIError('Choose a valid record and historical version', 400)
@@ -80,7 +80,11 @@ export async function historicalDomainVersion(
   })
   const version = result.docs[0]
   if (!version) throw new APIError('The reviewed version does not belong to this record', 409)
-  return { ...version, id: String(version.id), hash: versionHash(version) }
+  const id =
+    process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+      ? String(version.id)
+      : Number(version.id)
+  return { ...version, id, hash: versionHash(version) }
 }
 
 export async function transitionDomainRecord(req: PayloadRequest, input: TransitionInput) {
@@ -100,9 +104,14 @@ export async function transitionDomainRecord(req: PayloadRequest, input: Transit
   const ownsTransaction = await initTransaction(req)
   const transactionID = await req.transactionID
   const requireTransaction = async () => {
-    // PROTOTYPE (Mongo): adapter session shape differs from Postgres; transaction
-    // identity on the request is the authority check here.
-    if (!transactionID || (await req.transactionID) !== transactionID)
+    // Postgres mode keeps the adapter-session presence check; Mongo mode relies
+    // on transaction identity (adapter session shape differs).
+    const isMongo = process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+    if (
+      !transactionID ||
+      (await req.transactionID) !== transactionID ||
+      (!isMongo && !req.payload.db.sessions?.[transactionID])
+    )
       throw new APIError('The publication transaction was aborted', 500)
   }
   try {
@@ -132,19 +141,34 @@ export async function transitionDomainRecord(req: PayloadRequest, input: Transit
         : (restore ?? expected)
     if (!validRevisionProof(reviewedProof))
       throw new APIError('The published revision has no reviewed publication provenance', 409)
-    if (current.id !== expected.versionID || current.hash !== expected.versionHash) {
-      // PROTOTYPE (Mongo): ObjectIds have no numeric order; preceding version is
-      // the next snapshot after the head in updatedAt/createdAt order.
-      const previous = await req.payload.findVersions({
-        collection,
-        req,
-        overrideAccess: false,
-        depth: 0,
-        limit: 5,
-        sort: ['-updatedAt', '-createdAt'],
-        where: { parent: { equals: documentID } },
-      })
-      const preceding = previous.docs.find((doc) => String(doc.id) !== String(current.id))
+    if (String(current.id) !== String(expected.versionID) || current.hash !== expected.versionHash) {
+      // Postgres mode: legacy numeric-id preceding lookup. Mongo mode: ObjectIds
+      // have no numeric order, so preceding is the next snapshot after the head.
+      const isMongo = process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+      const previous = isMongo
+        ? await req.payload.findVersions({
+            collection,
+            req,
+            overrideAccess: false,
+            depth: 0,
+            limit: 5,
+            sort: ['-updatedAt', '-createdAt'],
+            where: { parent: { equals: documentID } },
+          })
+        : await req.payload.findVersions({
+            collection,
+            req,
+            overrideAccess: false,
+            depth: 0,
+            limit: 1,
+            sort: '-id',
+            where: {
+              and: [{ parent: { equals: documentID } }, { id: { less_than: current.id } }],
+            },
+          })
+      const preceding = isMongo
+        ? previous.docs.find((doc) => String(doc.id) !== String(current.id))
+        : previous.docs[0]
       if (
         audit &&
         String(audit.actorID) === String(actor.id) &&

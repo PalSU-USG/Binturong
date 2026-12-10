@@ -250,7 +250,8 @@ export default buildConfig({
   tasks[0].inputSchema?.push(
     ...['accountID', 'documentID', 'versionID', 'appliedVersionID'].map((name) => ({
       name,
-      type: 'text' as const,
+      // Dual-mode: numeric in Postgres mode (legacy int4 semantics), text in Mongo mode.
+      type: (mongoMode ? 'text' : 'number') as 'text' | 'number',
     })),
     ...['collection', 'versionHash', 'appliedVersionHash', 'timezone'].map((name) => ({
       name,

@@ -45,13 +45,23 @@ function invalid(req: PayloadRequest, collection: string, path: string, message:
   throw new ValidationError({ collection, req, errors: [{ path, message }] })
 }
 
-// PROTOTYPE (branch prototype/mongo-migration): reference IDs are Mongo ObjectId
-// strings (legacy numeric IDs are stringified for comparison compatibility).
-export function referenceID(value: unknown): string | undefined {
+// Dual-mode reference IDs: MongoDB mode uses ObjectId hex strings; Postgres
+// mode keeps numeric serial IDs (returned as numbers, as before the dual mode).
+const isMongoMode = () => process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+export function referenceID(value: unknown): string | number | undefined {
   if (value === null || value === undefined || value === '') return
   if (typeof value === 'object' && 'id' in value) return referenceID(value.id)
-  if (typeof value === 'string') return value
-  if (typeof value === 'number' && Number.isInteger(value) && value > 0) return String(value)
+  if (isMongoMode()) {
+    if (typeof value === 'string') return value
+    if (typeof value === 'number' && Number.isInteger(value) && value > 0) return String(value)
+    return undefined
+  }
+  if (typeof value === 'number')
+    return Number.isInteger(value) && value > 0 && value <= 2147483647 ? value : undefined
+  if (typeof value === 'string' && /^[1-9]\d*$/.test(value)) {
+    const n = Number(value)
+    return n <= 2147483647 ? n : undefined
+  }
   return undefined
 }
 

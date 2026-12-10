@@ -526,8 +526,8 @@ describe('domain directory references', () => {
         '_people_v',
         'people_terms',
         '_people_v_version_terms',
-        'activities',
-        '_activities_v',
+        'general_activities',
+        '_general_activities_v',
       ]) {
         const result = await payload.db.pool.query(
           'select has_table_privilege($1,$2,$3) as allowed',
@@ -542,14 +542,19 @@ describe('domain directory references', () => {
         'people',
         '_people_v',
         '_people_v_version_terms',
-        'activities',
-        '_activities_v',
+        'general_activities',
+        '_general_activities_v',
       ])
         expect(
           (
             await payload.db.pool.query('select has_sequence_privilege($1,$2,$3) as allowed', [
               role,
-              `${table}_id_seq`,
+              // Rename migrations renamed tables but kept sequence names (activities_id_seq).
+              table === 'general_activities'
+                ? 'activities_id_seq'
+                : table === '_general_activities_v'
+                  ? '_activities_v_id_seq'
+                  : `${table}_id_seq`,
               'USAGE,SELECT,UPDATE',
             ])
           ).rows[0].allowed,
