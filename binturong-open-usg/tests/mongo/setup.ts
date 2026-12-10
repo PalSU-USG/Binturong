@@ -56,9 +56,15 @@ void here
 const passwordFile = resolve(here, '../../../tmp/opencode/proto-admin-password.txt')
 const fallbackPasswordFile = '/tmp/opencode/proto-admin-password.txt'
 const pwPath = existsSync(passwordFile) ? passwordFile : fallbackPasswordFile
-export const seededAdminPassword = existsSync(pwPath)
-  ? readFileSync(pwPath, 'utf8').split('\n')[1]?.trim()
-  : undefined
+// Self-sufficient: if the earlier probe password file is gone (tmp cleanup),
+// generate a fresh test-only password and persist it (0600, /tmp only).
+if (!existsSync(pwPath)) {
+  const { randomBytes } = await import('node:crypto')
+  const generated = randomBytes(18).toString('hex')
+  const { writeFileSync } = await import('node:fs')
+  writeFileSync(pwPath, `mongo-test-admin@example.com\n${generated}\n`, { mode: 0o600 })
+}
+export const seededAdminPassword = readFileSync(pwPath, 'utf8').split('\n')[1]?.trim()
 
 export async function resetMongoTestDatabase(): Promise<void> {
   const client = new MongoClient(LOCAL_URL, { serverSelectionTimeoutMS: 15000 })
