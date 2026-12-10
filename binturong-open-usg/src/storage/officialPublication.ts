@@ -10,8 +10,8 @@ import { verifyPDF } from './verifyPDF'
 
 type FilePath = 'mainDocument' | 'attachments'
 type FileIdentity = {
-  id: string
-  organization: string
+  id: string | number
+  organization: string | number
   sha256: string
   size: number
   storageKey: string
@@ -35,10 +35,13 @@ const needsFiles = (input: TransitionInput) =>
 const revisionOf = (input: TransitionInput) =>
   input.action === 'restore' ? input.restore! : input.expected
 
-function relationID(value: unknown): string | null {
+function relationID(value: unknown): string | number | null {
   const id =
     value && typeof value === 'object' && 'id' in value ? (value as { id: unknown }).id : value
-  return typeof id === 'string' && serialID(id) ? id : null
+  if (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb') {
+    return typeof id === 'string' && serialID(id) ? id : null
+  }
+  return typeof id === 'number' && serialID(id) ? id : null
 }
 
 function fail(req: PayloadRequest, errors: { path: string; message: string }[]): never {
@@ -47,7 +50,7 @@ function fail(req: PayloadRequest, errors: { path: string; message: string }[]):
 
 /** Ordered file references of a candidate; invalid values surface as errors, never as omissions. */
 function referencedFiles(candidate: Candidate) {
-  const refs: { path: FilePath; id: string | null }[] = [
+  const refs: { path: FilePath; id: string | number | null }[] = [
     { path: 'mainDocument', id: relationID(candidate.mainDocument) },
   ]
   if (Array.isArray(candidate.attachments))
@@ -56,12 +59,15 @@ function referencedFiles(candidate: Candidate) {
   return refs
 }
 
-function identityOf(doc: Document | null, organization: string | null): FileIdentity | string {
+function identityOf(
+  doc: Document | null,
+  organization: string | number | null,
+): FileIdentity | string {
   if (!doc) return 'This document no longer exists.'
   if (doc.state !== 'ready') return 'Upload and verify this document in private storage first.'
   if (
     !organization ||
-    relationID(doc.organization) !== organization ||
+    String(relationID(doc.organization)) !== String(organization) ||
     !doc.storageKey ||
     !READY_KEY.test(doc.storageKey) ||
     !doc.sha256 ||
@@ -119,10 +125,11 @@ export async function preflightOfficialPublication(
   if (!actor || !hasRole(actor.role, 'publisher'))
     throw new APIError('Publishing permission is required', 403)
 
+  const isMongo = process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
   const versions = await req.payload.findVersions({
     collection: input.collection,
     where: { parent: { equals: input.documentID } },
-    sort: ['-updatedAt', '-createdAt'],
+    sort: isMongo ? ['-updatedAt', '-createdAt'] : ['-updatedAt', '-id'],
     depth: 0,
     limit: 1,
     overrideAccess: false,
@@ -132,7 +139,7 @@ export async function preflightOfficialPublication(
   // A stale or already-applied revision is the transition's retry/conflict business, not ours.
   if (
     !head ||
-    String(head.id) !== input.expected.versionID ||
+    String(head.id) !== String(input.expected.versionID) ||
     versionHash(head) !== input.expected.versionHash
   )
     return

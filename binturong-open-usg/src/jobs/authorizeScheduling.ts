@@ -33,7 +33,13 @@ export const authorizeScheduling: Schedule = async (args) => {
     (doc?.relationTo === 'issuances' || doc?.relationTo === 'reports') &&
     validRevisionProof(expected) &&
     rawDocID !== null &&
-    serialID(rawDocID)
+    // Boundary coercion: doc.value arrives as a string; serialID (PG) is
+    // numeric-only, so coerce numbers before gating (Mongo keeps hex strings).
+    serialID(
+      process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+        ? rawDocID
+        : Number(rawDocID),
+    )
   )
     await preflightOfficialPublication(args.req, {
       collection: doc.relationTo,
