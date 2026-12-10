@@ -17,6 +17,11 @@ import * as migration_20261119_162009_draft_autosave_off from './20261119_162009
 import * as migration_20261121_051921_media_storage_fields from './20261121_051921_media_storage_fields';
 import * as migration_20261121_112130_staff_access_requests from './20261121_112130_staff_access_requests';
 import * as migration_20261130_035258 from './20261130_035258';
+import * as migration_20261202_000000_rename_categories_to_topics from './20261202_000000_rename_categories_to_topics';
+import * as migration_20261202_100000_rename_activities_to_general_activities from './20261202_100000_rename_activities_to_general_activities';
+import * as migration_20261202_200000_rename_pages_to_student_services from './20261202_200000_rename_pages_to_student_services';
+import * as migration_20261202_300000_rename_posts_to_latest_updates from './20261202_300000_rename_posts_to_latest_updates';
+import * as migration_20261202_400000_rename_student_services_block_tables from './20261202_400000_rename_student_services_block_tables';
 import * as migration_20261204_092112_people_contact_fields from './20261204_092112_people_contact_fields';
 import * as migration_20261208_080916_people_positions from './20261208_080916_people_positions';
 import * as migration_20261208_085906_people_vice_president from './20261208_085906_people_vice_president';
@@ -117,6 +122,31 @@ export const migrations = [
     up: migration_20261130_035258.up,
     down: migration_20261130_035258.down,
     name: '20261130_035258',
+  },
+  {
+    up: migration_20261202_000000_rename_categories_to_topics.up,
+    down: migration_20261202_000000_rename_categories_to_topics.down,
+    name: '20261202_000000_rename_categories_to_topics',
+  },
+  {
+    up: migration_20261202_100000_rename_activities_to_general_activities.up,
+    down: migration_20261202_100000_rename_activities_to_general_activities.down,
+    name: '20261202_100000_rename_activities_to_general_activities',
+  },
+  {
+    up: migration_20261202_200000_rename_pages_to_student_services.up,
+    down: migration_20261202_200000_rename_pages_to_student_services.down,
+    name: '20261202_200000_rename_pages_to_student_services',
+  },
+  {
+    up: migration_20261202_300000_rename_posts_to_latest_updates.up,
+    down: migration_20261202_300000_rename_posts_to_latest_updates.down,
+    name: '20261202_300000_rename_posts_to_latest_updates',
+  },
+  {
+    up: migration_20261202_400000_rename_student_services_block_tables.up,
+    down: migration_20261202_400000_rename_student_services_block_tables.down,
+    name: '20261202_400000_rename_student_services_block_tables',
   },
   {
     up: migration_20261204_092112_people_contact_fields.up,

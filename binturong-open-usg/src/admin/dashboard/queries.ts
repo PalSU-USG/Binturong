@@ -46,7 +46,7 @@ const typeLabel = (req: PayloadRequest, slug: Source, row: Record<string, unknow
 /** Run one small, access-checked read per source. Any failure fails the whole list visibly. */
 async function readAll<T>(
   req: PayloadRequest,
-  read: (slug: Source, title: string, accountID: number) => Promise<T[]>,
+  read: (slug: Source, title: string, accountID: string | number) => Promise<T[]>,
 ): Promise<DashboardResult<T>> {
   try {
     const actor = await getActiveAccount(req)

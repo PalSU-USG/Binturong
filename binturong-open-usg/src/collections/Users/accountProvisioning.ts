@@ -1,3 +1,4 @@
+import { sql } from '@payloadcms/db-postgres'
 import { APIError, type PayloadRequest } from 'payload'
 
 const provisioning = new WeakSet<PayloadRequest>()
@@ -6,9 +7,11 @@ export function isAccountProvisioning(req: PayloadRequest): boolean {
   return provisioning.has(req)
 }
 
+const isMongoMode = () => process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+
 export function assertLocalAccountDatabase(): void {
-  // PROTOTYPE (branch prototype/mongo-migration): local Mongo needs no PG guard.
-  if (process.env.MONGODB_URL) return
+  // MongoDB development mode: local Mongo needs no PG guard.
+  if (isMongoMode()) return
   const target = new URL(process.env.DATABASE_URL || '')
   if (
     !['postgres:', 'postgresql:'].includes(target.protocol) ||
@@ -43,12 +46,23 @@ export async function withFirstAccountProvisioning<T>(
   req: PayloadRequest,
   action: () => Promise<T>,
 ): Promise<T> {
-  // PROTOTYPE (branch prototype/mongo-migration): MongoDB transactions cannot run
-  // count operations, so the emptiness check runs outside the transaction (no req
-  // transaction passed). The lock still serializes the create; the count-then-lock
-  // race is a documented prototype deviation (unique email index still applies).
-  const { totalDocs } = await req.payload.count({ collection: 'users', overrideAccess: true })
+  // MongoDB transactions cannot run count operations, so Mongo mode checks outside
+  // the transaction (lock still serializes the create; count-then-lock race is a
+  // documented deviation). Postgres mode counts under the lock, as before.
+  if (isMongoMode()) {
+    const { totalDocs } = await req.payload.count({ collection: 'users', overrideAccess: true })
+    await lockAccounts(req)
+    if (totalDocs > 0)
+      throw new APIError('Accounts already exist; sign in and use account management', 409)
+    provisioning.add(req)
+    try {
+      return await action()
+    } finally {
+      provisioning.delete(req)
+    }
+  }
   await lockAccounts(req)
+  const { totalDocs } = await req.payload.count({ collection: 'users', req, overrideAccess: true })
   if (totalDocs > 0)
     throw new APIError('Accounts already exist; sign in and use account management', 409)
   provisioning.add(req)
@@ -64,11 +78,27 @@ export async function lockAccounts(req: PayloadRequest): Promise<void> {
   if (!transactionID) {
     throw new APIError('Account changes require a database transaction', 500)
   }
-  // PROTOTYPE (branch prototype/mongo-migration): Mongo has no advisory locks.
-  // Touch a singleton lock document inside the caller's transaction so concurrent
-  // transactions write-conflict on the same document; if the adapter session is
-  // not reachable in the expected shape, the transaction check above stands alone
-  // (documented prototype deviation — lock hardening is a spec follow-up).
+  if (!isMongoMode()) {
+    const transaction = (
+      req.payload.db as unknown as {
+        sessions?: Record<string, { db?: unknown } | undefined>
+      }
+    ).sessions?.[transactionID]?.db
+    if (
+      !transaction ||
+      typeof transaction !== 'object' ||
+      !('execute' in transaction) ||
+      typeof transaction.execute !== 'function'
+    ) {
+      throw new APIError('Account changes require a database transaction', 500)
+    }
+    await transaction.execute(sql`select pg_advisory_xact_lock(20261020, 1)`)
+    return
+  }
+  // MongoDB has no advisory locks. Touch a singleton lock document inside the
+  // caller's transaction so concurrent transactions write-conflict on the same
+  // document; if the adapter session is not reachable in the expected shape, the
+  // transaction check above stands alone (documented prototype deviation).
   try {
     const db = req.payload.db as unknown as {
       sessions?: Record<string, unknown>

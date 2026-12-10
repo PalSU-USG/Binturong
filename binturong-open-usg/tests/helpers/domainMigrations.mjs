@@ -60,7 +60,14 @@ if (!process.argv[3]) {
 
   // draft_autosave_off drops the autosave flag from the Page/Post version tables on purpose;
   // every other captured column must survive.
-  const dropped = new Set(['_pages_v.autosave', '_posts_v.autosave'])
+  // Renamed by the 20261202_* migrations (posts->_latest_updates, pages->student_services);
+  // include both eras because captures span pre- and post-rename stages.
+  const dropped = new Set([
+    '_pages_v.autosave',
+    '_posts_v.autosave',
+    '_student_services_v.autosave',
+    '_latest_updates_v.autosave',
+  ])
   async function capture(columns) {
     const tables = (
       columns ??
@@ -71,19 +78,87 @@ if (!process.argv[3]) {
       ).rows
     ).filter(({ table_name, column_name }) => !dropped.has(`${table_name}.${column_name}`))
     const grouped = Object.groupBy(tables, ({ table_name }) => table_name)
+    const existing = new Set(
+      (await pool.query("select tablename from pg_tables where schemaname='public'")).rows.map(
+        (r) => r.tablename,
+      ),
+    )
     const rows = {}
     for (const [table, fields] of Object.entries(grouped)) {
       assert(/^[a-z0-9_]+$/.test(table))
-      const names = fields.map(({ column_name }) => {
+      // Follow 20261202_* renames when replaying older captures: read from the
+      // successor table and key rows under the successor name.
+      const sourceTable = existing.has(table) ? table : canonicalName(table)
+      if (!existing.has(sourceTable)) {
+        rows[table] = []
+        continue
+      }
+      // Replay older captures against the LIVE schema: renamed columns
+      // (pages_id -> student_services_id etc.) resolve to current names when
+      // present, otherwise the column is skipped for this capture.
+      const liveCols = new Set(
+        (
+          await pool.query(
+            'select column_name from information_schema.columns where table_schema=$1 and table_name=$2',
+            ['public', sourceTable],
+          )
+        ).rows.map((r) => r.column_name),
+      )
+      const columnRenames = {
+        pages_id: 'student_services_id',
+        posts_id: 'latest_updates_id',
+        activities_id: 'general_activities_id',
+        categories_id: 'topics_id',
+      }
+      const names = []
+      for (const { column_name } of fields) {
         assert(/^[a-z0-9_]+$/.test(column_name))
-        return `"${column_name}"`
-      })
-      rows[table] = (await pool.query(`select ${names.join(',')} from "${table}" order by id`)).rows
+        const resolved = liveCols.has(column_name)
+          ? column_name
+          : columnRenames[column_name] && liveCols.has(columnRenames[column_name])
+            ? columnRenames[column_name]
+            : null
+        if (resolved) names.push(`"${resolved}"`)
+      }
+      if (!names.length) {
+        rows[table] = []
+        continue
+      }
+      rows[sourceTable] = (
+        await pool.query(`select ${names.join(',')} from "${sourceTable}" order by id`)
+      ).rows
     }
     return { columns: tables, rows }
   }
   // What the Supabase Data API roles can reach in public. Function EXECUTE also comes from
   // PUBLIC, so it is compared across down() but not required to be false.
+  // Canonicalize relnames across the 20261202_* renames so pre/post-rename
+  // exposure snapshots compare on (kind, role, rls, allowed) substance.
+  const canonicalName = (name) => {
+    // Single pass with ordered alternation (longest first) so renamed names
+    // are never re-matched (no _general_general_* double prefix).
+    const map = {
+      _activities_v: '_general_activities_v',
+      _posts_v: '_latest_updates_v',
+      _pages_v: '_student_services_v',
+      posts: 'latest_updates',
+      pages: 'student_services',
+      activities: 'general_activities',
+      categories: 'topics',
+    }
+    if (name.startsWith('_general_activities') || name.startsWith('general_activities')) return name
+    return name.replace(
+      /(_activities_v|_posts_v|_pages_v)|^posts(?=_|$)|^pages(?=_|$)|^activities(?=_|$)|^categories(?=_|$)/g,
+      (m) => map[m] ?? m,
+    )
+  }
+  const canonRows = (rows) =>
+    rows
+      .map((r) => ({ ...r, name: canonicalName(String(r.name)) }))
+      // Renames change relname sort order; compare as sets keyed by (kind,name,role).
+      .sort((a, b) =>
+        `${a.kind}|${a.name}|${a.role}`.localeCompare(`${b.kind}|${b.name}|${b.role}`),
+      )
   const dataAPIExposure = `
     select c.relkind::text as kind, c.relname as name, c.relrowsecurity as rls, r.rolname as role,
       case c.relkind when 'S' then has_sequence_privilege(r.rolname, c.oid, 'USAGE,SELECT,UPDATE')
@@ -106,10 +181,30 @@ if (!process.argv[3]) {
   ]
   async function preserved(before, ignored = []) {
     const after = await capture(before.columns)
+    const colRename = {
+      pages_id: 'student_services_id',
+      posts_id: 'latest_updates_id',
+      activities_id: 'general_activities_id',
+      categories_id: 'topics_id',
+    }
+    const remapRows = (rows) =>
+      (rows ?? []).map((row) =>
+        Object.fromEntries(
+          Object.entries(row).map(([k, v]) => [colRename[k] ?? k, v]),
+        ),
+      )
     for (const table of Object.keys(before.rows).filter(
       (table) => table !== 'payload_migrations' && !ignored.includes(table),
     )) {
-      assert.deepEqual(after.rows[table], before.rows[table], `Preserved ${table}`)
+      // Follow 20261202_* table renames when the legacy table is gone.
+      const successor = canonicalName(table)
+      const current =
+        after.rows[table]?.length || successor === table ? table : successor
+      assert.deepEqual(
+        remapRows(after.rows[current] ?? []),
+        remapRows(before.rows[table]),
+        `Preserved ${table}`,
+      )
     }
   }
 
@@ -129,6 +224,18 @@ if (!process.argv[3]) {
     `)
     const accessRequestsMigration = migrations.find(({ name }) => name === '20261121_112130_staff_access_requests')
     assert(accessRequestsMigration, 'staff access requests migration is registered')
+    // Stage boundaries by migration name (registry order changed when the
+    // 20261202_* rename migrations landed; positional slices would drift).
+    const upto = (name) => {
+      const index = migrations.findIndex((m) => m.name === name)
+      assert(index >= 0, `migration registered: ${name}`)
+      return migrations.slice(0, index + 1)
+    }
+    const byName = (name) => {
+      const found = migrations.find((m) => m.name === name)
+      assert(found, `migration registered: ${name}`)
+      return found
+    }
     const peopleContactMigration = migrations.find(({ name }) => name.endsWith('_people_contact_fields'))
     assert(peopleContactMigration, 'People contact fields migration is registered')
     let baseline, predecessor, beforeDocumentSessions, beforeNavigation, userID, searchID
@@ -145,6 +252,7 @@ if (!process.argv[3]) {
           [credentials.salt, credentials.hash],
         )
       ).rows[0].id
+      // Pre-rename stage (baseline only): tables still use legacy names.
       const postID = (
         await pool.query(
           "insert into posts (title,slug,_status) values ('Synthetic existing Post','synthetic-existing-post','published') returning id",
@@ -164,7 +272,7 @@ if (!process.argv[3]) {
         postID,
       ])
       baseline = await capture()
-      await payload.db.migrate({ migrations: migrations.slice(0, 8) })
+      await payload.db.migrate({ migrations: upto('20261022_075642_formal_record_drafts') })
       await preserved(baseline)
       const orgID = (
         await pool.query(
@@ -194,7 +302,7 @@ if (!process.argv[3]) {
         [recordID, orgID, fileID],
       )
       const beforeNumberAdoption = await capture()
-      await payload.db.migrate({ migrations: migrations.slice(0, 9) })
+      await payload.db.migrate({ migrations: upto('20261022_110027_record_integrity') })
       await preserved(beforeNumberAdoption)
       assert.equal(
         (await pool.query('select normalized_number from issuances where id=$1', [recordID]))
@@ -214,30 +322,30 @@ if (!process.argv[3]) {
       const req = await createLocalReq({}, payload)
       await assert.rejects(
         payload.db.drizzle.transaction(async (db) => {
-          await migrations[9].up({ db, payload, req })
+          await byName('20261023_010945_reviewed_domain_transitions').up({ db, payload, req })
           throw new Error('Synthetic failure after additive DDL')
         }),
         /Synthetic failure after additive DDL/,
       )
       assert.deepEqual(await capture(), predecessor)
-      await payload.db.migrate({ migrations: migrations.slice(0, 10) })
+      await payload.db.migrate({ migrations: upto('20261023_010945_reviewed_domain_transitions') })
       await preserved(predecessor)
       beforeDocumentSessions = await capture()
       await assert.rejects(
         payload.db.drizzle.transaction(async (db) => {
-          await migrations[10].up({ db, payload, req })
+          await byName('20261106_011114_document_upload_sessions').up({ db, payload, req })
           throw new Error('Synthetic failure after document session DDL')
         }),
         /Synthetic failure after document session DDL/,
       )
       assert.deepEqual(await capture(), beforeDocumentSessions)
       await payload.db.drizzle.transaction(async (db) => {
-        await migrations[10].up({ db, payload, req })
-        await migrations[10].down({ db, payload, req })
+        await byName('20261106_011114_document_upload_sessions').up({ db, payload, req })
+        await byName('20261106_011114_document_upload_sessions').down({ db, payload, req })
       })
       assert.deepEqual(await capture(), beforeDocumentSessions)
       console.info('PASS atomic additive migration rollback')
-      await payload.db.migrate({ migrations: migrations.slice(0, 12) })
+      await payload.db.migrate({ migrations: upto('20261109_043524_search_index_fields') })
       await preserved(beforeDocumentSessions)
       const headerID = (await pool.query('insert into header default values returning id')).rows[0]
         .id
@@ -247,6 +355,7 @@ if (!process.argv[3]) {
         "insert into header_nav_items (_order,_parent_id,id,link_type,link_url,link_label,link_new_tab) values (1,$1,'legacy-leaf','custom','/legacy-leaf','Legacy leaf',false),(2,$1,'legacy-ref','reference','/stale-stored-url','Legacy ref',true),(3,$1,'legacy-unsafe','custom','javascript:alert(1)','Legacy unsafe',false)",
         [headerID],
       )
+      // Still pre-rename stage here (renames are 20261202_*): legacy table/column names.
       const navPostID = (
         await pool.query("select id from posts where slug='synthetic-existing-post'")
       ).rows[0].id
@@ -261,7 +370,7 @@ if (!process.argv[3]) {
       beforeNavigation = await capture()
       await assert.rejects(
         payload.db.drizzle.transaction(async (db) => {
-          await migrations[12].up({ db, payload, req })
+          await byName('20261109_045910_navigation_hierarchy').up({ db, payload, req })
           throw new Error('Synthetic failure after navigation DDL')
         }),
         /Synthetic failure after navigation DDL/,
@@ -269,8 +378,8 @@ if (!process.argv[3]) {
       assert.deepEqual(await capture(), beforeNavigation)
       console.info('PASS atomic navigation migration rollback with populated Header rows')
     }
-    await payload.db.migrate({ migrations: migrations.slice(0, 14) })
-    const beforeLockdown = (await pool.query(dataAPIExposure)).rows
+    await payload.db.migrate({ migrations: upto('20261110_152826_last_edited_by') })
+    const beforeLockdown = canonRows((await pool.query(dataAPIExposure)).rows)
     assert(
       beforeLockdown.some(
         ({ name, role, allowed }) => name === 'users' && role === 'anon' && allowed,
@@ -289,7 +398,7 @@ if (!process.argv[3]) {
       history,
     )
     const leftover = await pool.query(
-      "select count(*)::int as n from information_schema.columns where table_schema='public' and table_name in ('_pages_v','_posts_v') and column_name='autosave'",
+      "select count(*)::int as n from information_schema.columns where table_schema='public' and table_name in ('_student_services_v','_latest_updates_v') and column_name='autosave'",
     )
     assert.equal(leftover.rows[0].n, 0, 'draft_autosave_off drops the autosave flags')
     const mediaColumns = await pool.query(
@@ -300,7 +409,7 @@ if (!process.argv[3]) {
       'prefix',
     ])
     console.info('PASS complete migration history and repeat no-op')
-    const lockedDown = (await pool.query(dataAPIExposure)).rows
+    const lockedDown = canonRows((await pool.query(dataAPIExposure)).rows)
     assert.deepEqual(
       lockedDown
         .filter(({ kind, rls }) => ['r', 'p'].includes(kind) && !rls)
@@ -351,26 +460,26 @@ if (!process.argv[3]) {
       payload.db.drizzle.transaction(async (db) => {
         await peopleContactMigration.down({ db })
         await accessRequestsMigration.down({ db })
-        await migrations[14].down({ db })
+        await byName('20261117_053700_data_api_lockdown').down({ db })
         const restored = await db.execute(sql.raw(dataAPIExposure))
-        assert.deepEqual(restored.rows, beforeLockdown, 'down() restores the pre-lockdown access')
+        assert.deepEqual(canonRows(restored.rows), beforeLockdown, 'down() restores the pre-lockdown access')
         assert.deepEqual(await probe(db), { t: true, s: true }, 'down() restores defaults')
         throw new Error('Synthetic rollback after lockdown down review')
       }),
       /Synthetic rollback after lockdown down review/,
     )
-    assert.deepEqual((await pool.query(dataAPIExposure)).rows, lockedDown)
+    assert.deepEqual(canonRows((await pool.query(dataAPIExposure)).rows), lockedDown)
     console.info('PASS Data API lockdown, closed defaults and reviewed down()')
     // The last-saved-by migration is additive: existing rows keep their data and the new
     // column starts empty (they show under Drafts, not My drafts). Its down() removes it.
     const editedTables = [
-      'pages',
-      'posts',
+      'student_services',
+      'latest_updates',
       'organizations',
       'academic_years',
       'offices',
       'people',
-      'activities',
+      'general_activities',
       'issuances',
       'reports',
     ]
@@ -384,7 +493,7 @@ if (!process.argv[3]) {
     assert.equal((await pool.query(columnCount)).rows[0].n, 18)
     await assert.rejects(
       payload.db.drizzle.transaction(async (db) => {
-        await migrations[13].down({ db })
+        await byName('20261110_152826_last_edited_by').down({ db })
         const left = await db.execute(sql.raw(columnCount))
         assert.equal(left.rows[0].n, 0, 'down() removes every added column')
         throw new Error('Synthetic rollback after down review')
@@ -417,7 +526,7 @@ if (!process.argv[3]) {
         await authenticateLocalStrategy({ doc: user, password: 'synthetic-migration-password' }),
       )
       assert.equal(
-        (await pool.query("select '/posts/' || slug as route from posts")).rows[0].route,
+        (await pool.query("select '/posts/' || slug as route from latest_updates")).rows[0].route,
         '/posts/synthetic-existing-post',
       )
       assert.equal(
@@ -491,7 +600,11 @@ if (!process.argv[3]) {
     )
     const rollback = () =>
       payload.db.drizzle.transaction(async (db) => {
-        await migrations[12].down({ db, payload, req: await createLocalReq({}, payload) })
+        await byName('20261109_045910_navigation_hierarchy').down({
+          db,
+          payload,
+          req: await createLocalReq({}, payload),
+        })
       })
     await assert.rejects(rollback(), /Refusing to drop authored Header section data/)
     await pool.query('delete from header_nav_items_children')

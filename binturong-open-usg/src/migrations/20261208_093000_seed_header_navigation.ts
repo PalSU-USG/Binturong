@@ -23,7 +23,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
          (7, 'seed-contact', '/contact', 'Contact', 'contact')
        ) AS v("_order", "id", "url", "label", "section")
        WHERE v."section" NOT IN ('services', 'contact')
-          OR EXISTS (SELECT 1 FROM "pages" WHERE "slug" = v."section" AND "_status" = 'published');
+          OR EXISTS (SELECT 1 FROM "student_services" WHERE "slug" = v."section" AND "_status" = 'published');
      END IF;
    END $$;`)
 }

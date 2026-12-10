@@ -5,6 +5,7 @@ import {
   commitTransaction,
   initTransaction,
   killTransaction,
+  type DefaultDocumentIDType,
   type PayloadRequest,
 } from 'payload'
 import { getActiveAccount } from '@/access/activeAccount'
@@ -21,16 +22,16 @@ import * as officialStorage from './officialStorage'
 import { verifyPDF } from './verifyPDF'
 
 export type BeginDocumentUploadInput = {
-  organization: number
+  organization: DefaultDocumentIDType
   originalFilename: string
-  previousVersion?: number | null
+  previousVersion?: DefaultDocumentIDType | null
   requestId: string
   title: string
 }
 
 export type BeginDocumentUploadResult =
   | {
-      documentID: number
+      documentID: DefaultDocumentIDType
       state: 'pending'
       upload: {
         bucket: string
@@ -42,16 +43,16 @@ export type BeginDocumentUploadResult =
       }
     }
   | {
-      documentID: number
+      documentID: DefaultDocumentIDType
       state: 'ready'
     }
 
 export type ReadyDocumentMetadata = {
-  id: number
+  id: DefaultDocumentIDType
   mimeType: 'application/pdf'
-  organization: number
+  organization: DefaultDocumentIDType
   originalFilename: string
-  previousVersion: number | null
+  previousVersion: DefaultDocumentIDType | null
   sha256: string
   size: number
   state: 'ready'
@@ -61,7 +62,7 @@ export type ReadyDocumentMetadata = {
 
 type DocumentWriteGrant = {
   data: Record<string, unknown>
-  id?: number
+  id?: DefaultDocumentIDType
   operation: 'create' | 'update'
   used: boolean
 }
@@ -115,19 +116,22 @@ async function withDocumentWrite<T>(
   }
 }
 
-function relationID(value: unknown): number | null {
-  if (typeof value === 'number' && serialID(value)) return value
-  if (value && typeof value === 'object' && 'id' in value) {
-    const id = (value as { id?: unknown }).id
-    if (typeof id === 'number' && serialID(id)) return id
-  }
+function relationID(value: unknown): DefaultDocumentIDType | null {
+  const raw =
+    value && typeof value === 'object' && 'id' in value
+      ? (value as { id?: unknown }).id
+      : value
+  if (typeof raw === 'string' && serialID(raw))
+    return raw as unknown as DefaultDocumentIDType
+  if (typeof raw === 'number' && serialID(raw))
+    return raw as unknown as DefaultDocumentIDType
   return null
 }
 
 function toReadyMetadata(doc: Document): ReadyDocumentMetadata {
   const orgID = relationID(doc.organization)
   if (
-    !serialID(Number(doc.id)) ||
+    !serialID(doc.id) ||
     !orgID ||
     doc.state !== 'ready' ||
     !doc.verifiedAt ||
@@ -139,7 +143,7 @@ function toReadyMetadata(doc: Document): ReadyDocumentMetadata {
     throw new APIError('Official document is not verified', 409)
   }
   return {
-    id: Number(doc.id),
+    id: doc.id,
     mimeType: 'application/pdf',
     organization: orgID,
     originalFilename: doc.originalFilename,
@@ -153,9 +157,9 @@ function toReadyMetadata(doc: Document): ReadyDocumentMetadata {
 }
 
 function validateBeginInput(input: unknown): {
-  organization: number
+  organization: DefaultDocumentIDType
   originalFilename: string
-  previousVersion: number | null
+  previousVersion: DefaultDocumentIDType | null
   requestId: string
   title: string
 } {
@@ -176,13 +180,13 @@ function validateBeginInput(input: unknown): {
   if (!serialID(record.organization)) {
     throw new APIError('Choose a valid organization', 400)
   }
-  const organization = record.organization
-  let previousVersion: number | null = null
+  const organization = record.organization as DefaultDocumentIDType
+  let previousVersion: DefaultDocumentIDType | null = null
   if (record.previousVersion !== undefined && record.previousVersion !== null) {
     if (!serialID(record.previousVersion)) {
       throw new APIError('Choose a valid previous document version', 400)
     }
-    previousVersion = record.previousVersion
+    previousVersion = record.previousVersion as DefaultDocumentIDType
   }
   if (
     typeof record.originalFilename !== 'string' ||
@@ -228,7 +232,7 @@ export async function beginDocumentUpload(
   const parsed = validateBeginInput(input)
   const storage = officialStorage.getOfficialStorage()
 
-  let documentID = 0
+  let documentID: DefaultDocumentIDType = 0 as unknown as DefaultDocumentIDType
   let stagingKey = ''
   let uploadExpiresAt = ''
   let alreadyReady = false
@@ -271,7 +275,7 @@ export async function beginDocumentUpload(
         !previous.storageKey ||
         !previous.sha256 ||
         typeof previous.size !== 'number' ||
-        prevOrgID !== Number(org.id)
+        String(prevOrgID) !== String(org.id)
       ) {
         throw new APIError(
           'Previous document version must be a verified ready document in the same organization',
@@ -304,7 +308,7 @@ export async function beginDocumentUpload(
 
     if (existing) {
       if (
-        Number(existing.uploadActor) !== Number(actor.id) ||
+        String(existing.uploadActor) !== String(actor.id) ||
         existing.uploadRequestHash !== uploadRequestHash
       ) {
         throw new APIError(
@@ -320,14 +324,14 @@ export async function beginDocumentUpload(
       }
       if (existing.state === 'ready') {
         toReadyMetadata(existing)
-        documentID = Number(existing.id)
+        documentID = existing.id
         alreadyReady = true
       } else {
         const expiresMs = existing.uploadExpiresAt ? Date.parse(existing.uploadExpiresAt) : NaN
         if (!Number.isFinite(expiresMs) || expiresMs <= Date.now() || !existing.stagingKey) {
           throw new APIError('This upload session has expired; start a new upload request', 409)
         }
-        documentID = Number(existing.id)
+        documentID = existing.id
         stagingKey = existing.stagingKey
         uploadExpiresAt = existing.uploadExpiresAt!
       }
@@ -380,7 +384,7 @@ export async function beginDocumentUpload(
             req,
           }),
       )
-      documentID = Number(created.id)
+      documentID = created.id
     }
 
     if (ownsTransaction) await commitTransaction(req)
@@ -414,7 +418,7 @@ export async function beginDocumentUpload(
 
 export async function finalizeDocumentUpload(
   req: PayloadRequest,
-  documentID: number,
+  documentID: DefaultDocumentIDType,
 ): Promise<ReadyDocumentMetadata> {
   if (req.transactionID) {
     throw new APIError('Document finalization cannot join an open database transaction', 409)
@@ -424,7 +428,7 @@ export async function finalizeDocumentUpload(
   }
   const storage = officialStorage.getOfficialStorage()
 
-  let actorID = 0
+  let actorID: DefaultDocumentIDType = 0 as unknown as DefaultDocumentIDType
   let stagingKey = ''
   let storageKey = ''
   let existingReady: ReadyDocumentMetadata | null = null
@@ -439,7 +443,7 @@ export async function finalizeDocumentUpload(
         403,
       )
     }
-    actorID = Number(actor.id)
+    actorID = actor.id
 
     const doc = await req.payload.findByID({
       collection: 'documents',
@@ -452,7 +456,7 @@ export async function finalizeDocumentUpload(
     if (!doc) {
       throw new APIError('Official document upload session was not found', 404)
     }
-    if (!doc.uploadActor || Number(doc.uploadActor) !== actorID) {
+    if (!doc.uploadActor || String(doc.uploadActor) !== String(actorID)) {
       throw new APIError('Only the upload creator may finalize this official document', 403)
     }
     if (doc.state === 'ready') {
@@ -553,7 +557,7 @@ export async function finalizeDocumentUpload(
     if (
       !currentActor ||
       !hasRole(currentActor.role, 'editor') ||
-      Number(currentActor.id) !== actorID
+      String(currentActor.id) !== String(actorID)
     ) {
       throw new APIError(
         'An active editorial account is required to finalize official documents',
@@ -569,7 +573,7 @@ export async function finalizeDocumentUpload(
       disableErrors: true,
       req,
     })
-    if (!currentDoc || Number(currentDoc.uploadActor) !== actorID) {
+    if (!currentDoc || String(currentDoc.uploadActor) !== String(actorID)) {
       throw new APIError('Only the upload creator may finalize this official document', 403)
     }
 

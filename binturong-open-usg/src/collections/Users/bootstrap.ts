@@ -22,7 +22,7 @@ export async function createFirstSuperAdmin(
       `Use a password of at least ${firstAccountMinPasswordLength} characters`,
       400,
     )
-  // PROTOTYPE (branch prototype/mongo-migration): see withFirstAccountProvisioning.
+  // Mode-aware counting lives in withFirstAccountProvisioning.
   return withFirstAccountProvisioning(req, () =>
     req.payload.create({
       collection: 'users',

@@ -76,6 +76,7 @@ describe('homepage data', () => {
           'dateLabel',
           'fileHref',
           'href',
+          'image',
           'instant',
           'key',
           'kind',
