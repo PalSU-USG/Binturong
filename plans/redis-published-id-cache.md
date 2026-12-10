@@ -87,14 +87,29 @@ Latency recorded, not gating (local wall-clock is noise).
   `transitionDomainRecord` post-commit purge verified by inspection +
   symmetry with the exercised scheduled path, not via a full official
   transition (sealed-storage stack unavailable here).
-- Commits: `34da72f` feat; docs commit follows (this checkpoint + ADR).
-- Dirty files after docs commit: none expected (`node_modules`,
-  `.env.test` ignored).
+- Commits: `34da72f` feat; `4e807b9` docs (ADR 0002 + checkpoint);
+  `d2035a1` fix (review blocker D1, below). This checkpoint update is
+  committed separately as docs.
+- Independent review (base `b6cf007..HEAD`): first pass found blocker D1 —
+  the adapter passed `{signal}` as a Redis command argument (SDK spreads
+  extra args into the command), so prod reads would never hit; fail-open
+  masked it. Fixed in `d2035a1` (real SDK shapes, client-level signal
+  factory, cast removed, wire-level tests against stubbed fetch, error
+  scrubbing, parse size bound, ADR residual wording). Re-review:
+  **approve**, D1 closed three ways (code, installed-SDK semantics, wire
+  probe), no new defects; reviewer reran focused 19 + search-index 12,
+  tsc/eslint clean, tree clean.
+- Dirty files: none (`node_modules`, `.env.test` ignored; reviewer probes
+  only under `/tmp/opencode/`).
 
 ## Next action
 
-Independent task review of `b6cf007..HEAD` (spec/evidence/compatibility/
-defects), fix blockers if any, then stop: integration/push/deploy and
-Upstash account creation are NOT authorised by this task. Owner enables
-prod by creating the Upstash DB (single region matching Vercel) and
-setting the two env vars on the Vercel production project only.
+Stop here: integration/push/deploy are separate, not authorised by this
+task. Owner enablement when ready: create the Upstash account/DB
+(single region matching the Vercel project region, free tier fine),
+set `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` on the Vercel
+production project only, watch error logs; rollback = unset both.
+Local test container `binturong-redis-db-45323` + volume
+`binturong-redis-45323` remain for re-runs; remove with
+`podman rm -f binturong-redis-db-45323 && podman volume rm binturong-redis-45323`
+when no longer needed.
