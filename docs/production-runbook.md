@@ -166,15 +166,17 @@ direct, following the `neon-postgres` skill in `.agents/skills/neon-postgres/`:
   CA authorities need no pin); if it is set, the existing rule applies and SSL parameters must
   come out of the URL. The installed `pg` 8.20 accepts Neon's `channel_binding=require`
   parameter, so console strings can be pasted as-is.
-- **Commands (pnpm or npm, same scripts):** `pnpm dev` and plain `pnpm build` are runtime-only
-  (`next dev`/`next build`) and pick up `NEONDB_URL` from the environment as above; neither runs
-  migrations. On a fresh Neon database, run `pnpm migrate` first (migrations only, over the
-  derived direct connection), and use `pnpm build:neon` for a migration-aware production build
-  (same path as `vercel-build`). Do not run plain `payload migrate` against a pooled `NEONDB_URL`.
-- **Adapter selection:** `payload.config.ts` picks Mongo only when `PAYLOAD_DB=mongodb` or a
-  `MONGODB_URI`/`MONGODB_URL` is set (and `PAYLOAD_DB` is not `postgres`); otherwise Postgres
-  via `databasePool()` (`DATABASE_URL`, else `NEONDB_URL`). Generated types on this branch are
-  the Postgres (numeric-ID) set, so Mongo-prototype scripts cast IDs through `unknown`.
+- **Commands (npm or pnpm, same scripts):** `npm run dev:neondb` starts dev in Postgres/Neon mode
+  (`PAYLOAD_DB=postgres` through the dev wrapper) and picks up `NEONDB_URL` as above; it does not
+  run migrations — on a fresh Neon database run `npm run migrate` first (migrations only, over
+  the derived direct connection). `npm run build:neondb` is the migration-aware production build
+  (same path as `vercel-build`); plain `npm run build` never migrates. Do not run plain
+  `payload migrate` against a pooled `NEONDB_URL`.
+- **Adapter selection:** `payload.config.ts` picks Mongo only when `PAYLOAD_DB=mongodb`, or in a
+  Vercel runtime with `MONGODB_URI` set (and `PAYLOAD_DB` is not `postgres`); otherwise Postgres
+  via `databasePool()` (`DATABASE_URL`, else `NEONDB_URL`). `dev:neondb`/`build:neondb` force
+  `PAYLOAD_DB=postgres`. Generated types on this branch are the Postgres (numeric-ID) set, so
+  Mongo-prototype scripts cast IDs through `unknown`.
 - **Single variable, `NEONDB_URL`:** instead of `DATABASE_URL` + `DATABASE_URL_UNPOOLED`, set
   only `NEONDB_URL` (pooled or direct Neon string). It is used as the runtime connection when
   `DATABASE_URL` is unset (`DATABASE_URL` wins if both are set), and the build derives the

@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 // npm_execpath is a JS entry file under npm (and under pnpm on Windows), but the pnpm
 // binary itself under pnpm elsewhere — spawning `node <binary>` fails there. Run JS entry
 // files through node as before; otherwise spawn the package manager named by the user agent
-// (pnpm/yarn/npm), so `pnpm migrate`/`pnpm build:neon` work as well as the npm forms.
+// (pnpm/yarn/npm), so `pnpm migrate`/`pnpm build:neondb` work as well as the npm forms.
 const runner = () => {
   const execpath = process.env.npm_execpath ?? ''
   if (/\.(cjs|mjs|js)$/.test(execpath)) return { command: process.execPath, prefix: [execpath] }

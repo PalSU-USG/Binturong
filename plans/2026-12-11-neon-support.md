@@ -9,7 +9,7 @@ rebased onto `e4239f0` at owner request, then rebased again onto `db-mongodb` ti
 name `db-neondb`. Recovery refs: `recovery/db-neondb-pre-rebase-e4239f0`,
 `recovery/db-neondb-pre-rebase-db-mongodb`. Conflicts on the second rebase were confined to
 `package.json` at three commits (kept dev-wrapper build/dev + `build:mongodb`/
-`vercel-build:mongodb` alongside `vercel-build`/`migrate`/`build:neon`) and the adapter-fix
+`vercel-build:mongodb` alongside `vercel-build`/`migrate`/`build:neondb`) and the adapter-fix
 commit (shared Postgres modules taken from the fix; `payload.config.ts` keeps db-mongodb's
 dual-mode selection, whose Postgres branch already uses `databasePool()`). No Neon project
 exists yet; no credential, deploy, push, or Vercel env change was made.
@@ -60,10 +60,11 @@ Postgres mode and the Mongo-only test casts through `unknown`.
   unaffected), and `vercel-build` derives the direct migration URL from it (dropping
   `-pooler`) only when it is the runtime URL — or from a Neon-pooled `DATABASE_URL` itself.
   Explicit `MIGRATION_DATABASE_URL`/`DATABASE_URL_UNPOOLED` still win for migrations.
-- Commands: plain `dev`/`build` stay runtime-only (`next dev`/`next build`, NEONDB_URL-aware
-  via the pool fallback). New `migrate` script (`vercel-build.mjs --migrate-only`) and
-  `build:neon` script (migration-aware build) make the pooled→direct derivation available to
-  `pnpm`/`npm` equally; never run plain `payload migrate` against a pooled `NEONDB_URL`.
+- Commands (owner-preferred names): `dev:neondb` = dev wrapper with `PAYLOAD_DB=postgres`
+  (runtime-only, NEONDB_URL-aware via the pool fallback); `build:neondb` = `vercel-build.mjs`
+  with `PAYLOAD_DB=postgres` (migrate over the derived direct connection, then build);
+  `migrate` = `vercel-build.mjs --migrate-only`. Plain `dev`/`build` stay the wrapper defaults;
+  never run plain `payload migrate` against a pooled `NEONDB_URL`.
 - Tests still require the local `binturong_test` database; the test guard rejects hosted
   targets unchanged.
 
