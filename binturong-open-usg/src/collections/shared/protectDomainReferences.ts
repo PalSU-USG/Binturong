@@ -45,13 +45,23 @@ function invalid(req: PayloadRequest, collection: string, path: string, message:
   throw new ValidationError({ collection, req, errors: [{ path, message }] })
 }
 
-// PROTOTYPE (branch prototype/mongo-migration): reference IDs are Mongo ObjectId
-// strings (legacy numeric IDs are stringified for comparison compatibility).
-export function referenceID(value: unknown): string | undefined {
+// Dual-mode reference IDs: MongoDB mode uses ObjectId hex strings; Postgres
+// mode keeps numeric serial IDs (returned as numbers, as before the dual mode).
+const isMongoMode = () => process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+export function referenceID(value: unknown): string | number | undefined {
   if (value === null || value === undefined || value === '') return
   if (typeof value === 'object' && 'id' in value) return referenceID(value.id)
-  if (typeof value === 'string') return value
-  if (typeof value === 'number' && Number.isInteger(value) && value > 0) return String(value)
+  if (isMongoMode()) {
+    if (typeof value === 'string') return value
+    if (typeof value === 'number' && Number.isInteger(value) && value > 0) return String(value)
+    return undefined
+  }
+  if (typeof value === 'number')
+    return Number.isInteger(value) && value > 0 && value <= 2147483647 ? value : undefined
+  if (typeof value === 'string' && /^[1-9]\d*$/.test(value)) {
+    const n = Number(value)
+    return n <= 2147483647 ? n : undefined
+  }
   return undefined
 }
 
@@ -76,7 +86,7 @@ export function valuesAt(
 async function hasReferences(
   req: PayloadRequest,
   target: DomainCollection,
-  id: string,
+  id: string | number,
 ): Promise<boolean> {
   for (const [source, paths] of Object.entries(references)) {
     const matching = Object.entries(paths).filter(([, collection]) =>
@@ -121,11 +131,11 @@ async function hasReferences(
   return false
 }
 
-// Task5 calls this under its transition transaction/account lock before withdrawal.
+// Called under the transition transaction/account lock before withdrawal.
 export async function validateDomainWithdrawal(
   req: PayloadRequest,
   target: 'organizations' | 'offices',
-  id: string,
+  id: string | number,
 ): Promise<void> {
   for (const [source, paths] of Object.entries(references)) {
     const collection = source as DomainCollection
@@ -154,7 +164,11 @@ export async function validateDomainWithdrawal(
   }
 }
 
-async function snapshots(req: PayloadRequest, collection: DomainCollection, id: string) {
+async function snapshots(
+  req: PayloadRequest,
+  collection: DomainCollection,
+  id: string | number,
+) {
   const canonical = await req.payload.findByID({
     collection,
     id,
@@ -172,7 +186,10 @@ async function snapshots(req: PayloadRequest, collection: DomainCollection, id: 
     depth: 0,
     limit: 1,
     where: { parent: { equals: id } },
-    sort: ['-updatedAt', '-createdAt'],
+    sort:
+      process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+        ? ['-updatedAt', '-createdAt']
+        : ['-updatedAt', '-id'],
   })
   return [canonical, ...latest.docs.map(({ version }) => version)]
 }
@@ -318,14 +335,16 @@ export const validateDomainReferences: CollectionBeforeChangeHook = async ({
       (await hasReferences(req, 'offices', originalDoc.id))
     )
       throw new APIError('Retained references prevent changing this office’s organization', 409)
-    const pending = [referenceID(data.parent)].filter((id): id is string => id !== undefined)
+    const pending = [referenceID(data.parent)].filter(
+      (id): id is string | number => id !== undefined,
+    )
     const visited = new Set<string>()
     while (pending.length) {
       const id = pending.pop()!
-      if (id === originalDoc?.id)
+      if (String(id) === String(originalDoc?.id))
         invalid(req, slug, 'parent', 'Office parents cannot form a cycle.')
-      if (visited.has(id)) continue
-      visited.add(id)
+      if (visited.has(String(id))) continue
+      visited.add(String(id))
       for (const parent of await snapshots(req, 'offices', id)) {
         if (
           !organization ||

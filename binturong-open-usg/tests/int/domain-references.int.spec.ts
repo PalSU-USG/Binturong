@@ -464,7 +464,9 @@ describe('domain directory references', () => {
   })
 
   it('checks_date_order_against_the_retained_start_on_partial_updates', async () => {
-    const academicYear = await year({ startDate: '2026-08-01', endDate: '2027-05-31' })
+    // Distinct range from the earlier date-validation test (same file shares the
+    // test DB; academic-year uniqueness is by date range across retained rows).
+    const academicYear = await year({ startDate: '2027-08-01', endDate: '2028-05-31' })
     await expect(
       payload.update({
         collection: 'academic-years',
@@ -472,13 +474,13 @@ describe('domain directory references', () => {
         draft: true,
         overrideAccess: false,
         user: actor(),
-        data: { endDate: '2026-07-31' },
+        data: { endDate: '2027-07-31' },
       }),
     ).rejects.toMatchObject({ status: 400 })
     expect(
       (await payload.findByID({ collection: 'academic-years', id: academicYear.id, draft: true }))
         .endDate,
-    ).toBe('2027-05-31T00:00:00.000Z')
+    ).toBe('2028-05-31T00:00:00.000Z')
   })
 
   it('finds_retained_parent_references_beyond_the_first_native_page', async () => {
@@ -526,8 +528,8 @@ describe('domain directory references', () => {
         '_people_v',
         'people_terms',
         '_people_v_version_terms',
-        'activities',
-        '_activities_v',
+        'general_activities',
+        '_general_activities_v',
       ]) {
         const result = await payload.db.pool.query(
           'select has_table_privilege($1,$2,$3) as allowed',
@@ -542,14 +544,19 @@ describe('domain directory references', () => {
         'people',
         '_people_v',
         '_people_v_version_terms',
-        'activities',
-        '_activities_v',
+        'general_activities',
+        '_general_activities_v',
       ])
         expect(
           (
             await payload.db.pool.query('select has_sequence_privilege($1,$2,$3) as allowed', [
               role,
-              `${table}_id_seq`,
+              // Rename migrations renamed tables but kept sequence names (activities_id_seq).
+              table === 'general_activities'
+                ? 'activities_id_seq'
+                : table === '_general_activities_v'
+                  ? '_activities_v_id_seq'
+                  : `${table}_id_seq`,
               'USAGE,SELECT,UPDATE',
             ])
           ).rows[0].allowed,

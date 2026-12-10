@@ -2,7 +2,7 @@ import 'dotenv/config'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-// PROTOTYPE verification (branch prototype/mongo-migration): sign-in, anonymous
+// Verification: sign-in, anonymous
 // published reads, populated relations, draft->publish smoke. Mongo-only writes.
 async function main() {
   const { createLocalReq, getPayload } = await import('payload')
@@ -16,13 +16,13 @@ async function main() {
     if (!cond) throw new Error(`check failed: ${name} ${detail}`)
   }
 
-  // 1) Bootstrap admin sign-in (password file created by probe/transform).
+  // Bootstrap admin sign-in (password file created by probe/transform).
   const pwFile = '/tmp/opencode/proto-admin-password.txt'
   const [email, password] = readFileSync(pwFile, 'utf8').split('\n')
   const login = await payload.login({ collection: 'users', data: { email, password } })
   ok('bootstrap admin login', Boolean(login.token), `user=${String(login.user?.id)}`)
 
-  // 2) Anonymous published reads (no user, access enforced).
+  // Anonymous published reads (no user, access enforced).
   const posts = await payload.find({ collection: 'posts', draft: false, overrideAccess: false, limit: 10, depth: 0 })
   ok('anonymous published posts', posts.totalDocs >= 1, `count=${posts.totalDocs}`)
   const page = await payload.find({ collection: 'pages', draft: false, overrideAccess: false, where: { slug: { equals: 'high-student-services' } }, depth: 0 })
@@ -36,7 +36,7 @@ async function main() {
   const header = await payload.findGlobal({ slug: 'header', overrideAccess: false })
   ok('header global readable', Array.isArray((header as { navItems?: unknown[] }).navItems), `items=${((header as { navItems?: unknown[] }).navItems ?? []).length}`)
 
-  // 3) Draft -> publish smoke on a brand-new Mongo post.
+  // Draft -> publish smoke on a brand-new Mongo post.
   const adminDoc = await payload.findByID({ collection: 'users', id: login.user.id, depth: 0, overrideAccess: true })
   const req = await createLocalReq({ user: { ...(adminDoc as object), collection: 'users' } as never }, payload)
   const content = {
@@ -60,7 +60,7 @@ async function main() {
       data: { _status: 'published' } as never, req, draft: false,
     })
   } catch (e) {
-    // PROTOTYPE: revalidatePath needs a Next request context (script proof only).
+    // revalidatePath needs a Next request context (script proof only).
     const msg = e instanceof Error ? e.message : String(e)
     if (!/revalidatePath|static generation store/i.test(msg)) throw e
     console.log('INFO smoke publish via direct patch (revalidatePath unavailable in script)')
@@ -84,7 +84,7 @@ async function main() {
   const smoke = await payload.find({ collection: 'posts', draft: false, overrideAccess: false, where: { slug: { equals: smokeSlug } }, depth: 0 })
   ok('draft->publish smoke visible anonymously', smoke.totalDocs === 1, `id=${String(created.id)}`)
 
-  // 4) Migrated users carry hash/salt (driver-side count; values never printed,
+  // Migrated users carry hash/salt (driver-side count; values never printed,
   // and Payload's API deliberately hides auth fields).
   {
     const db = (payload.db as unknown as { connection: { db: import('mongodb').Db } }).connection.db
@@ -96,7 +96,7 @@ async function main() {
     ok('migrated users have hash+salt', withHash >= 3, `users=${totalUsers} withHashSalt=${withHash}`)
   }
 
-  // 5) Media binaries present on local disk (prototype limit report).
+  // Media binaries present on local disk (known limit).
   const media = await payload.find({ collection: 'media', overrideAccess: true, limit: 50, depth: 0 })
   const mediaDir = path.resolve(process.cwd(), 'public/media')
   let present = 0

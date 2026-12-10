@@ -29,7 +29,7 @@ export async function UpdatesListing({ page }: { page: number }) {
   const entries: HomeEntry[] = posts.docs.flatMap((doc) => {
     if (!doc.slug) return []
     const category = (doc.categories ?? []).find(
-      (c): c is Exclude<typeof c, number> => typeof c === 'object' && c !== null,
+      (c): c is Exclude<typeof c, number | string> => typeof c === 'object' && c !== null,
     )
     return [
       {

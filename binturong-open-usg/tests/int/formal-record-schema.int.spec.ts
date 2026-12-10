@@ -483,7 +483,7 @@ describe('formal record drafts and sealed documents', () => {
     ).toBeNull()
     const collision = (
       await payload.db.pool.query<{ id: number }>(
-        "insert into activities (id,title,slug,_status) values ($1,$2,$3,'draft') returning id",
+        "insert into general_activities (id,title,slug,_status) values ($1,$2,$3,'draft') returning id",
         [target.id, 'Synthetic independent activity ID', `synthetic-${randomUUID()}`],
       )
     ).rows[0]

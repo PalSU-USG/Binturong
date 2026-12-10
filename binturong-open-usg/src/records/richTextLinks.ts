@@ -32,12 +32,13 @@ const kids = (node: Node): Node[] | undefined =>
   Array.isArray(node.children)
     ? node.children.filter((child): child is Node => !!child && typeof child === 'object')
     : undefined
-const idOf = (value: unknown): number | null => {
+const idOf = (value: unknown): string | null => {
   const id = value && typeof value === 'object' ? (value as { id?: unknown }).id : value
-  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null
+  if (typeof id === 'string' && id) return id
+  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? String(id) : null
 }
 
-function collect(node: Node, refs: Map<string, Set<number>>) {
+function collect(node: Node, refs: Map<string, Set<string>>) {
   if (isLink(node) && node.fields?.linkType === 'internal') {
     const relationTo = node.fields.doc?.relationTo
     const id = idOf(node.fields.doc?.value)
@@ -67,10 +68,12 @@ export async function resolveRichTextLinks<T>(
 ): Promise<T | null> {
   const root = (state as { root?: Node } | null | undefined)?.root
   if (!root) return null
-  const refs = new Map<string, Set<number>>()
+  const refs = new Map<string, Set<string>>()
   collect(root, refs)
   const paths = new Map<string, string>()
   for (const [relationTo, ids] of refs) {
+    const queryIDs =
+      payload.db.defaultIDType === 'number' ? [...ids].map(Number) : [...ids]
     const { docs } = await payload.find({
       collection: relationTo as 'posts',
       overrideAccess: false,
@@ -78,9 +81,9 @@ export async function resolveRichTextLinks<T>(
       depth: 0,
       pagination: false,
       select: { slug: true },
-      where: { and: [{ id: { in: [...ids] } }, { _status: { equals: 'published' } }] },
+      where: { and: [{ id: { in: queryIDs } }, { _status: { equals: 'published' } }] },
     })
-    for (const doc of docs as { id: number; slug?: string | null }[])
+    for (const doc of docs as { id: string | number; slug?: string | null }[])
       if (typeof doc.slug === 'string' && doc.slug)
         paths.set(`${relationTo}:${doc.id}`, targets[relationTo]!(doc.slug))
   }

@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { ObjectId } from 'mongodb'
 import { Pool } from 'pg'
 
-// PROTOTYPE transform (branch prototype/mongo-migration): Postgres dump ->
+// Transform: Postgres dump ->
 // Mongo via Payload Local API (domain publish via transitionDomainRecord).
 // Direct driver inserts are used only for users/media/documents (auth hashes,
 // upload metadata, and write-denied collections cannot be seeded via API).
@@ -12,7 +12,8 @@ import { Pool } from 'pg'
 // Target: local replica-set Mongo (MONGODB_URL). Never writes to Postgres source.
 
 type Row = Record<string, unknown>
-const TRANSIENT = /catalog changes|please retry|IX lock|WriteConflict|Unable to acquire/i
+const TRANSIENT =
+  /catalog changes|please retry|IX lock|WriteConflict|Unable to acquire|ETIMEDOUT|ENETUNREACH|ECONNRESET|ECONNREFUSED|connection.*closed|network|timed out|Topology|server selection/i
 
 async function main() {
   const { commitTransaction, createLocalReq, getPayload, initTransaction, killTransaction } =
@@ -48,7 +49,6 @@ async function main() {
     return { published: pick('published') as Row | undefined, draft: pick('draft') as Row | undefined }
   }
 
-  // ---- bootstrap admin (sign-in proof + seeding identity) ----
   const { totalDocs } = await payload.count({ collection: 'users', overrideAccess: true })
   let adminId: string
   if (totalDocs === 0) {
@@ -90,8 +90,9 @@ async function main() {
         return await fn(await freshReq())
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e)
-        if (!TRANSIENT.test(msg) || i >= 2) throw e
-        await new Promise((r) => setTimeout(r, 600))
+        if (!TRANSIENT.test(msg) || i >= 5) throw e
+        console.log(`  transient retry ${i + 1}/5: ${msg.slice(0, 100)}`)
+        await new Promise((r) => setTimeout(r, 1200 * (i + 1)))
       }
     }
   }
@@ -124,7 +125,6 @@ async function main() {
   const summary: string[] = []
   const note = (s: string) => { console.log(s); summary.push(s) }
 
-  // ---- users (direct) ----
   {
     const users = await q('SELECT * FROM users ORDER BY id')
     const sessions = groupBy(await q('SELECT * FROM users_sessions ORDER BY _order'), '_parent_id')
@@ -157,7 +157,6 @@ async function main() {
     note(`users direct-inserted: ${users.length}`)
   }
 
-  // ---- media (direct, metadata only) ----
   {
     const rows = await q('SELECT * FROM media ORDER BY id')
     const sizeKeys = ['thumbnail', 'square', 'small', 'medium', 'large', 'xlarge', 'og'] as const
@@ -295,7 +294,7 @@ async function main() {
   async function seedStandard(collection: string, items: SeedItem[], idMap: Map<number, string>) {
     const liveColl = collection === 'pages' ? 'student_services' : 'latest_updates'
     const verColl = collection === 'pages' ? '_student_services_versions' : '_latest_updates_versions'
-    // PROTOTYPE: revalidate hooks call next/cache revalidatePath, which throws
+    // revalidate hooks call next/cache revalidatePath, which throws
     // outside a Next request context. Fallback patches the live doc directly and
     // clones a version snapshot (search re-sync deferred to admin reindex).
     const cloneSnapshot = async (newId: string, data: Record<string, unknown>, status: string) => {
@@ -357,7 +356,7 @@ async function main() {
     return mains.map((m) => {
       const { published, draft } = latestByStatus(vs.get(Number(m.id)) ?? [])
       if (!published && !draft) {
-        // PROTOTYPE: parents with no version rows (e.g. five legacy `x` orgs with
+        // Parents with no version rows (e.g. five legacy `x` orgs with
         // NULL slugs). Build a pseudo-version row from the main row; synthesize a
         // unique slug when the source slug is null (documented deviation).
         const pseudo: Row = { id: m.id, version__status: m._status, version_updated_at: m.updated_at }
@@ -387,19 +386,16 @@ async function main() {
     })
   }
 
-  // ---- academic-years ----
   await seedDomain('academic-years', await domainItems('academic_years', '_academic_years_v', (v) => ({
     label: v.version_label, startDate: v.version_start_date, endDate: v.version_end_date,
     generateSlug: v.version_generate_slug, slug: v.version_slug,
   })), ayMap)
 
-  // ---- organizations ----
   await seedDomain('organizations', await domainItems('organizations', '_organizations_v', (v) => ({
     name: v.version_name, kind: v.version_kind, participating: v.version_participating,
     generateSlug: v.version_generate_slug, slug: v.version_slug,
   })), orgMap)
 
-  // ---- offices ----
   {
     const items = await domainItems('offices', '_offices_v', (v) => ({
       name: v.version_name, organization: orgMap.get(Number(v.version_organization_id)) ?? null,
@@ -413,7 +409,6 @@ async function main() {
     }
   }
 
-  // ---- documents (direct; needs orgs) ----
   {
     const rows = await q('SELECT * FROM documents ORDER BY id')
     for (const d of rows) {
@@ -435,7 +430,6 @@ async function main() {
     note(`documents direct-inserted: ${rows.length}`)
   }
 
-  // ---- people ----
   {
     const mains = await q('SELECT * FROM people ORDER BY id')
     const vs = groupBy(await q('SELECT * FROM _people_v ORDER BY updated_at'), 'parent_id')
@@ -472,7 +466,6 @@ async function main() {
     await seedDomain('people', items, peopleMap)
   }
 
-  // ---- categories (topics, no versions) ----
   {
     const rows = await q('SELECT * FROM topics ORDER BY id')
     for (const t of rows) {
@@ -484,7 +477,6 @@ async function main() {
     note(`categories: ${rows.length}`)
   }
 
-  // ---- pages (student_services) ----
   {
     const mains = await q('SELECT * FROM student_services ORDER BY id')
     const vs = groupBy(await q('SELECT * FROM _student_services_v ORDER BY updated_at'), 'parent_id')
@@ -508,7 +500,7 @@ async function main() {
         title: v.version_title,
         hero: {
           type: v.version_hero_type, richText: v.version_hero_rich_text,
-          // PROTOTYPE: dump page 118 is highImpact with no hero media (invalid under
+          // Dump page 118 is highImpact with no hero media (invalid under
           // Payload's required rule); fall back to first migrated media item.
           media: v.version_hero_media_id
             ? (mediaMap.get(Number(v.version_hero_media_id)) ?? null)
@@ -532,7 +524,6 @@ async function main() {
     await seedStandard('pages', items, pageMap)
   }
 
-  // ---- posts (latest_updates) ----
   {
     const mains = await q('SELECT * FROM latest_updates ORDER BY id')
     const vs = groupBy(await q('SELECT * FROM _latest_updates_v ORDER BY updated_at'), 'parent_id')
@@ -571,7 +562,6 @@ async function main() {
     await seedStandard('posts', items, postMap)
   }
 
-  // ---- activities (domain) ----
   await seedDomain('activities', await domainItems('general_activities', '_general_activities_v', (v) => ({
     title: v.version_title, organization: orgMap.get(Number(v.version_organization_id)) ?? null,
     academicYear: v.version_academic_year_id ? (ayMap.get(Number(v.version_academic_year_id)) ?? null) : null,
@@ -580,7 +570,6 @@ async function main() {
     generateSlug: v.version_generate_slug, slug: v.version_slug,
   })), actMap)
 
-  // ---- issuances (domain, official) ----
   {
     const items = await domainItems('issuances', '_issuances_v', (v) => ({
       title: v.version_title, organization: orgMap.get(Number(v.version_organization_id)) ?? null,
@@ -598,7 +587,6 @@ async function main() {
     await seedDomain('issuances', items, issMap)
   }
 
-  // ---- reports (domain, official) ----
   {
     const mains = await q('SELECT * FROM reports ORDER BY id')
     const vs = groupBy(await q('SELECT * FROM _reports_v ORDER BY updated_at'), 'parent_id')
@@ -628,7 +616,6 @@ async function main() {
     await seedDomain('reports', items, repMap)
   }
 
-  // ---- globals: header/footer ----
   {
     const items = await q('SELECT * FROM header_nav_items ORDER BY _order')
     const rels = await q('SELECT * FROM header_rels')
@@ -666,7 +653,6 @@ async function main() {
     note(`footer global: 0 items (dump empty)`)
   }
 
-  // ---- redirects ----
   {
     const rows = await q('SELECT * FROM redirects ORDER BY id')
     const rels = await q('SELECT * FROM redirects_rels')
@@ -684,7 +670,6 @@ async function main() {
     note(`redirects attempted: ${rows.length}`)
   }
 
-  // ---- counts ----
   for (const [name, coll] of [
     ['users', 'users'], ['media', 'media'], ['documents', 'documents'],
     ['academic-years', 'academic-years'], ['organizations', 'organizations'],
