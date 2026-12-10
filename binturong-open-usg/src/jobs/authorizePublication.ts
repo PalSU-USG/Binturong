@@ -12,6 +12,8 @@ import { hasRole } from '@/access/roles'
 import { lockAccounts } from '@/collections/Users/accountProvisioning'
 import { isDomainCollection } from '@/collections/shared/domainCollections'
 import { transitionDomainRecord } from '@/collections/shared/transitionDomainRecord'
+import { purgePublishedIdSet } from '@/search/publishedIdSetCache'
+import { isIndexedCollection } from '@/search/searchTargets'
 import { clearOfficialPreflight, preflightOfficialPublication } from '@/storage/officialPublication'
 import {
   latestPublicationVersion,
@@ -193,6 +195,10 @@ export const scheduledPublication: TaskHandler<'schedulePublish'> = async ({
     }
     await requireTransaction()
     await commitTransaction(req)
+    // The job owns this transaction (domain transitions inside it do not commit),
+    // so the post-commit purge lives here; it also heals a refill from a first
+    // attempt that committed the receipt branch. See ADR 0002.
+    if (isIndexedCollection(input.collection)) await purgePublishedIdSet(req.payload.logger)
     return { output: {} }
   } catch (error) {
     await killTransaction(req)

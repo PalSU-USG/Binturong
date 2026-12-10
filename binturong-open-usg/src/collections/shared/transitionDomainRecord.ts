@@ -25,6 +25,8 @@ import { isDomainCollection, type DomainCollection } from './domainCollections'
 import { clearPreservedLastEditedBy, preserveLastEditedBy } from '@/fields/lastEditedBy'
 import { validateDomainPublication } from './validateDomainPublication'
 import { validateDomainWithdrawal } from './protectDomainReferences'
+import { purgePublishedIdSet } from '@/search/publishedIdSetCache'
+import { isIndexedCollection } from '@/search/searchTargets'
 
 export type { RevisionProof } from '@/jobs/publicationRevision'
 export type TransitionInput = {
@@ -160,7 +162,12 @@ export async function transitionDomainRecord(req: PayloadRequest, input: Transit
         Number(preceding.id) === expected.versionID &&
         versionHash(preceding) === expected.versionHash
       ) {
-        if (ownsTransaction) await commitTransaction(req)
+        if (ownsTransaction) {
+          await commitTransaction(req)
+          // Post-commit purge closes the pre-commit refill race (ADR 0002). When the
+          // caller owns the transaction (scheduled publication), its commit purges.
+          if (isIndexedCollection(collection)) await purgePublishedIdSet(req.payload.logger)
+        }
         return { documentID, action, alreadyApplied: true }
       }
       throw new APIError('The reviewed revision changed. Review the saved record again.', 409)
@@ -218,7 +225,10 @@ export async function transitionDomainRecord(req: PayloadRequest, input: Transit
       req,
     })
     await requireTransaction()
-    if (ownsTransaction) await commitTransaction(req)
+    if (ownsTransaction) {
+      await commitTransaction(req)
+      if (isIndexedCollection(collection)) await purgePublishedIdSet(req.payload.logger)
+    }
     return { documentID, action, alreadyApplied: false }
   } catch (error) {
     await killTransaction(req)
