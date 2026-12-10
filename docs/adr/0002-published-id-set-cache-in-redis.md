@@ -40,7 +40,8 @@ used as the search access gate. Redis is only its storage.
   `scheduledPublication` handler. A pre-commit refill race is real here —
   hooks run before commit — so hook-only purging can leak a just-withdrawn id
   until the next purge; the post-commit purge closes it on the transactional
-  lifecycle paths.
+  lifecycle paths unless a reader's refill lands after that final purge, in
+  which case the TTL bounds it (see residuals).
 - Scope is only these sets. `matchingPostIds` (author-filtered), date-ordered
   search row loading, reindex verification, record lists, sessions, jobs, rate
   limiting, and the document-delivery semaphore are explicitly unchanged.
@@ -49,10 +50,12 @@ used as the search access gate. Redis is only its storage.
 
 - Hard to reverse cheaply (new vendor/account), surprising later (an *access*
   gate cached outside Postgres), and a real trade-off — hence this ADR.
-- Known residual windows, both bounded by the 60s TTL and accepted:
+- Known residual windows, all bounded by the 60s TTL and accepted:
   (a) direct (non-scheduled) Posts writes purge only pre-commit (hook), so a
   search interleaved between hook and commit can refill pre-commit sets;
-  (b) writes that bypass Payload hooks entirely (direct SQL, `payload.db.*`
+  (b) on any path, a search whose DB load reads pre-commit state but whose
+  cache refill lands after the final purge leaves that stale set until TTL;
+  (c) writes that bypass Payload hooks entirely (direct SQL, `payload.db.*`
   seed/fixtures, future migrations) cannot purge at all.
   Publisher bulk-update of Posts was probed: it fires `afterChange` per doc,
   so it purges synchronously (regression test).

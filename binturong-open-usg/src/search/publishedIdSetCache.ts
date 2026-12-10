@@ -9,30 +9,24 @@ import { indexedCollections, type SearchCollection } from './searchTargets'
  * search operation with one read. See docs/adr/0002.
  *
  * Invariants: a cache miss, error, or malformed value always falls back to the
- * database (the caller owns that fail-open); the TTL only bounds staleness for
- * writes that bypass Payload hooks. Normal publish/withdraw paths purge
- * synchronously (collection hooks + post-commit sites), never relying on TTL.
+ * database (the caller owns that fail-open); the TTL bounds staleness for
+ * writes that bypass Payload hooks and for refills landing after the final
+ * purge. Normal publish/withdraw paths purge synchronously (collection
+ * hooks + post-commit sites), never relying on TTL.
  */
 export type PublishedIdSet = Record<SearchCollection, number[]>
 
 export const PUBLISHED_ID_SET_KEY = 'search:published-id-set:v1'
 export const PUBLISHED_ID_SET_TTL_SECONDS = 60
 const COMMAND_TIMEOUT_MS = 2_000
+// Defence-in-depth bound on cached data: beyond this the entry is a miss and
+// search falls back to Postgres (correct results, just uncached).
+const MAX_IDS_PER_COLLECTION = 1_000_000
 
 export interface PublishedIdSetCache {
   get: () => Promise<PublishedIdSet | null>
   set: (value: PublishedIdSet) => Promise<void>
   delete: () => Promise<void>
-}
-
-type UpstashCommandClient = {
-  get: (key: string, options?: { signal?: AbortSignal }) => Promise<unknown>
-  set: (
-    key: string,
-    value: string,
-    options?: { ex?: number; signal?: AbortSignal },
-  ) => Promise<unknown>
-  del: (key: string, options?: { signal?: AbortSignal }) => Promise<unknown>
 }
 
 const clone = (value: PublishedIdSet): PublishedIdSet =>
@@ -57,6 +51,7 @@ export function parsePublishedIdSet(value: unknown): PublishedIdSet | null {
     const ids = record[collection]
     if (
       !Array.isArray(ids) ||
+      ids.length > MAX_IDS_PER_COLLECTION ||
       ids.some((id) => typeof id !== 'number' || !Number.isInteger(id) || id < 1)
     )
       return null
@@ -87,21 +82,18 @@ const disabledCache: PublishedIdSetCache = {
   delete: async () => undefined,
 }
 
-export const createUpstashPublishedIdSetCache = (
-  client: UpstashCommandClient,
-): PublishedIdSetCache => ({
-  get: async () =>
-    parsePublishedIdSet(
-      await client.get(PUBLISHED_ID_SET_KEY, { signal: AbortSignal.timeout(COMMAND_TIMEOUT_MS) }),
-    ),
+// Real SDK shapes only: get/set/del take no per-call options object (extra
+// arguments become Redis command arguments), so the timeout lives on the
+// client below. A wire-level test pins the request bodies.
+export const createUpstashPublishedIdSetCache = (client: Redis): PublishedIdSetCache => ({
+  get: async () => parsePublishedIdSet(await client.get(PUBLISHED_ID_SET_KEY)),
   set: async (value) => {
     await client.set(PUBLISHED_ID_SET_KEY, JSON.stringify(value), {
       ex: PUBLISHED_ID_SET_TTL_SECONDS,
-      signal: AbortSignal.timeout(COMMAND_TIMEOUT_MS),
     })
   },
   delete: async () => {
-    await client.del(PUBLISHED_ID_SET_KEY, { signal: AbortSignal.timeout(COMMAND_TIMEOUT_MS) })
+    await client.del(PUBLISHED_ID_SET_KEY)
   },
 })
 
@@ -129,8 +121,10 @@ export function createPublishedIdSetCache(
   const url = configured(env, 'UPSTASH_REDIS_REST_URL')
   const token = configured(env, 'UPSTASH_REDIS_REST_TOKEN')
   if (!url || !token) return disabledCache
+  // Client-level signal factory: the SDK invokes it per request, so each
+  // command gets a fresh COMMAND_TIMEOUT_MS budget.
   return createUpstashPublishedIdSetCache(
-    new Redis({ url, token }) as unknown as UpstashCommandClient,
+    new Redis({ url, token, signal: () => AbortSignal.timeout(COMMAND_TIMEOUT_MS) }),
   )
 }
 
@@ -157,6 +151,13 @@ export type PublishedIdSetLogger = {
   error: (fields: Record<string, unknown>, message: string) => void
 }
 
+/** Log-safe error summary: SDK error messages embed the full command, id lists included. */
+export function summarizeCacheError(error: unknown): { name: string; message: string } {
+  const name = error instanceof Error ? error.name : 'Error'
+  const raw = error instanceof Error ? error.message : String(error)
+  return { name, message: raw.replace(/\[[0-9][0-9,\s]*\]/g, '[ids]') }
+}
+
 /**
  * Purge after a lifecycle write. Never throws: a failed purge is logged and
  * bounded by the TTL, so a Redis outage cannot roll back or block a publish.
@@ -166,7 +167,7 @@ export async function purgePublishedIdSet(logger?: PublishedIdSetLogger): Promis
     await resolvePublishedIdSetCache().delete()
   } catch (error) {
     logger?.error(
-      { err: error },
+      { err: summarizeCacheError(error) },
       'Failed to purge the search Published ID Set cache; it expires within the TTL',
     )
   }

@@ -4,6 +4,7 @@ import { isReindexRequest } from './authorizeReindex'
 import {
   parsePublishedIdSet,
   resolvePublishedIdSetCache,
+  summarizeCacheError,
   type PublishedIdSet,
 } from './publishedIdSetCache'
 import { indexedCollections } from './searchTargets'
@@ -38,13 +39,17 @@ async function loadPublishedIdSets(req: PayloadRequest): Promise<PublishedIdSet>
  */
 export const publishedSearchAccess: Access = async ({ req }): Promise<AccessResult> => {
   if (isReindexRequest(req)) return true
+  // Outside the try on purpose: resolution throws only on a partly-configured
+  // env, which already fails startup at config load (see payload.config.ts).
+  // Runtime Redis failures from get/set below fail open to Postgres, and the
+  // purge path swallows even config errors so publishes are never blocked.
   const cache = resolvePublishedIdSetCache()
   let sets: PublishedIdSet | null = null
   try {
     sets = parsePublishedIdSet(await cache.get())
   } catch (error) {
     req.payload.logger.error(
-      { err: error },
+      { err: summarizeCacheError(error) },
       'Published ID Set cache read failed; reading published ids from the database',
     )
   }
@@ -54,7 +59,7 @@ export const publishedSearchAccess: Access = async ({ req }): Promise<AccessResu
       await cache.set(sets)
     } catch (error) {
       req.payload.logger.error(
-        { err: error },
+        { err: summarizeCacheError(error) },
         'Published ID Set cache write failed; continuing without the cache',
       )
     }

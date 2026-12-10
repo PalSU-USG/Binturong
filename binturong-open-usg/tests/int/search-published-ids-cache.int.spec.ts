@@ -9,9 +9,9 @@ import {
   assertPublishedIdSetCacheEnv,
   createInMemoryPublishedIdSetCache,
   createPublishedIdSetCache,
-  createUpstashPublishedIdSetCache,
   parsePublishedIdSet,
   purgePublishedIdSet,
+  summarizeCacheError,
   PUBLISHED_ID_SET_KEY,
   PUBLISHED_ID_SET_TTL_SECONDS,
   setPublishedIdSetCacheOverride,
@@ -103,6 +103,26 @@ describe('parsePublishedIdSet', () => {
       expect(parsePublishedIdSet(value), JSON.stringify(value)).toBeNull()
   })
 
+  it('rejects an oversized entry instead of trusting unbounded cached data', () => {
+    expect(
+      parsePublishedIdSet({
+        posts: Array.from({ length: 1_000_001 }, (_, i) => i + 1),
+        issuances: [],
+        reports: [],
+      }),
+    ).toBeNull()
+  })
+
+  it('summarizeCacheError scrubs id lists out of SDK error messages', () => {
+    const summary = summarizeCacheError(
+      new Error('UpstashError: command was: ["set","k","{\\"posts\\":[101,102]}","ex",60]'),
+    )
+    expect(summary.name).toBe('Error')
+    expect(summary.message).not.toContain('101')
+    expect(summary.message).not.toContain('102')
+    expect(summarizeCacheError('boom')).toEqual({ name: 'Error', message: 'boom' })
+  })
+
   it('serializes a 10k-per-collection entry far below the Upstash record limit', () => {
     const big: PublishedIdSet = {
       posts: Array.from({ length: 10_000 }, (_, i) => i + 1),
@@ -118,7 +138,33 @@ describe('in-memory cache and Upstash adapter', () => {
   afterEach(() => {
     setPublishedIdSetCacheOverride(undefined)
     vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
+
+  // Drives the real @upstash/redis client against a stubbed fetch and asserts
+  // the exact REST command bodies — a stub client matching an invented
+  // signature previously hid that per-command options become command args.
+  const stubUpstashFetch = (getResult: string) => {
+    const calls: { body: unknown; signal: unknown }[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: unknown, init?: RequestInit) => {
+        calls.push({ body: init?.body, signal: init?.signal })
+        const command = (JSON.parse(String(init?.body)) as string[][])[0][0]
+        const result = command === 'get' ? getResult : command === 'set' ? 'OK' : 1
+        return new Response(JSON.stringify([{ result }]), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }),
+    )
+    return calls
+  }
+  const envCache = () =>
+    createPublishedIdSetCache({
+      UPSTASH_REDIS_REST_URL: 'https://synthetic.upstash.io',
+      UPSTASH_REDIS_REST_TOKEN: 'synthetic-token',
+    })
 
   it('round-trips, copies, purges, and expires after the TTL', async () => {
     const cache = createInMemoryPublishedIdSetCache()
@@ -141,42 +187,31 @@ describe('in-memory cache and Upstash adapter', () => {
     expect(await cache.get()).toBeNull()
   })
 
-  it('upstash adapter uses the versioned key, JSON value, TTL, and an abort signal', async () => {
-    const client = {
-      get: vi.fn(async () => JSON.stringify(sets())),
-      set: vi.fn(async () => 'OK'),
-      del: vi.fn(async () => 1),
-    }
-    const cache = createUpstashPublishedIdSetCache(client as never)
+  it('upstash adapter sends SDK-shaped get/set/del bodies with a per-request abort signal', async () => {
+    const calls = stubUpstashFetch(JSON.stringify(sets()))
+    const cache = envCache()
     expect(await cache.get()).toEqual(sets())
-    expect(client.get).toHaveBeenCalledWith(
-      PUBLISHED_ID_SET_KEY,
-      expect.objectContaining({ signal: expect.any(AbortSignal) }),
-    )
     await cache.set(sets({ posts: [5] }))
-    expect(client.set).toHaveBeenCalledWith(
-      PUBLISHED_ID_SET_KEY,
-      JSON.stringify(sets({ posts: [5] })),
-      expect.objectContaining({
-        ex: PUBLISHED_ID_SET_TTL_SECONDS,
-        signal: expect.any(AbortSignal),
-      }),
-    )
     await cache.delete()
-    expect(client.del).toHaveBeenCalledWith(
-      PUBLISHED_ID_SET_KEY,
-      expect.objectContaining({ signal: expect.any(AbortSignal) }),
-    )
+    expect(calls.map(({ body }) => body)).toEqual([
+      JSON.stringify([['get', PUBLISHED_ID_SET_KEY]]),
+      JSON.stringify([
+        [
+          'set',
+          PUBLISHED_ID_SET_KEY,
+          JSON.stringify(sets({ posts: [5] })),
+          'ex',
+          PUBLISHED_ID_SET_TTL_SECONDS,
+        ],
+      ]),
+      JSON.stringify([['del', PUBLISHED_ID_SET_KEY]]),
+    ])
+    for (const { signal } of calls) expect(signal).toBeInstanceOf(AbortSignal)
   })
 
   it('upstash adapter treats a malformed stored value as a miss', async () => {
-    const client = {
-      get: vi.fn(async () => 'garbage'),
-      set: vi.fn(async () => 'OK'),
-      del: vi.fn(async () => 1),
-    }
-    const cache = createUpstashPublishedIdSetCache(client as never)
-    expect(await cache.get()).toBeNull()
+    stubUpstashFetch('garbage')
+    expect(await envCache().get()).toBeNull()
   })
 })
 
