@@ -395,10 +395,10 @@ function compareByPublishedAtDescIdDesc(a: SearchRowSource, b: SearchRowSource):
   const hasA = Number.isFinite(timeA)
   const hasB = Number.isFinite(timeB)
   if (!hasA && !hasB) return numericId(b) - numericId(a)
-  if (!hasA) return 1 // missing dates last
+  if (!hasA) return 1
   if (!hasB) return -1
-  if (timeA !== timeB) return timeB - timeA // publishedAt descending
-  return numericId(b) - numericId(a) // id descending tie-break
+  if (timeA !== timeB) return timeB - timeA
+  return numericId(b) - numericId(a)
 }
 
 /**
