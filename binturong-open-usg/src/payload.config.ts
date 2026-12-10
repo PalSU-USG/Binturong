@@ -41,7 +41,17 @@ const dirname = path.dirname(filename)
 //   build:mongodb scripts). URL: MONGODB_URI (Atlas SRV) wins, then MONGODB_URL,
 //   then the local single-node replica set default.
 // - otherwise           -> Postgres development mode (default; Supabase Postgres).
-const mongoMode = process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+// Deployment exception: the Vercel build wrapper sets PAYLOAD_DB only for the
+// build process; serverless functions re-evaluate this file with project env.
+// So in a Vercel runtime (VERCEL_ENV set) with MONGODB_URI present and
+// PAYLOAD_DB unset, MongoDB mode is selected. Explicit PAYLOAD_DB always wins;
+// local unset stays Postgres (MONGODB_URI presence alone never flips local dev).
+const payloadDB = process.env.PAYLOAD_DB?.trim().toLowerCase()
+const mongoMode =
+  payloadDB === 'mongodb' ||
+  (payloadDB !== 'postgres' &&
+    Boolean(process.env.VERCEL_ENV) &&
+    Boolean(process.env.MONGODB_URI?.trim()))
 // MONGODB_SCOPE=local forces the local replica set even when MONGODB_URI is set
 // (dev:mongodb defaults to local; Atlas requires an explicit scope change).
 const mongoScopeLocal = process.env.MONGODB_SCOPE?.trim().toLowerCase() === 'local'
