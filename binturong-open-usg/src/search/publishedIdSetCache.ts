@@ -97,29 +97,42 @@ export const createUpstashPublishedIdSetCache = (client: Redis): PublishedIdSetC
   },
 })
 
-const variables = ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'] as const
-const configured = (env: Record<string, string | undefined>, name: (typeof variables)[number]) =>
-  env[name]?.trim() || undefined
+// Direct-Upstash names win; the KV_* pair is the fallback the Vercel
+// Marketplace integration sets (per Upstash's Vercel docs) — the same pair
+// Redis.fromEnv() accepts. The TCP URLs it also sets (KV_URL/REDIS_URL) are
+// intentionally not read: this adapter is REST-only.
+const urlVariables = ['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL'] as const
+const tokenVariables = ['UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN'] as const
+type CacheEnvName = (typeof urlVariables)[number] | (typeof tokenVariables)[number]
+
+const firstConfigured = (env: Record<string, string | undefined>, names: readonly CacheEnvName[]) =>
+  names.map((name) => env[name]?.trim() || undefined).find((value) => value !== undefined)
+
+const resolvePair = (env: Record<string, string | undefined>) => ({
+  url: firstConfigured(env, urlVariables),
+  token: firstConfigured(env, tokenVariables),
+})
 
 /**
- * All-or-none, like MEDIA_S3_*: with neither variable set the cache is disabled
+ * All-or-none, like MEDIA_S3_*: with neither pair set the cache is disabled
  * and the app runs exactly as before; a partial setup fails loudly at startup
  * instead of silently never caching (or worse, half-caching) in production.
  */
 export function assertPublishedIdSetCacheEnv(
   env: Record<string, string | undefined> = process.env,
 ): void {
-  const missing = variables.filter((name) => !configured(env, name))
-  if (missing.length > 0 && missing.length < variables.length)
-    throw new Error(`Published ID Set cache is partly configured; also set ${missing.join(', ')}`)
+  const { url, token } = resolvePair(env)
+  if (Boolean(url) !== Boolean(token))
+    throw new Error(
+      `Published ID Set cache is partly configured; also set ${!url ? urlVariables.join(' or ') : tokenVariables.join(' or ')}`,
+    )
 }
 
 export function createPublishedIdSetCache(
   env: Record<string, string | undefined> = process.env,
 ): PublishedIdSetCache {
   assertPublishedIdSetCacheEnv(env)
-  const url = configured(env, 'UPSTASH_REDIS_REST_URL')
-  const token = configured(env, 'UPSTASH_REDIS_REST_TOKEN')
+  const { url, token } = resolvePair(env)
   if (!url || !token) return disabledCache
   // Client-level signal factory: the SDK invokes it per request, so each
   // command gets a fresh COMMAND_TIMEOUT_MS budget.

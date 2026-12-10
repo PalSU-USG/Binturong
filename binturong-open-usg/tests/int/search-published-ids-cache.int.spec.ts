@@ -72,6 +72,15 @@ describe('published ID set cache env', () => {
     expect(typeof cache.set).toBe('function')
     expect(typeof cache.delete).toBe('function')
   })
+
+  it('throws on a partial KV (Vercel Marketplace) configuration', () => {
+    expect(() => createPublishedIdSetCache({ KV_REST_API_URL: 'https://synthetic' })).toThrow(
+      /KV_REST_API_TOKEN/,
+    )
+    expect(() => createPublishedIdSetCache({ KV_REST_API_TOKEN: 'synthetic' })).toThrow(
+      /KV_REST_API_URL/,
+    )
+  })
 })
 
 describe('parsePublishedIdSet', () => {
@@ -207,6 +216,16 @@ describe('in-memory cache and Upstash adapter', () => {
       JSON.stringify([['del', PUBLISHED_ID_SET_KEY]]),
     ])
     for (const { signal } of calls) expect(signal).toBeInstanceOf(AbortSignal)
+  })
+
+  it('works with only the KV_* pair the Vercel Marketplace integration sets', async () => {
+    const calls = stubUpstashFetch(JSON.stringify(sets()))
+    const cache = createPublishedIdSetCache({
+      KV_REST_API_URL: 'https://synthetic.upstash.io',
+      KV_REST_API_TOKEN: 'synthetic-token',
+    })
+    expect(await cache.get()).toEqual(sets())
+    expect(calls.map(({ body }) => body)).toEqual([JSON.stringify([['get', PUBLISHED_ID_SET_KEY]])])
   })
 
   it('upstash adapter treats a malformed stored value as a miss', async () => {
