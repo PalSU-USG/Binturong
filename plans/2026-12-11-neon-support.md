@@ -4,12 +4,15 @@
 using the official Neon skills, without provisioning a project or changing production.
 
 **Status:** Code support implemented and verified locally, committed on branch `db-neondb`,
-then rebased onto `e4239f0838bdb5a8fe9119cfe97507b589e1ebd5` (Mongo-proof tip) at owner
-request. Recovery ref `recovery/db-neondb-pre-rebase-e4239f0` points at the pre-rebase tip.
-One conflict (`700fb24` renamed tables): kept the env-gated `dbName`
-(`PAYLOAD_USE_RENAMED_TABLES`) over the base line's unconditional `dbName` in all four
-collections. No Neon project exists yet; no credential, deploy, push, or Vercel env change
-was made.
+rebased onto `e4239f0` at owner request, then rebased again onto `db-mongodb` tip
+`611bb68` ("land dual-database mode and Mongo dev fixes", 2026-12-11) keeping the branch
+name `db-neondb`. Recovery refs: `recovery/db-neondb-pre-rebase-e4239f0`,
+`recovery/db-neondb-pre-rebase-db-mongodb`. Conflicts on the second rebase were confined to
+`package.json` at three commits (kept dev-wrapper build/dev + `build:mongodb`/
+`vercel-build:mongodb` alongside `vercel-build`/`migrate`/`build:neon`) and the adapter-fix
+commit (shared Postgres modules taken from the fix; `payload.config.ts` keeps db-mongodb's
+dual-mode selection, whose Postgres branch already uses `databasePool()`). No Neon project
+exists yet; no credential, deploy, push, or Vercel env change was made.
 
 **Load-bearing consequence of the rebase (fixed):** `e4239f0`'s `payload.config.ts` was
 unconditional `mongooseAdapter` (local replica-set prototype) and did not reference
@@ -22,7 +25,10 @@ ID-typed modules (`transitionDomainRecord`, `authorizeScheduling`, `officialPubl
 `bootstrap`) to their pre-rebase versions, and casting Mongo-only scripts through `unknown`.
 `accountProvisioning`/`enforceEditorialWrites` keep the base line's session handling, which
 is what compiles under the union adapter type. Verified: default → `postgres`,
-`PAYLOAD_DB=mongodb` → `mongoose`; `tsc` clean; suites green (below).
+`PAYLOAD_DB=mongodb` → `mongoose`; `tsc` clean; suites green (below). After the
+`db-mongodb` rebase the same holds with db-mongodb's fuller selection (Vercel
+`MONGODB_URI` exception, `MONGODB_SCOPE`, dev-wrapper scripts); types regenerated in
+Postgres mode and the Mongo-only test casts through `unknown`.
 
 ## Skill source
 

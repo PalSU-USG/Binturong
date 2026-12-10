@@ -133,12 +133,16 @@ describe('MongoDB development mode: draft -> publish smoke', () => {
         draft: true,
       }),
     )
-    const head = await latestPublicationVersion(req, 'academic-years', String(created.id))
+    const head = await latestPublicationVersion(
+      req,
+      'academic-years',
+      String(created.id) as unknown as number,
+    )
     expect(typeof head.id).toBe('string')
     const result = await withMongoRetry('publish academic-year', () =>
       transitionDomainRecord(req, {
         collection: 'academic-years',
-        documentID: String(created.id),
+        documentID: String(created.id) as unknown as number,
         action: 'publish',
         expected: { versionID: head.id, versionHash: head.hash },
       }),
