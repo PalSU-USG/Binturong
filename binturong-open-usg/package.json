@@ -25,7 +25,8 @@
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "test": "npm run test:int && npm run test:e2e",
     "test:e2e": "cross-env DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
-    "test:int": "cross-env DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts"
+    "test:int": "cross-env DOTENV_CONFIG_PATH=.env.test NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
+    "test:mongodb": "cross-env PAYLOAD_DB=mongodb MONGODB_SCOPE=local NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.mongo.config.mts"
   },
   "dependencies": {
     "@payloadcms/admin-bar": "3.90.2",

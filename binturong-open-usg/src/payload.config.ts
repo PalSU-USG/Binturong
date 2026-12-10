@@ -59,7 +59,10 @@ const withDatabase = (raw: string | undefined): string | undefined => {
 }
 const mongoURL = mongoMode
   ? mongoScopeLocal
-    ? 'mongodb://127.0.0.1:27017/binturong_mongo_proto?replicaSet=rs0'
+    ? // Local scope: honor an explicit MONGODB_URL (tests point it at the
+      // throwaway test database); otherwise the seeded prototype database.
+      withDatabase(process.env.MONGODB_URL) ||
+      'mongodb://127.0.0.1:27017/binturong_mongo_proto?replicaSet=rs0'
     : withDatabase(process.env.MONGODB_URI || process.env.MONGODB_URL)
   : undefined
 if (mongoMode) {
