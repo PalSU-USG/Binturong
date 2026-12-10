@@ -131,7 +131,7 @@ export function buildPlan(opts) {
       {
         label: `Set MAINTENANCE_MODE=${value} on ${opts.env}`,
         args: ['vercel', 'env', 'add', 'MAINTENANCE_MODE', opts.env, '--force'],
-        stdin: `${value}\n`,
+        stdin: value,
       },
       {
         label: `Redeploy live ${opts.env} Git deployment (${hostname})`,
@@ -206,7 +206,7 @@ export async function main(argv = process.argv.slice(2), cwd = process.cwd()) {
   if (!opts.apply) {
     console.log('Planned commands (pass --apply to execute):')
     for (const step of plan.steps) {
-      const prefix = step.stdin ? `printf '${plan.value}\\n' | ` : ''
+      const prefix = step.stdin ? `printf '${plan.value}' | ` : ''
       console.log(`  - ${step.label}: ${prefix}npx ${step.args.join(' ')}`)
     }
     return 0

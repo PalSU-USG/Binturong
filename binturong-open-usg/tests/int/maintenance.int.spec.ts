@@ -28,6 +28,13 @@ describe('maintenance mode', () => {
     expect(await head.text()).toBe('')
   })
 
+  it.each(['1\n', ' 1\r\n'])('trims trailing whitespace or newlines on MAINTENANCE_MODE=%j', async (flag) => {
+    vi.stubEnv('MAINTENANCE_MODE', flag)
+    const response = await proxy(request('/'))
+    expect(response.status).toBe(503)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+  })
+
   it.each([undefined, '0', 'false'])('passes requests through when the flag is %s', async (flag) => {
     vi.stubEnv('MAINTENANCE_MODE', flag)
     expect((await proxy(request('/'))).headers.get('x-middleware-next')).toBe('1')

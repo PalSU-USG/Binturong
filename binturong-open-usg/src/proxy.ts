@@ -5,7 +5,7 @@ import { maintenanceResponse } from '@/maintenance'
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
-  if (process.env.MAINTENANCE_MODE === '1') {
+  if (process.env.MAINTENANCE_MODE?.trim() === '1') {
     const isRead = request.method === 'GET' || request.method === 'HEAD'
     if (isRead && (pathname === '/brand/usg-emblem.png' || pathname === '/brand/campus-gate.png'))
       return NextResponse.next()

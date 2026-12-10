@@ -36,12 +36,12 @@ test('buildPlan uses vercel redeploy against the live alias and pipes env value 
   const prodOn = buildPlan(parseArgs(['--on', '--env', 'production']))
   assert.equal(prodOn.value, '1')
   assert.deepEqual(prodOn.steps[1].args, ['vercel', 'env', 'add', 'MAINTENANCE_MODE', 'production', '--force'])
-  assert.equal(prodOn.steps[1].stdin, '1\n')
+  assert.equal(prodOn.steps[1].stdin, '1')
   assert.deepEqual(prodOn.steps[2].args, ['vercel', 'redeploy', 'binturong-xi.vercel.app', '--target', 'production'])
 
   const previewOff = buildPlan(parseArgs(['--off', '--env', 'preview']))
   assert.equal(previewOff.value, '0')
-  assert.equal(previewOff.steps[1].stdin, '0\n')
+  assert.equal(previewOff.steps[1].stdin, '0')
   assert.deepEqual(previewOff.steps[2].args, ['vercel', 'redeploy', 'binturong-preview.vercel.app'])
 })
 
