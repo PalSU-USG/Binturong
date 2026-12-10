@@ -138,12 +138,47 @@ the pool options from env only:
   can replace the certificate settings with those parameters. Without the CA, TLS follows
   `DATABASE_URL`. Setting the CA on Preview is optional and should be tried there before production.
 
-`@vercel/functions` `attachDatabasePool` is not used (not installed, and whether the Payload
-adapter exposes its pool for it is unconfirmed).
+`@vercel/functions` `attachDatabasePool` is not used (not installed). Payload 3.90's Postgres
+adapter takes `PoolConfig` and creates the `pg` Pool itself during connect, so attaching a
+managed pool would need a post-connect hook; the small Vercel pool above is the current bound.
 
 One database, one migrator: dev Preview and Production use separate Supabase projects, so
 their builds never migrate the same database. Payload 3.90.2 takes no advisory lock during
 `payload migrate`, so two builds migrating one database at once are not serialized.
+
+#### Neon alternative (code support only, not yet provisioned)
+
+Neon (Lakebase Postgres reached through Neon) is ordinary Postgres, so the same
+`postgresAdapter` and `pg` driver apply; keep the existing driver. The split is pooled vs
+direct, following the `neon-postgres` skill in `.agents/skills/neon-postgres/`:
+
+- **Runtime, `DATABASE_URL`:** the pooled string, hostname `ep-<id>-pooler.<region>.aws.neon.tech`,
+  normally `?sslmode=require`. PgBouncer in transaction mode suits serverless traffic; do not
+  add session-level `SET`, `LISTEN` or session advisory locks (the account lock is
+  transaction-scoped and fits).
+- **Migrations, `DATABASE_URL_UNPOOLED`:** the direct string (same host without `-pooler`).
+  `npm run vercel-build` uses `MIGRATION_DATABASE_URL` if set, else `DATABASE_URL_UNPOOLED`,
+  for `payload migrate`, and rejects a Neon `-pooler` host there because pooled connections
+  fail migrations obscurely. Use the direct string for `pg_dump`/`pg_restore` too. Test each
+  migration on a Neon branch (copy-on-write clone) before production.
+- **TLS:** `databasePool` defaults a bare `*.neon.tech` URL (no ssl parameter) to verified TLS
+  and rejects `sslmode=disable` for Neon hosts. Do not set `DATABASE_SSL_CA` for Neon (public
+  CA authorities need no pin); if it is set, the existing rule applies and SSL parameters must
+  come out of the URL. The installed `pg` 8.20 accepts Neon's `channel_binding=require`
+  parameter, so console strings can be pasted as-is.
+- **Commands (pnpm or npm, same scripts):** `pnpm dev` and plain `pnpm build` are runtime-only
+  (`next dev`/`next build`) and pick up `NEONDB_URL` from the environment as above; neither runs
+  migrations. On a fresh Neon database, run `pnpm migrate` first (migrations only, over the
+  derived direct connection), and use `pnpm build:neon` for a migration-aware production build
+  (same path as `vercel-build`). Do not run plain `payload migrate` against a pooled `NEONDB_URL`.
+- **Single variable, `NEONDB_URL`:** instead of `DATABASE_URL` + `DATABASE_URL_UNPOOLED`, set
+  only `NEONDB_URL` (pooled or direct Neon string). It is used as the runtime connection when
+  `DATABASE_URL` is unset (`DATABASE_URL` wins if both are set), and the build derives the
+  direct migration connection from it by dropping the `-pooler` hostname label. Explicit
+  `MIGRATION_DATABASE_URL`/`DATABASE_URL_UNPOOLED` still take precedence for migrations.
+- **Status (2026-12-11):** code support only. No Neon project has been provisioned or verified
+  against a live Neon database yet; see `plans/2026-12-11-neon-support.md` for the next step.
+  Supabase above remains the production path until a separate cutover is approved.
 
 ### Step 3. Vercel Production environment variables
 
@@ -153,7 +188,8 @@ new values. Do not reuse any dev secret.
 | Name | Production value | Notes |
 | --- | --- | --- |
 | `DATABASE_URL` | transaction pooler URL from step 2 | secret |
-| `MIGRATION_DATABASE_URL` | session pooler URL from step 2 | Required in Production; secret |
+| `MIGRATION_DATABASE_URL` | session pooler URL from step 2 | Required in Production unless `DATABASE_URL_UNPOOLED` is set; secret |
+| `DATABASE_URL_UNPOOLED` | Neon direct (non-pooler) URL | Neon only; used for migrations when `MIGRATION_DATABASE_URL` is unset; secret |
 | `PAYLOAD_SECRET` | new random value | secret; signs JWTs |
 | `NEXT_PUBLIC_SERVER_URL` | `<production-url>`, no trailing slash | public by design; used for CORS and links; depends on gate G5 (domain) |
 | `CRON_SECRET` | new random value | secret; checked as `Authorization: Bearer <value>` by the jobs `run` access |

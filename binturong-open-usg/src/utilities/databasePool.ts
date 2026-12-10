@@ -10,11 +10,18 @@ type PoolOptions = Parameters<typeof postgresAdapter>[0]['pool']
  * short idle timeout; DATABASE_POOL_MAX overrides the size anywhere. DATABASE_SSL_CA (the
  * Supabase root certificate, PEM) turns on certificate-verified TLS; without it TLS follows
  * DATABASE_URL as before, so local Docker without SSL keeps working.
+ *
+ * Neon hosts (*.neon.tech) require TLS: a URL without any ssl parameter gets
+ * verified TLS by default, and an explicit sslmode=disable is rejected here
+ * instead of failing obscurely at connect time. An explicit sslmode (Neon
+ * console strings carry sslmode=require) is passed through untouched.
  */
 export const databasePool = (
   env: Record<string, string | undefined> = process.env,
 ): PoolOptions => {
-  const connectionString = env.DATABASE_URL || ''
+  // NEONDB_URL is the single-variable Neon option: used only when DATABASE_URL is unset,
+  // so existing DATABASE_URL deployments are unaffected by a stray NEONDB_URL.
+  const connectionString = env.DATABASE_URL || env.NEONDB_URL || ''
   const pool: PoolOptions = { connectionString }
 
   const max = env.DATABASE_POOL_MAX?.trim()
@@ -36,6 +43,22 @@ export const databasePool = (
     if ([...params.keys()].some((key) => /^ssl(mode|cert|key|rootcert|negotiation)?$/i.test(key)))
       throw new Error('Remove SSL parameters from DATABASE_URL when DATABASE_SSL_CA is set')
     pool.ssl = { ca, rejectUnauthorized: true }
+  } else if (connectionString) {
+    const url = URL.parse(connectionString)
+    const hostname = url?.hostname.toLowerCase()
+    if (url && hostname?.endsWith('.neon.tech')) {
+      const params = url.searchParams
+      const sslDisabled =
+        params.get('sslmode')?.toLowerCase() === 'disable' ||
+        ['0', 'false'].includes(params.get('ssl')?.toLowerCase() ?? '')
+      if (sslDisabled) {
+        throw new Error('Neon requires TLS: remove sslmode=disable from DATABASE_URL')
+      }
+      const hasSslParam = [...params.keys()].some((key) =>
+        /^ssl(mode|cert|key|rootcert|negotiation)?$/i.test(key),
+      )
+      if (!hasSslParam) pool.ssl = { rejectUnauthorized: true }
+    }
   }
 
   return pool

@@ -30,6 +30,16 @@ and create `.env.test` with a `DATABASE_URL` targeting
 `127.0.0.1:55322/binturong_test`, its own `PAYLOAD_SECRET`, `PREVIEW_SECRET`,
 `CRON_SECRET`, and `NEXT_PUBLIC_SERVER_URL=http://localhost:3000`.
 
+## Neon-hosted database (optional)
+
+The app code also supports a hosted Neon database (see the Neon subsection in
+[production-runbook.md](production-runbook.md)): point `DATABASE_URL` at the pooled
+(`-pooler`) Neon string for app traffic and keep the direct string in
+`DATABASE_URL_UNPOOLED` for migrations and `pg_dump`. For a manual local migrate, run the
+Payload command with `DATABASE_URL` overridden to the direct string in that shell only, as
+the runbook does for the Supabase session pooler. Tests are unchanged: `.env.test` must still
+target the local `binturong_test` database, and the test guard rejects hosted targets.
+
 ## Temporary database port recovery
 
 If Windows reserves port 55322, the owner-approved fallback is loopback port 45322.

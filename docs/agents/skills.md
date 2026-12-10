@@ -17,6 +17,7 @@ automatically. Start with [AGENTS.md](../../AGENTS.md) and the
 | Research current HTML, CSS, and browser behavior | [Modern Web Guidance](../../.agents/skills/modern-web-guidance/SKILL.md) |
 | Payload schema, APIs, hooks, or admin | [Payload](../../binturong-open-usg/.agents/skills/payload/SKILL.md) |
 | Supabase, Postgres, or Vercel | [Project task guidance](../../AGENTS.md#skills-and-references) |
+| Neon (Lakebase Postgres on Neon) connections, pooling, migrations, branching | [Neon Postgres](../../.agents/skills/neon-postgres/SKILL.md), parent [Neon](../../.agents/skills/neon/SKILL.md) |
 
 The UI guides are snapshots imported from the local setup. The Antislop
 contrast checker uses Python. The Senior Frontend browser script uses the

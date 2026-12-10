@@ -65,6 +65,30 @@ describe('database pool', () => {
       )
   })
 
+  it('requires TLS for Neon hosts and leaves an explicit sslmode untouched', () => {
+    const pooled = 'postgresql://user:pass@ep-cool-123-pooler.us-east-2.aws.neon.tech/neondb'
+    // Neon rejects connections without TLS; a bare Neon URL gets verified TLS by default.
+    expect(databasePool({ DATABASE_URL: pooled })).toEqual({
+      connectionString: pooled,
+      ssl: { rejectUnauthorized: true },
+    })
+    const withSslMode = `${pooled}?sslmode=require&channel_binding=require`
+    expect(databasePool({ DATABASE_URL: withSslMode })).toEqual({ connectionString: withSslMode })
+    expect(() => databasePool({ DATABASE_URL: `${pooled}?sslmode=disable` })).toThrow(/Neon/)
+  })
+
+  it('falls back to NEONDB_URL when DATABASE_URL is unset', () => {
+    const neonURL = 'postgresql://user:pass@ep-cool-123-pooler.us-east-2.aws.neon.tech/neondb'
+    expect(databasePool({ NEONDB_URL: neonURL })).toEqual({
+      connectionString: neonURL,
+      ssl: { rejectUnauthorized: true },
+    })
+    // An existing DATABASE_URL deployment is unaffected by a stray NEONDB_URL.
+    expect(databasePool({ DATABASE_URL: url, NEONDB_URL: neonURL })).toEqual({
+      connectionString: url,
+    })
+  })
+
   it('passes the pool options to the Postgres adapter', async () => {
     const config = await buildConfigWith({ VERCEL: '1', DATABASE_POOL_MAX: '4' })
     const adapter = config.db.init({ payload: {} as never }) as unknown as {
