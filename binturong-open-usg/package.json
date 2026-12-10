@@ -11,6 +11,7 @@
     "build": "node scripts/dev-wrapper.mjs build",
     "build:mongodb": "cross-env PAYLOAD_DB=mongodb MONGODB_SCOPE=local NODE_OPTIONS=--no-deprecation next build",
     "vercel-build": "npm run payload -- migrate && npm run build",
+    "vercel-build:mongodb": "npm run build -- --mongodb --atlas",
     "postbuild": "next-sitemap --config next-sitemap.config.cjs",
     "dev": "node scripts/dev-wrapper.mjs dev",
     "dev:mongodb": "cross-env PAYLOAD_DB=mongodb MONGODB_SCOPE=local NODE_OPTIONS=--no-deprecation next dev",

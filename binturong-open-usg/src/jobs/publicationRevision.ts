@@ -3,7 +3,10 @@ import { APIError, type PayloadRequest } from 'payload'
 import type { DomainCollection } from '@/collections/shared/domainCollections'
 
 export type PublicationCollection = 'pages' | 'posts' | DomainCollection
-export type RevisionProof = { versionID: string; versionHash: string }
+export type RevisionProof = {
+  versionID: import('payload').DefaultDocumentIDType
+  versionHash: string
+}
 // Dual-mode ID admission: MongoDB development mode uses ObjectId hex strings;
 // Postgres development mode keeps the legacy serial semantics (safe int32,
 // numeric strings accepted at boundaries). Mode is chosen once at process start.

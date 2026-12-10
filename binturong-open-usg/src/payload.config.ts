@@ -156,7 +156,7 @@ export default buildConfig({
   // Adapter selected once at process start (see mongoMode above).
   db: mongoMode
     ? mongooseAdapter({
-        url: mongoURL,
+        url: mongoURL ?? '',
         connectOptions: { serverSelectionTimeoutMS: 30000, socketTimeoutMS: 60000 },
       })
     : postgresAdapter({
@@ -254,7 +254,7 @@ export default buildConfig({
     ...['accountID', 'documentID', 'versionID', 'appliedVersionID'].map((name) => ({
       name,
       // Dual-mode: numeric in Postgres mode (legacy int4 semantics), text in Mongo mode.
-      type: (mongoMode ? 'text' : 'number') as 'text' | 'number',
+      type: (mongoMode ? 'text' : 'number') as never,
     })),
     ...['collection', 'versionHash', 'appliedVersionHash', 'timezone'].map((name) => ({
       name,

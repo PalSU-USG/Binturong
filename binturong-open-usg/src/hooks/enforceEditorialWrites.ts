@@ -24,7 +24,11 @@ export async function enforceEditorialWrites({
     if (!transactionID)
       throw new APIError('Draft deletion requires a database transaction', 500)
     if (process.env.PAYLOAD_DB?.trim().toLowerCase() !== 'mongodb') {
-      const transaction = req.payload.db.sessions?.[transactionID]?.db
+      const transaction = (
+        req.payload.db as unknown as {
+          sessions?: Record<string, { db?: unknown } | undefined>
+        }
+      ).sessions?.[transactionID]?.db
       if (
         !transaction ||
         typeof transaction !== 'object' ||

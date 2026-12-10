@@ -206,7 +206,7 @@ export async function transitionDomainRecord(req: PayloadRequest, input: Transit
     } as Record<string, unknown>
     if (action === 'withdraw') {
       if (collection === 'organizations' || collection === 'offices')
-        await validateDomainWithdrawal(req, collection, documentID)
+        await validateDomainWithdrawal(req, collection, String(documentID))
     } else {
       // Official files must be preflighted for exactly this reviewed revision.
       assertOfficialPreflight(req, input)
@@ -222,11 +222,19 @@ export async function transitionDomainRecord(req: PayloadRequest, input: Transit
       publishedAt: canonical.publishedAt ?? (action === 'withdraw' ? null : at),
       lastTransition: {
         action,
-        actorID: actor.id,
+        actorID: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+          ? String(actor.id)
+          : actor.id) as import('payload').DefaultDocumentIDType,
         at,
-        reviewedVersionID: reviewedProof.versionID,
+        reviewedVersionID: (process.env.PAYLOAD_DB?.trim().toLowerCase() ===
+        'mongodb'
+          ? String(reviewedProof.versionID)
+          : reviewedProof.versionID) as import('payload').DefaultDocumentIDType,
         reviewedVersionHash: reviewedProof.versionHash,
-        expectedVersionID: expected.versionID,
+        expectedVersionID: (process.env.PAYLOAD_DB?.trim().toLowerCase() ===
+        'mongodb'
+          ? String(expected.versionID)
+          : expected.versionID) as import('payload').DefaultDocumentIDType,
         expectedVersionHash: expected.versionHash,
       },
     }

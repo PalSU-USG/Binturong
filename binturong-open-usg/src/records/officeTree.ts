@@ -1,12 +1,19 @@
+import type { DefaultDocumentIDType } from 'payload'
+
 export type Branch = 'executive' | 'legislative' | 'judicial'
 export type OfficeInput = {
-  id: number
+  id: DefaultDocumentIDType
   name: string
   slug: string
   branch: Branch | null
-  parent: number | null
+  parent: DefaultDocumentIDType | null
 }
-export type OfficeNode = { id: number; name: string; slug: string; children: OfficeNode[] }
+export type OfficeNode = {
+  id: DefaultDocumentIDType
+  name: string
+  slug: string
+  children: OfficeNode[]
+}
 export type BranchGroup = { branch: Branch | null; label: string; roots: OfficeNode[] }
 
 const GROUPS: { branch: Branch | null; label: string }[] = [
@@ -23,10 +30,10 @@ const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompar
  * broken instead of dropping its offices. Roots are grouped by their own branch.
  */
 export function buildOfficeTree(offices: OfficeInput[]): BranchGroup[] {
-  const nodes = new Map<number, OfficeNode>()
+  const nodes = new Map<DefaultDocumentIDType, OfficeNode>()
   for (const o of offices) nodes.set(o.id, { id: o.id, name: o.name, slug: o.slug, children: [] })
-  const roots = new Set<number>()
-  const attached = new Set<number>()
+  const roots = new Set<DefaultDocumentIDType>()
+  const attached = new Set<DefaultDocumentIDType>()
   for (const o of offices) {
     const parent = o.parent !== null && o.parent !== o.id ? nodes.get(o.parent) : undefined
     if (parent) {
@@ -35,7 +42,7 @@ export function buildOfficeTree(offices: OfficeInput[]): BranchGroup[] {
     } else roots.add(o.id)
   }
   // Anything unreachable from a root sits in a cycle: promote its first member.
-  const reached = new Set<number>()
+  const reached = new Set<DefaultDocumentIDType>()
   const walk = (node: OfficeNode) => {
     if (reached.has(node.id)) return
     reached.add(node.id)

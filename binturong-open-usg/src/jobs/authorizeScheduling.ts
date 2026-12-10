@@ -186,11 +186,22 @@ const schedule: Schedule = async (args) => {
       doc: { relationTo: doc.relationTo, value: String(documentID) },
       locale: args.localeToPublish,
       timezone: args.timezone,
-      user: { relationTo: 'users', value: account.id },
-      accountID: account.id,
+      user: {
+        relationTo: 'users',
+        value: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+          ? String(account.id)
+          : account.id) as import('payload').DefaultDocumentIDType,
+      },
+      accountID: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+        ? String(account.id)
+        : account.id) as import('payload').DefaultDocumentIDType,
       collection: doc.relationTo,
-      documentID,
-      versionID: reviewed.id,
+      documentID: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+        ? String(documentID)
+        : documentID) as import('payload').DefaultDocumentIDType,
+      versionID: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+        ? String(reviewed.id)
+        : reviewed.id) as import('payload').DefaultDocumentIDType,
       versionHash: reviewed.hash,
     },
   })

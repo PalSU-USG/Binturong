@@ -1,4 +1,4 @@
-import type { Payload, Where } from 'payload'
+import type { DefaultDocumentIDType, Payload, Where } from 'payload'
 import type { Media } from '@/payload-types'
 import { comparePositions, resolvePosition } from '@/collections/People/positions'
 
@@ -7,9 +7,13 @@ import type { Branch, OfficeInput } from './officeTree'
 
 const base = { overrideAccess: false, draft: false, depth: 0 } as const
 const published: Where = { _status: { equals: 'published' } }
-const relId = (value: unknown): number | null => {
+const relId = (value: unknown): DefaultDocumentIDType | null => {
   const id = value && typeof value === 'object' ? (value as { id?: unknown }).id : value
-  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null
+  if (typeof id === 'string' && id)
+    return id as unknown as DefaultDocumentIDType
+  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+    ? (id as unknown as DefaultDocumentIDType)
+    : null
 }
 const branchOf = (v: unknown): Branch | null =>
   v === 'executive' || v === 'legislative' || v === 'judicial' ? v : null
@@ -39,11 +43,11 @@ export async function listOffices(payload: Payload): Promise<OfficeInput[]> {
     usable(o.slug)
       ? [
           {
-            id: o.id,
+            id: String(o.id) as unknown as DefaultDocumentIDType,
             name: o.name,
             slug: o.slug,
             branch: branchOf(o.branch),
-            parent: relId(o.parent),
+            parent: (relId(o.parent) ?? null) as OfficeInput['parent'],
           },
         ]
       : [],
@@ -60,7 +64,7 @@ export type OfficePage = {
   holders: Holder[]
 }
 
-export type OrganizationEntry = { id: number; name: string; slug: string }
+export type OrganizationEntry = { id: DefaultDocumentIDType; name: string; slug: string }
 
 /** Published organizations with a usable slug. An entry that cannot open is not listed. */
 export async function listOrganizations(payload: Payload): Promise<OrganizationEntry[]> {
@@ -73,7 +77,9 @@ export async function listOrganizations(payload: Payload): Promise<OrganizationE
     where: published,
   })
   return docs.flatMap((o) =>
-    usable(o.slug) ? [{ id: o.id, name: o.name, slug: o.slug }] : [],
+    usable(o.slug)
+      ? [{ id: String(o.id) as unknown as DefaultDocumentIDType, name: o.name, slug: o.slug }]
+      : [],
   )
 }
 
@@ -84,7 +90,7 @@ export type OrganizationTerm = {
   officeName: string
   startDate: string | null
   endDate: string | null
-  profilePicture: Media | number | null
+  profilePicture: Media | DefaultDocumentIDType | null
   corporateEmail: string | null
   socialLinks: { label: string | null; url: string }[]
 }
@@ -114,7 +120,7 @@ export async function readOrganizationChart(
   const org = found.docs[0]
   if (!org || !usable(org.slug)) return null
 
-  let yearID: number | null = null
+  let yearID: DefaultDocumentIDType | null = null
   if (yearSlug) {
     const year = await payload.find({
       collection: 'academic-years',
@@ -122,7 +128,7 @@ export async function readOrganizationChart(
       limit: 1,
       where: { and: [{ slug: { equals: yearSlug } }, published] },
     })
-    yearID = year.docs[0]?.id ?? null
+    yearID = year.docs[0] ? String(year.docs[0].id) as unknown as DefaultDocumentIDType : null
     if (!yearID) return { name: org.name, slug: org.slug, terms: [] }
   }
 
@@ -134,7 +140,9 @@ export async function readOrganizationChart(
     select: { name: true },
     where: { and: [published, { organization: { equals: org.id } }] },
   })
-  const officeNames = new Map(offices.docs.map((o) => [o.id, o.name]))
+  const officeNames = new Map(
+    offices.docs.map((o) => [String(o.id) as unknown as DefaultDocumentIDType, o.name]),
+  )
   if (!officeNames.size) return { name: org.name, slug: org.slug, terms: [] }
 
   const people = await payload.find({
@@ -165,7 +173,7 @@ export async function readOrganizationChart(
         officeName: officeNames.get(officeID)!,
         startDate: dateText(term.startDate),
         endDate: dateText(term.endDate),
-        profilePicture: person.profilePicture ?? null,
+        profilePicture: (person.profilePicture ?? null) as OrganizationTerm['profilePicture'],
         corporateEmail:
           typeof person.corporateEmail === 'string' && person.corporateEmail.trim()
             ? person.corporateEmail.trim()
@@ -248,7 +256,7 @@ export async function readOffice(
   ])
   const yearIDs = people.docs.flatMap((p) =>
     (p.terms ?? []).flatMap((t) =>
-      relId(t.office) === office.id ? (relId(t.academicYear) ?? []) : [],
+      String(relId(t.office)) === String(office.id) ? (relId(t.academicYear) ?? []) : [],
     ),
   )
   const years = yearIDs.length
@@ -276,9 +284,12 @@ export async function readOffice(
         where: { id: { in: [...new Set(pictureIDs)] } },
       })
     : null
-  const pictureById = new Map((pictures?.docs ?? []).map((m) => [m.id, m]))
+  const pictureById = new Map(
+    (pictures?.docs ?? []).map((m) => [String(m.id) as unknown as DefaultDocumentIDType, m]),
+  )
   const terms = people.docs.flatMap((p) => {
-    const pic = pictureById.get(relId(p.profilePicture) ?? 0)
+    const picId = relId(p.profilePicture)
+    const pic = picId ? pictureById.get(picId) : undefined
     const profilePicture = pic
       ? { url: pic.url ?? null, alt: pic.alt ?? null }
       : null
@@ -286,12 +297,15 @@ export async function readOffice(
       .filter((l) => typeof l.url === 'string' && /^(https?:\/\/|mailto:)/i.test(l.url.trim()))
       .map((l) => ({ label: l.label ?? null, url: l.url.trim() }))
     return (p.terms ?? [])
-      .filter((t) => relId(t.office) === office.id)
+      .filter((t) => String(relId(t.office)) === String(office.id))
       .map((t) => ({
         name: p.name,
         startDate: t.startDate,
         endDate: t.endDate,
-        academicYear: yearById.get(relId(t.academicYear) ?? 0) ?? null,
+        academicYear: (() => {
+          const ayId = relId(t.academicYear)
+          return ayId ? (yearById.get(ayId) ?? null) : null
+        })(),
         position: t.position,
         positionOther: t.positionOther,
         corporateEmail: p.corporateEmail ?? null,

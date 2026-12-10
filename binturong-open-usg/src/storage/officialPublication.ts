@@ -10,8 +10,8 @@ import { verifyPDF } from './verifyPDF'
 
 type FilePath = 'mainDocument' | 'attachments'
 type FileIdentity = {
-  id: string | number
-  organization: string | number
+  id: import('payload').DefaultDocumentIDType
+  organization: import('payload').DefaultDocumentIDType
   sha256: string
   size: number
   storageKey: string
@@ -19,7 +19,7 @@ type FileIdentity = {
 }
 type Proof = {
   collection: TransitionInput['collection']
-  documentID: string
+  documentID: import('payload').DefaultDocumentIDType
   action: TransitionInput['action']
   revision: RevisionProof
   files: { path: FilePath; identity: FileIdentity }[]
@@ -35,13 +35,19 @@ const needsFiles = (input: TransitionInput) =>
 const revisionOf = (input: TransitionInput) =>
   input.action === 'restore' ? input.restore! : input.expected
 
-function relationID(value: unknown): string | number | null {
+function relationID(
+  value: unknown,
+): import('payload').DefaultDocumentIDType | null {
   const id =
     value && typeof value === 'object' && 'id' in value ? (value as { id: unknown }).id : value
   if (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb') {
-    return typeof id === 'string' && serialID(id) ? id : null
+    return typeof id === 'string' && serialID(id)
+      ? (id as unknown as import('payload').DefaultDocumentIDType)
+      : null
   }
-  return typeof id === 'number' && serialID(id) ? id : null
+  return typeof id === 'number' && serialID(id)
+    ? (id as unknown as import('payload').DefaultDocumentIDType)
+    : null
 }
 
 function fail(req: PayloadRequest, errors: { path: string; message: string }[]): never {
@@ -50,7 +56,10 @@ function fail(req: PayloadRequest, errors: { path: string; message: string }[]):
 
 /** Ordered file references of a candidate; invalid values surface as errors, never as omissions. */
 function referencedFiles(candidate: Candidate) {
-  const refs: { path: FilePath; id: string | number | null }[] = [
+  const refs: {
+    path: FilePath
+    id: import('payload').DefaultDocumentIDType | null
+  }[] = [
     { path: 'mainDocument', id: relationID(candidate.mainDocument) },
   ]
   if (Array.isArray(candidate.attachments))
@@ -61,7 +70,7 @@ function referencedFiles(candidate: Candidate) {
 
 function identityOf(
   doc: Document | null,
-  organization: string | number | null,
+  organization: import('payload').DefaultDocumentIDType | null,
 ): FileIdentity | string {
   if (!doc) return 'This document no longer exists.'
   if (doc.state !== 'ready') return 'Upload and verify this document in private storage first.'
@@ -78,7 +87,7 @@ function identityOf(
   )
     return 'This document is not a verified file of the record’s organization.'
   return {
-    id: String(doc.id),
+    id: doc.id as unknown as import('payload').DefaultDocumentIDType,
     organization,
     sha256: doc.sha256,
     size: doc.size,
@@ -166,7 +175,7 @@ export async function preflightOfficialPublication(
 
   const storage = officialStorage.getOfficialStorage()
   await storage.assertPrivateBucket()
-  const verified = new Set<number>()
+  const verified = new Set<import('payload').DefaultDocumentIDType>()
   for (const { path, identity } of files) {
     if (verified.has(identity.id)) continue
     verified.add(identity.id)
@@ -185,7 +194,7 @@ export async function preflightOfficialPublication(
   }
   proofs.set(req, {
     collection: input.collection,
-    documentID: input.documentID,
+    documentID: input.documentID as unknown as import('payload').DefaultDocumentIDType,
     action: input.action,
     revision: revisionOf(input),
     files,

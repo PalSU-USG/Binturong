@@ -39,17 +39,23 @@ export const domainPublicationFields: Field[] = [
       // Dual-mode storage: numeric in Postgres mode (legacy), text in Mongo mode (ObjectIds).
       {
         name: 'actorID',
-        type: process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb' ? 'text' : 'number',
+        type: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+          ? 'text'
+          : 'number') as never,
       },
       { name: 'at', type: 'date' },
       {
         name: 'reviewedVersionID',
-        type: process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb' ? 'text' : 'number',
+        type: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+          ? 'text'
+          : 'number') as never,
       },
       { name: 'reviewedVersionHash', type: 'text' },
       {
         name: 'expectedVersionID',
-        type: process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb' ? 'text' : 'number',
+        type: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+          ? 'text'
+          : 'number') as never,
       },
       { name: 'expectedVersionHash', type: 'text' },
     ],

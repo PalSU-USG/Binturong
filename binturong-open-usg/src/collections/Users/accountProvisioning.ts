@@ -79,7 +79,11 @@ export async function lockAccounts(req: PayloadRequest): Promise<void> {
     throw new APIError('Account changes require a database transaction', 500)
   }
   if (!isMongoMode()) {
-    const transaction = req.payload.db.sessions?.[transactionID]?.db
+    const transaction = (
+      req.payload.db as unknown as {
+        sessions?: Record<string, { db?: unknown } | undefined>
+      }
+    ).sessions?.[transactionID]?.db
     if (
       !transaction ||
       typeof transaction !== 'object' ||
