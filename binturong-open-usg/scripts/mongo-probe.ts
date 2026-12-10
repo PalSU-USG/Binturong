@@ -2,7 +2,7 @@ import 'dotenv/config'
 import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
-// PROTOTYPE probe (branch prototype/mongo-migration): prove Mongo boot, first-admin
+// Probe: prove Mongo boot, first-admin
 // creation, and the domain draft->publish transition on an empty Mongo database.
 async function main() {
   const { commitTransaction, createLocalReq, getPayload, initTransaction, killTransaction } =
