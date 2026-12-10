@@ -131,7 +131,7 @@ async function hasReferences(
   return false
 }
 
-// Task5 calls this under its transition transaction/account lock before withdrawal.
+// Called under the transition transaction/account lock before withdrawal.
 export async function validateDomainWithdrawal(
   req: PayloadRequest,
   target: 'organizations' | 'offices',

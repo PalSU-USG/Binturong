@@ -29,8 +29,8 @@ export const serialID = (value: unknown): value is string | number => {
     value <= 2_147_483_647
   )
 }
-// NOTE: PG positiveID (above) deliberately accepts numeric strings up to
-// MAX_SAFE_INTEGER for boundary parsing; serialID is the strict int32 gate.
+// PG positiveID deliberately accepts numeric strings up to MAX_SAFE_INTEGER
+// for boundary parsing; serialID is the strict int32 gate.
 export function validRevisionProof(value: unknown): value is RevisionProof {
   if (!value || typeof value !== 'object') return false
   const proof = value as Partial<RevisionProof>
