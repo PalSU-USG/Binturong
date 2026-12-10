@@ -1,4 +1,5 @@
 import { mongooseAdapter } from '@payloadcms/db-mongodb'
+import { postgresAdapter } from '@payloadcms/db-postgres'
 import sharp from 'sharp'
 import path from 'path'
 import { buildConfig, type CollectionConfig, PayloadRequest } from 'payload'
@@ -26,6 +27,7 @@ import { hiddenBelow } from './admin/navVisibility'
 import { plugins } from './plugins'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
+import { databasePool } from './utilities/databasePool'
 import { emailAdapter } from './utilities/emailAdapter'
 import { publishContent } from './access/contentAccess'
 import { scheduledPublication } from './jobs/authorizePublication'
@@ -33,6 +35,40 @@ import { domainCollections } from './collections/shared/domainCollections'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+
+// Dual-database development modes (runtime-exclusive; restart to switch):
+// - PAYLOAD_DB=mongodb  -> MongoDB development mode (opt-in via dev:mongodb /
+//   build:mongodb scripts). URL: MONGODB_URI (Atlas SRV) wins, then MONGODB_URL,
+//   then the local single-node replica set default.
+// - otherwise           -> Postgres development mode (default; Supabase Postgres).
+const mongoMode = process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+// MONGODB_SCOPE=local forces the local replica set even when MONGODB_URI is set
+// (dev:mongodb defaults to local; Atlas requires an explicit scope change).
+const mongoScopeLocal = process.env.MONGODB_SCOPE?.trim().toLowerCase() === 'local'
+// Atlas SRV URIs often carry no database path; mongoose would default to `test`.
+// Inject the prototype database name into the path when it is missing.
+const withDatabase = (raw: string | undefined): string | undefined => {
+  if (!raw) return raw
+  try {
+    const u = new URL(raw)
+    if (!u.pathname || u.pathname === '/') u.pathname = '/binturong_mongo_proto'
+    return u.toString()
+  } catch {
+    return raw
+  }
+}
+const mongoURL = mongoMode
+  ? mongoScopeLocal
+    ? 'mongodb://127.0.0.1:27017/binturong_mongo_proto?replicaSet=rs0'
+    : withDatabase(process.env.MONGODB_URI || process.env.MONGODB_URL)
+  : undefined
+if (mongoMode) {
+  console.info(
+    mongoScopeLocal
+      ? '[dev-mode] MongoDB development mode (local replica set) — one process, one database.'
+      : '[dev-mode] MongoDB development mode (MONGODB_URI/MONGODB_URL) — one process, one database.',
+  )
+}
 
 const draftCollections: string[] = ['pages', 'posts', ...domainCollections]
 /** Lists of drafts collections open with "All | Not live yet | Live" links and their counts. */
@@ -114,15 +150,16 @@ export default buildConfig({
   },
   // This config helps us configure global or default features that the other editors can inherit
   editor: defaultLexical,
-  // PROTOTYPE (branch prototype/mongo-migration): Mongo adapter.
-  // MONGODB_URI (Atlas SRV) wins, then MONGODB_URL, then local replica-set default.
-  db: mongooseAdapter({
-    url:
-      process.env.MONGODB_URI ||
-      process.env.MONGODB_URL ||
-      'mongodb://127.0.0.1:27017/binturong_mongo_proto?replicaSet=rs0',
-    connectOptions: { serverSelectionTimeoutMS: 30000, socketTimeoutMS: 60000 },
-  }),
+  // Adapter selected once at process start (see mongoMode above).
+  db: mongoMode
+    ? mongooseAdapter({
+        url: mongoURL,
+        connectOptions: { serverSelectionTimeoutMS: 30000, socketTimeoutMS: 60000 },
+      })
+    : postgresAdapter({
+        push: false,
+        pool: databasePool(),
+      }),
   folders: {
     collectionOverrides: [
       ({ collection }) => ({
