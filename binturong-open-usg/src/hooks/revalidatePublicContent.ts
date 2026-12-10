@@ -1,5 +1,17 @@
 import { revalidatePath, revalidateTag } from 'next/cache'
 
+const isMissingNextCacheStore = (error: unknown): boolean =>
+  error instanceof Error &&
+  /static generation store missing|incrementalCache missing/i.test(error.message)
+
+export function revalidatePublicLayout(): void {
+  try {
+    revalidatePath('/', 'layout')
+  } catch (error) {
+    if (!isMissingNextCacheStore(error)) throw error
+  }
+}
+
 export function revalidatePublicContent(
   collection: 'pages' | 'posts',
   ...slugs: (string | null | undefined)[]
@@ -11,5 +23,5 @@ export function revalidatePublicContent(
     revalidateTag(tag, { expire: 0 })
   }
   // Related entries and archive blocks can appear on any cached public page.
-  revalidatePath('/', 'layout')
+  revalidatePublicLayout()
 }

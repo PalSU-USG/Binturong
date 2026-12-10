@@ -32,10 +32,11 @@ import { slugField } from 'payload'
 import { lastEditedByField, setLastEditedBy } from '@/fields/lastEditedBy'
 import { plainSlug } from '@/fields/plainSlug'
 import { statusPanelComponents } from '@/components/StatusPanel/components'
+import { renamedDbName } from '../shared/renamedDbName'
 
 export const Posts: CollectionConfig<'posts'> = {
   slug: 'posts',
-  dbName: 'latest_updates',
+  dbName: renamedDbName('latest_updates'),
   access: {
     create: authenticated,
     delete: deleteDraftContent,

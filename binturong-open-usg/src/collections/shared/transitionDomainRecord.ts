@@ -25,6 +25,7 @@ import { isDomainCollection, type DomainCollection } from './domainCollections'
 import { clearPreservedLastEditedBy, preserveLastEditedBy } from '@/fields/lastEditedBy'
 import { validateDomainPublication } from './validateDomainPublication'
 import { validateDomainWithdrawal } from './protectDomainReferences'
+import { revalidatePublicLayout } from '@/hooks/revalidatePublicContent'
 
 export type { RevisionProof } from '@/jobs/publicationRevision'
 export type TransitionInput = {
@@ -250,7 +251,10 @@ export async function transitionDomainRecord(req: PayloadRequest, input: Transit
       req,
     })
     await requireTransaction()
-    if (ownsTransaction) await commitTransaction(req)
+    if (ownsTransaction) {
+      await commitTransaction(req)
+      if (!req.context?.disableRevalidate) revalidatePublicLayout()
+    }
     return { documentID, action, alreadyApplied: false }
   } catch (error) {
     await killTransaction(req)

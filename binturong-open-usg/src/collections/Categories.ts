@@ -4,10 +4,11 @@ import { anyone } from '../access/anyone'
 import { publishContent } from '../access/contentAccess'
 import { slugField } from 'payload'
 import { plainSlug } from '../fields/plainSlug'
+import { renamedDbName } from './shared/renamedDbName'
 
 export const Categories: CollectionConfig = {
   slug: 'categories',
-  dbName: 'topics',
+  dbName: renamedDbName('topics'),
   access: {
     create: publishContent,
     delete: publishContent,

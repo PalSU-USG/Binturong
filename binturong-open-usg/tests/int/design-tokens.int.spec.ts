@@ -216,7 +216,8 @@ describe('semantic design tokens', () => {
       path.join(root, 'tailwind.config.mjs'),
     ]
     const defined = new Set<string>()
-    for (const file of files.filter((f) => /\.s?css$/.test(f)))
+    // The standalone maintenance page defines its tokens inline in src/maintenance.ts.
+    for (const file of files.filter((f) => /\.s?css$/.test(f) || f.endsWith('maintenance.ts')))
       for (const m of read(file).matchAll(/(--[\w-]+)\s*:/g)) defined.add(m[1])
     // Tailwind internals, next/font, the Radix select primitive and the Payload admin theme
     // Payload supplies --theme-*, --base and --gutter-h.

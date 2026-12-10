@@ -1,127 +1,192 @@
-# Binturong
+<p align="center">
+  <a href="https://binturong-xi.vercel.app">
+    <img src="docs/assets/binturong-readme.jpg" alt="Binturong: Palawan State University, University Student Government" width="100%" />
+  </a>
+</p>
 
-Binturong is the public website and content management system for the University Student Government (USG) of Palawan State University (PalSU). One application serves both the public site and the staff admin.
+<p align="center">
+  <a href="https://binturong-xi.vercel.app"><strong>Open live portal</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#run-locally">Run locally</a>
+  &nbsp;&middot;&nbsp;
+  <a href="#how-it-works">How it works</a>
+  &nbsp;&middot;&nbsp;
+  <a href="#contributing">Contributing</a>
+  &nbsp;&middot;&nbsp;
+  <a href="#documentation">Docs</a>
+</p>
 
-**Status: in development. Nothing is deployed.** There is no production or staging site, and the hosted Supabase project is paused. The repository runs locally only.
+---
 
-## What it does
+**Binturong** is the public portal, records archive, and staff publishing workspace for the University Student Government of Palawan State University. Named after Palawan's endemic bearcat, one Next.js and Payload CMS codebase serves both the student-facing site and the internal editorial desk.
 
-Public site:
+<table>
+  <tr>
+    <th width="50%" align="left">For PalSU students</th>
+    <th width="50%" align="left">For USG staff</th>
+  </tr>
+  <tr>
+    <td valign="top">
+      <ul>
+        <li><strong>Updates and activities</strong> from campus leadership</li>
+        <li><strong>Student services</strong> directory and reference pages</li>
+        <li><strong>Archives and transparency</strong>: issuances, resolutions, financial and accomplishment reports</li>
+        <li><strong>Government directory</strong> covering offices, constitutional commissions, participating CSGs, and people</li>
+        <li><strong>Portal search</strong> across published content</li>
+        <li><strong>Signed PDFs</strong> served through the portal from private storage</li>
+      </ul>
+    </td>
+    <td valign="top">
+      <ul>
+        <li><strong>Four server-enforced roles</strong>: <code>editor</code>, <code>publisher</code>, <code>admin</code>, and <code>super_admin</code></li>
+        <li><strong>Draft separation</strong>: editors save drafts; publishers and above publish, withdraw, restore, and schedule</li>
+        <li><strong>Record protection</strong>: published pages and posts cannot be hard-deleted</li>
+        <li><strong>Strict public boundary</strong>: anonymous requests read published content only; preview requires an active staff session</li>
+        <li><strong>Google sign-in</strong> backed by Supabase Auth</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-- Updates (posts) and pages
-- Student services
-- Records and archives: issuances, reports, activities
-- Transparency section
-- Government directory: offices, organizations, people
-- Search across published content
-- Private documents (PDFs) held in private storage and delivered through the app
+> All publishing and role boundaries live on the server, not in UI toggles. Read [binturong-open-usg/AGENTS.md](binturong-open-usg/AGENTS.md) for the exact invariants, and [plans/product-alignment.md](plans/product-alignment.md) for current scope and open work.
 
-Staff admin, built on the Payload admin panel:
+## Live portal
 
-- Role-based editing with four roles: `editor`, `publisher`, `admin`, `super_admin`
-- Editors save drafts. Publishers and higher roles publish, withdraw, restore and schedule.
-- Published pages and posts cannot be hard-deleted.
-- Public requests see published content only. Preview requires a signed-in staff account.
+[![Live Binturong public portal at binturong-xi.vercel.app](docs/assets/portal-preview.jpg)](https://binturong-xi.vercel.app)
 
-The roles and publishing rules are enforced on the server. See [binturong-open-usg/AGENTS.md](binturong-open-usg/AGENTS.md) for the invariants.
+*Production homepage at [binturong-xi.vercel.app](https://binturong-xi.vercel.app).*
 
-Parts of the app still contain Payload website-template content. Check the code and [plans/product-alignment.md](plans/product-alignment.md) before treating any template page as a requirement.
+| Environment | Branch | Access |
+| --- | --- | --- |
+| [Production](https://binturong-xi.vercel.app) | `main` | Public portal and staff sign-in |
+| [Preview](https://binturong-preview.vercel.app) | `dev` | Vercel sign-in required |
+
+Operational procedures and recovery notes live in [docs/production-runbook.md](docs/production-runbook.md).
+
+## How it works
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'primaryColor': '#F6931E', 'primaryTextColor': '#1A0E04', 'primaryBorderColor': '#70430C', 'lineColor': '#70430C', 'secondaryColor': '#FFC61A', 'tertiaryColor': '#FFF3DC', 'edgeLabelBackground': '#FFF8EC', 'fontFamily': 'Montserrat, system-ui, sans-serif' }}}%%
+flowchart LR
+    Staff["USG Staff (Supabase Google Auth)"] --> Admin["Payload Admin (/admin)"]
+    Admin --> Guard["Role & Publication Guards"]
+    Guard --> DB[("PostgreSQL (Payload Migrations)")]
+    Guard --> Bucket[("Private PDF Storage")]
+
+    DB --> Public["Public Portal (Next.js App Router)"]
+    Bucket -->|"Signed URL via portal"| Public
+
+    Public --> Views["Updates · Services · Government · Transparency · Archives · Search"]
+
+    style Staff fill:#70430C,color:#FFF8EC,stroke:#3C1E05
+    style Admin fill:#F6931E,color:#1A0E04,stroke:#70430C
+    style Guard fill:#FFC61A,color:#1A0E04,stroke:#70430C
+    style DB fill:#FFF3DC,color:#1A0E04,stroke:#70430C
+    style Bucket fill:#FFF3DC,color:#1A0E04,stroke:#70430C
+    style Public fill:#70430C,color:#FFF8EC,stroke:#3C1E05
+    style Views fill:#F6931E,color:#1A0E04,stroke:#70430C
+```
 
 ## Stack
 
-Versions come from `binturong-open-usg/package.json`.
+Versions below match `binturong-open-usg/package.json` (with locked resolution noted where a range is declared).
 
-| Part | Version |
+| Layer | Version |
 | --- | --- |
-| Payload CMS (`payload`, `@payloadcms/*`) | 3.90.2 |
-| Next.js | 16.3.3 |
-| React | 19.2.6 |
-| TypeScript | 5.7.3 |
-| Tailwind CSS | 4.x |
-| Database | PostgreSQL through `@payloadcms/db-postgres` (local Supabase runs 17.6) |
-| Tests | Vitest 4.0.18 (integration), Playwright 1.58.2 (browser) |
-| Node.js | 20.18.1 or newer; the setup was verified on 22.22.3 |
+| Payload CMS (`payload`, `@payloadcms/*`) | `3.90.2` |
+| Next.js | `16.3.3` |
+| React | `19.2.6` |
+| TypeScript | `5.7.3` |
+| Tailwind CSS | `^4.1.18` (`4.3.3` locked) |
+| Database | PostgreSQL via `@payloadcms/db-postgres` (local Supabase runs `17.6`) |
+| Testing | Vitest `4.0.18` (integration), Playwright `1.58.2` (browser) |
+| Runtime | Node.js `22.x` |
 
-## Repository layout
+<details>
+<summary><strong>Repository layout</strong></summary>
 
 ```text
-AGENTS.md                  Engineering rules for the workspace
-docs/                      Design guide, engineering workflow, local setup
-plans/                     Task checkpoints and the product alignment record
-binturong-open-usg/        The application
+AGENTS.md                  Workspace engineering rules
+docs/                      Design guide, engineering workflow, local setup, runbook
+plans/                     Task checkpoints and product alignment record
+binturong-open-usg/        Next.js + Payload CMS application
   src/payload.config.ts    Collections, globals, plugins, database adapter
   src/collections/         Content schemas
-  src/access/              Authorization
-  src/migrations/          Payload migrations (PostgreSQL schema history)
-  src/app/(frontend)/      Public pages
-  src/app/(payload)/       Admin and REST/GraphQL routes
-  scripts/                 Super-admin bootstrap, document manifest
-  tests/                   Integration (int), browser (e2e), production-cache tests
+  src/access/              Role and publication access policies
+  src/migrations/          Payload PostgreSQL migration history
+  src/app/(frontend)/      Public pages and preview routes
+  src/app/(payload)/       Admin UI and REST/GraphQL routes
+  scripts/                 Super-admin bootstrap and document manifest checks
+  tests/                   Integration (int), browser (e2e), production-cache suites
   supabase/                Local Supabase configuration
 ```
 
-## Local setup
+</details>
 
-Run application commands from `binturong-open-usg/`. You need Node.js, npm, Docker Desktop and the Supabase CLI. The full procedure, including fallback ports and hosted-database notes, is in [docs/local-development.md](docs/local-development.md). The commands below are PowerShell.
+## Run locally
 
-1. Install dependencies with npm. The tracked lockfile is `package-lock.json`.
+Run application commands from `binturong-open-usg/` in PowerShell. You need Node.js `22.x`, npm, Docker Desktop, and the Supabase CLI. Fallback ports and hosted-database notes are in [docs/local-development.md](docs/local-development.md).
 
-   ```powershell
-   cd binturong-open-usg
-   npm install
-   ```
+```powershell
+# 1. Install dependencies (tracked lockfile is package-lock.json)
+cd binturong-open-usg
+npm install
 
-2. Start local Supabase. It provides PostgreSQL on port 55322. The status output includes local credentials, so do not paste it anywhere.
+# 2. Start local Supabase (PostgreSQL on port 55322)
+#    Do not paste `supabase status` output anywhere; it prints local credentials.
+supabase start
+supabase status
+```
 
-   ```powershell
-   supabase start
-   supabase status
-   ```
-
-3. Create the environment files. All of them are ignored by Git. You create `.env` and `.env.test`. `.env.cloud` is a reference copy that may already exist in your checkout.
+3. Create `.env` and `.env.test` (both git-ignored, with distinct secrets in each):
 
    | File | Purpose |
    | --- | --- |
-   | `.env` | Development. Copy `.env.example` and fill in the local database password and three secrets. |
-   | `.env.test` | Disposable test database `binturong_test`. Needs its own `DATABASE_URL`, `PAYLOAD_SECRET`, `PREVIEW_SECRET`, `CRON_SECRET`. |
-   | `.env.cloud` | Reference copy of the original hosted environment. Do not use it for development. |
+   | `.env` | Development. Copy `.env.example`, then set the local DB password and three secrets. |
+   | `.env.test` | Disposable `binturong_test` database with its own `DATABASE_URL`, `PAYLOAD_SECRET`, `PREVIEW_SECRET`, and `CRON_SECRET`. |
+   | `.env.cloud` | Reference copy of the original hosted environment if present. Never use it for local development. |
 
-   Use different secrets in each file. Never commit them.
+```powershell
+# 4. Apply migrations (automatic schema push is disabled: push: false) and start dev
+npm run payload -- migrate
+npm run dev
+```
 
-4. Apply migrations. Automatic schema push is disabled (`push: false`), so an empty database has no tables until you migrate.
+The local server starts at `http://localhost:3000`.
 
-   ```powershell
-   npm run payload -- migrate
-   npm run dev
-   ```
+<details>
+<summary><strong>Promote a local super_admin account</strong></summary>
 
-   The dev server runs at `http://localhost:3000`.
+Public first-user registration is disabled. Run a dry run first, then pass `--apply`. The script only permits local `binturong_domain` or `binturong_test` databases on ports `55322`, `45322`, or `45323`.
 
-5. Optional: promote one existing account to `super_admin`. Public first-user registration is disabled. Run the dry run first, then `--apply`. It works only against a local `binturong_domain` or `binturong_test` database on port 55322, 45322 or 45323.
+```powershell
+npm run bootstrap:super-admin -- --user-id <id>
+npm run bootstrap:super-admin -- --user-id <id> --apply
+```
 
-   ```powershell
-   npm run bootstrap:super-admin -- --user-id <id>
-   npm run bootstrap:super-admin -- --user-id <id> --apply
-   ```
+</details>
 
-### Test database safety
+<details>
+<summary><strong>Test database setup and safety guards</strong></summary>
 
-- Tests load `.env.test`. The runners refuse any target other than the local `binturong_test` database on port 55322, 45322 or 45323. They also reject hosted URLs, the development database and connection-string overrides.
-- First-time setup creates the empty test database, then migrates it. Unset `DATABASE_URL` in your shell first. A value already set there overrides `--env-file`, and this direct command skips the test-runner guard.
+- Test runners load `.env.test` and refuse any target other than local `binturong_test` on port `55322`, `45322`, or `45323`. Hosted URLs, the dev database, and shell `DATABASE_URL` overrides are rejected.
+- Unset `DATABASE_URL` in your shell before running first-time test DB commands, because an exported variable overrides `--env-file` and direct Payload CLI calls bypass the test-runner guard.
 
-  ```powershell
-  docker exec supabase_db_binturong-open-usg psql -U postgres -d postgres -c "CREATE DATABASE binturong_test;"
-  node --env-file=.env.test --no-deprecation node_modules/payload/bin.js migrate
-  npm exec -- playwright install chromium
-  ```
+```powershell
+docker exec supabase_db_binturong-open-usg psql -U postgres -d postgres -c "CREATE DATABASE binturong_test;"
+node --env-file=.env.test --no-deprecation node_modules/payload/bin.js migrate
+npm exec -- playwright install chromium
+```
 
-- Playwright starts its own server on port 3003 and will not reuse a running one.
-- Browser tests create and delete synthetic users. The template seed code clears collections, although the seed endpoint currently denies every request. Never run either against data you want to keep.
-- Run database-writing suites one at a time.
+- Playwright launches its own server on port `3003` with server reuse disabled.
+- Browser tests create and delete synthetic users; run database-writing suites one at a time.
 
-## Scripts
+</details>
 
-Run from `binturong-open-usg/`.
+<details>
+<summary><strong>Scripts and known traps</strong></summary>
+
+Run from `binturong-open-usg/`:
 
 | Task | Command |
 | --- | --- |
@@ -139,41 +204,30 @@ Run from `binturong-open-usg/`.
 
 Known traps:
 
-- `npm run dev:prod`, `ii` and `reinstall` depend on pnpm, and `dev:prod` and `reinstall` also call `rm`. The project uses npm. Do not use them.
-- `docker-compose.yml` and `Dockerfile` come from the Payload template and do not match this project. The compose file defines MongoDB and uses yarn.
-- Full `npm run lint` reports existing errors in Header, Card and Theme code. Lint the files you changed and record the full result separately.
-- After schema changes, run `npm run generate:types`. After changing admin component registrations, run `npm run generate:importmap`.
-- To change a Payload collection, create a migration: `npm run payload -- migrate:create <name>`. Keep applied migrations unchanged and correct them with new ones.
+- `npm run dev:prod`, `ii`, and `reinstall` assume pnpm (and `rm`). This repo uses npm; avoid those scripts.
+- `docker-compose.yml` and `Dockerfile` are inherited from the Payload template (MongoDB + yarn) and do not match this PostgreSQL + npm setup.
+- Full `npm run lint` reports pre-existing errors in Header, Card, and Theme files. Lint changed files directly and record the full lint output separately.
+- Regenerate types after schema edits (`npm run generate:types`) and regenerate the import map after admin component changes (`npm run generate:importmap`).
+- Never edit applied migrations; create a new migration with `npm run payload -- migrate:create <name>`.
+
+</details>
 
 ## Contributing
 
-The binding rules are in [AGENTS.md](AGENTS.md) and [docs/engineering-workflow.md](docs/engineering-workflow.md):
+Binding rules live in [AGENTS.md](AGENTS.md) and [docs/engineering-workflow.md](docs/engineering-workflow.md):
 
-- Work on a task branch, in its own worktree. Do not commit to `main`.
-- Write a failing test for a behavior change before the fix. Test denied access, invalid input, duplicate writes and retries where they apply.
-- Use `type(scope): summary` commit messages, such as `fix(access): enforce permissions on user-scoped reads`. Keep commits small and verified. Stage explicit paths, not `git add .`.
-- Get an independent review before integration. Integrate approved work in a separate integration worktree.
-- Push only reviewed branches, with a normal fast-forward push. Do not push to `main` without review.
-- Never commit `.env*` files, secrets, private uploads or production exports. Use synthetic data in tests.
-- For UI work, read [docs/design.md](docs/design.md) first.
-
-## Project status
-
-Integrated on the local `dev` branch: account roles and publishing access, domain content types, private document storage, public search, navigation, record sections, and the code-owned home page. The current checkpoint and open follow-ups are in [plans/product-alignment.md](plans/product-alignment.md).
-
-Pending:
-
-- Admin usability work, then integration of its migration
-- Owner-supplied content: brand seal, logo, palette, section introductions, office branches and commission data
-- Moving the hosted Supabase database onto the migration history. Hosted baseline adoption has not been done, and the hosted project is paused.
-- Production storage bucket, rate limiting for document downloads, and real document uploads
-- Any deployment
+1. Work on a task branch inside its own worktree; never commit directly to `main`.
+2. Write a failing regression test before fixing behavior, covering denied access, invalid input, duplicate writes, and retries where relevant.
+3. Use `type(scope): summary` commits (`fix(access): enforce permissions on user-scoped reads`) and stage explicit paths instead of `git add .`.
+4. Run an independent review before integration, merge in a separate integration worktree, and push only reviewed branches with a normal fast-forward push.
+5. Keep `.env*` files, secrets, private uploads, and production exports out of Git. Read [docs/design.md](docs/design.md) before UI work.
 
 ## Documentation
 
-- [AGENTS.md](AGENTS.md): engineering rules
-- [binturong-open-usg/AGENTS.md](binturong-open-usg/AGENTS.md): app architecture and invariants
-- [docs/local-development.md](docs/local-development.md): local Supabase, test databases, migrations, storage
-- [docs/engineering-workflow.md](docs/engineering-workflow.md): commits, review, pushes, contracts
-- [docs/design.md](docs/design.md) and [docs/design-architecture-findings.md](docs/design-architecture-findings.md): design guide and rationale
-- [plans/product-alignment.md](plans/product-alignment.md): product alignment and current checkpoint
+- [AGENTS.md](AGENTS.md): workspace engineering rules
+- [binturong-open-usg/AGENTS.md](binturong-open-usg/AGENTS.md): app architecture, roles, and invariants
+- [docs/design.md](docs/design.md) and [docs/design-architecture-findings.md](docs/design-architecture-findings.md): design guide and recorded decisions
+- [docs/engineering-workflow.md](docs/engineering-workflow.md): commits, task isolation, review, and push rules
+- [docs/local-development.md](docs/local-development.md): local Supabase, test databases, migrations, and storage
+- [docs/production-runbook.md](docs/production-runbook.md): production setup, checks, and recovery
+- [plans/product-alignment.md](plans/product-alignment.md): product scope and current checkpoint

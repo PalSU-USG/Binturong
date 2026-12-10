@@ -11,10 +11,11 @@ import { deleteDraftContent, readPublishedOrStaff } from '@/access/contentAccess
 import { plainFields } from '@/admin/plainFields'
 import { protectDomainWrites } from './shared/protectDomainWrites'
 import { protectDomainReferences, validateDomainReferences } from './shared/protectDomainReferences'
+import { renamedDbName } from './shared/renamedDbName'
 
 export const Activities: CollectionConfig = {
   slug: 'activities',
-  dbName: 'general_activities',
+  dbName: renamedDbName('general_activities'),
   endpoints: domainTransitionEndpoints('activities'),
   labels: { singular: 'Activity', plural: 'General plan of activities' },
   admin: {
