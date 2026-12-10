@@ -36,27 +36,11 @@ export const domainPublicationFields: Field[] = [
     access: { read: staff },
     fields: [
       { name: 'action', type: 'select', options: ['publish', 'withdraw', 'restore'] },
-      // Dual-mode storage: numeric in Postgres mode (legacy), text in Mongo mode (ObjectIds).
-      {
-        name: 'actorID',
-        type: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
-          ? 'text'
-          : 'number') as never,
-      },
+      { name: 'actorID', type: 'number' },
       { name: 'at', type: 'date' },
-      {
-        name: 'reviewedVersionID',
-        type: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
-          ? 'text'
-          : 'number') as never,
-      },
+      { name: 'reviewedVersionID', type: 'number' },
       { name: 'reviewedVersionHash', type: 'text' },
-      {
-        name: 'expectedVersionID',
-        type: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
-          ? 'text'
-          : 'number') as never,
-      },
+      { name: 'expectedVersionID', type: 'number' },
       { name: 'expectedVersionHash', type: 'text' },
     ],
   },
@@ -88,7 +72,7 @@ export const retainDomainAudit: CollectionBeforeChangeHook = async ({
 }) => {
   if (!originalDoc?.id || hasDomainTransition(req)) return data
   const canonical = await req.payload.db.findOne<{
-    id: string
+    id: number
     publishedAt?: string
     lastTransition?: unknown
   }>({

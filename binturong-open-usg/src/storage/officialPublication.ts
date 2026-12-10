@@ -10,8 +10,8 @@ import { verifyPDF } from './verifyPDF'
 
 type FilePath = 'mainDocument' | 'attachments'
 type FileIdentity = {
-  id: import('payload').DefaultDocumentIDType
-  organization: import('payload').DefaultDocumentIDType
+  id: number
+  organization: number
   sha256: string
   size: number
   storageKey: string
@@ -19,7 +19,7 @@ type FileIdentity = {
 }
 type Proof = {
   collection: TransitionInput['collection']
-  documentID: import('payload').DefaultDocumentIDType
+  documentID: number
   action: TransitionInput['action']
   revision: RevisionProof
   files: { path: FilePath; identity: FileIdentity }[]
@@ -35,19 +35,10 @@ const needsFiles = (input: TransitionInput) =>
 const revisionOf = (input: TransitionInput) =>
   input.action === 'restore' ? input.restore! : input.expected
 
-function relationID(
-  value: unknown,
-): import('payload').DefaultDocumentIDType | null {
+function relationID(value: unknown): number | null {
   const id =
     value && typeof value === 'object' && 'id' in value ? (value as { id: unknown }).id : value
-  if (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb') {
-    return typeof id === 'string' && serialID(id)
-      ? (id as unknown as import('payload').DefaultDocumentIDType)
-      : null
-  }
-  return typeof id === 'number' && serialID(id)
-    ? (id as unknown as import('payload').DefaultDocumentIDType)
-    : null
+  return typeof id === 'number' && serialID(id) ? id : null
 }
 
 function fail(req: PayloadRequest, errors: { path: string; message: string }[]): never {
@@ -56,10 +47,7 @@ function fail(req: PayloadRequest, errors: { path: string; message: string }[]):
 
 /** Ordered file references of a candidate; invalid values surface as errors, never as omissions. */
 function referencedFiles(candidate: Candidate) {
-  const refs: {
-    path: FilePath
-    id: import('payload').DefaultDocumentIDType | null
-  }[] = [
+  const refs: { path: FilePath; id: number | null }[] = [
     { path: 'mainDocument', id: relationID(candidate.mainDocument) },
   ]
   if (Array.isArray(candidate.attachments))
@@ -68,15 +56,12 @@ function referencedFiles(candidate: Candidate) {
   return refs
 }
 
-function identityOf(
-  doc: Document | null,
-  organization: import('payload').DefaultDocumentIDType | null,
-): FileIdentity | string {
+function identityOf(doc: Document | null, organization: number | null): FileIdentity | string {
   if (!doc) return 'This document no longer exists.'
   if (doc.state !== 'ready') return 'Upload and verify this document in private storage first.'
   if (
     !organization ||
-    String(relationID(doc.organization)) !== String(organization) ||
+    relationID(doc.organization) !== organization ||
     !doc.storageKey ||
     !READY_KEY.test(doc.storageKey) ||
     !doc.sha256 ||
@@ -87,7 +72,7 @@ function identityOf(
   )
     return 'This document is not a verified file of the record’s organization.'
   return {
-    id: doc.id as unknown as import('payload').DefaultDocumentIDType,
+    id: Number(doc.id),
     organization,
     sha256: doc.sha256,
     size: doc.size,
@@ -134,11 +119,10 @@ export async function preflightOfficialPublication(
   if (!actor || !hasRole(actor.role, 'publisher'))
     throw new APIError('Publishing permission is required', 403)
 
-  const isMongo = process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
   const versions = await req.payload.findVersions({
     collection: input.collection,
     where: { parent: { equals: input.documentID } },
-    sort: isMongo ? ['-updatedAt', '-createdAt'] : ['-updatedAt', '-id'],
+    sort: ['-updatedAt', '-id'],
     depth: 0,
     limit: 1,
     overrideAccess: false,
@@ -148,7 +132,7 @@ export async function preflightOfficialPublication(
   // A stale or already-applied revision is the transition's retry/conflict business, not ours.
   if (
     !head ||
-    String(head.id) !== String(input.expected.versionID) ||
+    Number(head.id) !== input.expected.versionID ||
     versionHash(head) !== input.expected.versionHash
   )
     return
@@ -175,7 +159,7 @@ export async function preflightOfficialPublication(
 
   const storage = officialStorage.getOfficialStorage()
   await storage.assertPrivateBucket()
-  const verified = new Set<import('payload').DefaultDocumentIDType>()
+  const verified = new Set<number>()
   for (const { path, identity } of files) {
     if (verified.has(identity.id)) continue
     verified.add(identity.id)
@@ -194,7 +178,7 @@ export async function preflightOfficialPublication(
   }
   proofs.set(req, {
     collection: input.collection,
-    documentID: input.documentID as unknown as import('payload').DefaultDocumentIDType,
+    documentID: input.documentID,
     action: input.action,
     revision: revisionOf(input),
     files,
@@ -210,19 +194,19 @@ export function matchesOfficialPreflight(req: PayloadRequest, input: TransitionI
     !proof.used &&
     !!revision &&
     proof.collection === input.collection &&
-    String(proof.documentID) === String(input.documentID) &&
+    proof.documentID === input.documentID &&
     proof.action === input.action &&
-    String(proof.revision.versionID) === String(revision.versionID) &&
+    proof.revision.versionID === revision.versionID &&
     proof.revision.versionHash === revision.versionHash
   )
 }
 
-const STORAGE_UNVERIFIED_MESSAGE = 'Upload and verify this document in private storage first.'
-
 /** No-op for non-official publications; otherwise the request proof must match this exact input. */
 export function assertOfficialPreflight(req: PayloadRequest, input: TransitionInput): void {
   if (needsFiles(input) && !matchesOfficialPreflight(req, input))
-    fail(req, [{ path: 'mainDocument', message: STORAGE_UNVERIFIED_MESSAGE }])
+    fail(req, [
+      { path: 'mainDocument', message: 'Private document storage verification is required first.' },
+    ])
 }
 
 export const clearOfficialPreflight = (req: PayloadRequest) => proofs.delete(req)
@@ -235,9 +219,14 @@ export async function consumeOfficialPreflight(
   const proof = proofs.get(req)
   if (!proof || proof.used)
     fail(req, [
-      { path: 'mainDocument', message: STORAGE_UNVERIFIED_MESSAGE },
+      { path: 'mainDocument', message: 'Private document storage verification is required first.' },
       ...(Array.isArray(candidate.attachments) && candidate.attachments.length
-        ? [{ path: 'attachments', message: STORAGE_UNVERIFIED_MESSAGE }]
+        ? [
+            {
+              path: 'attachments',
+              message: 'Private document storage verification is required first.',
+            },
+          ]
         : []),
     ])
   const current = await loadFiles(req, candidate)

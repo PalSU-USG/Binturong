@@ -48,7 +48,7 @@ async function main() {
   } else {
     const [first] = (
       await payload.find({ collection: 'users', limit: 1, overrideAccess: true, depth: 0 })
-    ).docs as { id: string }[]
+    ).docs as unknown as { id: string }[]
     admin = String(first.id)
     console.log(`users exist (${totalDocs}); using first id=${admin}`)
   }
@@ -78,11 +78,15 @@ async function main() {
       draft: true,
     })
     console.log(`created draft academic-year id=${String(created.id)}`)
-    const head = await latestPublicationVersion(req, 'academic-years', String(created.id))
+    const head = await latestPublicationVersion(
+      req,
+      'academic-years',
+      String(created.id) as unknown as number,
+    )
     console.log(`head versionID=${head.id} hash=${head.hash.slice(0, 12)}...`)
     const result = await transitionDomainRecord(req, {
       collection: 'academic-years',
-      documentID: String(created.id),
+      documentID: String(created.id) as unknown as number,
       action: 'publish',
       expected: { versionID: head.id, versionHash: head.hash },
     })

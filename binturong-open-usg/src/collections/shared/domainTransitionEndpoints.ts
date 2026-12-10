@@ -22,20 +22,11 @@ export function domainTransitionEndpoints(collection: DomainCollection): Endpoin
           await lockAccounts(req)
           if (!(await getActiveAccount(req)))
             throw new APIError('An active staff account is required', 403)
-          const rawID = req.routeParams?.id
-          const id =
-            process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
-              ? String(rawID || '')
-              : Number(rawID)
+          const id = Number(req.routeParams?.id)
           if (!serialID(id)) throw new APIError('Choose a valid record', 400)
           const head = await latestPublicationVersion(req, collection, id)
           const selected = new URL(req.url!).searchParams.get('versionID')
-          const versionID =
-            selected === null
-              ? undefined
-              : process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
-                ? selected
-                : Number(selected)
+          const versionID = selected === null ? undefined : Number(selected)
           if (versionID !== undefined && !serialID(versionID))
             throw new APIError('Choose a valid historical version', 400)
           const reviewed = versionID
@@ -56,10 +47,7 @@ export function domainTransitionEndpoints(collection: DomainCollection): Endpoin
             overrideAccess: false,
             depth: 0,
             limit: 0,
-            sort:
-              process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
-                ? ['-updatedAt', '-createdAt']
-                : ['-updatedAt', '-id'],
+            sort: ['-updatedAt', '-id'],
             where: { parent: { equals: id } },
             select: { createdAt: true, updatedAt: true },
           })
@@ -100,15 +88,10 @@ export function domainTransitionEndpoints(collection: DomainCollection): Endpoin
           Object.keys(body).some((key) => !['action', 'expected', 'restore'].includes(key))
         )
           throw new APIError('Enter an action and reviewed revision', 400)
-        const rawID = req.routeParams?.id
-        const documentID =
-          process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
-            ? String(rawID || '')
-            : Number(rawID)
         const result = await transitionDomainRecord(req, {
           ...body,
           collection,
-          documentID,
+          documentID: Number(req.routeParams?.id),
         } as Parameters<typeof transitionDomainRecord>[1])
         return Response.json(result, { headers: { 'Cache-Control': 'private, no-store' } })
       },

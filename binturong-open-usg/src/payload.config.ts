@@ -82,7 +82,6 @@ if (mongoMode) {
       : '[dev-mode] MongoDB development mode (MONGODB_URI/MONGODB_URL) — one process, one database.',
   )
 }
-
 const draftCollections: string[] = ['pages', 'posts', ...domainCollections]
 /** Lists of drafts collections open with "All | Not live yet | Live" links and their counts. */
 const withStateLinks = (collection: CollectionConfig): CollectionConfig =>

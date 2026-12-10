@@ -171,6 +171,10 @@ direct, following the `neon-postgres` skill in `.agents/skills/neon-postgres/`:
   migrations. On a fresh Neon database, run `pnpm migrate` first (migrations only, over the
   derived direct connection), and use `pnpm build:neon` for a migration-aware production build
   (same path as `vercel-build`). Do not run plain `payload migrate` against a pooled `NEONDB_URL`.
+- **Adapter selection:** `payload.config.ts` picks Mongo only when `PAYLOAD_DB=mongodb` or a
+  `MONGODB_URI`/`MONGODB_URL` is set (and `PAYLOAD_DB` is not `postgres`); otherwise Postgres
+  via `databasePool()` (`DATABASE_URL`, else `NEONDB_URL`). Generated types on this branch are
+  the Postgres (numeric-ID) set, so Mongo-prototype scripts cast IDs through `unknown`.
 - **Single variable, `NEONDB_URL`:** instead of `DATABASE_URL` + `DATABASE_URL_UNPOOLED`, set
   only `NEONDB_URL` (pooled or direct Neon string). It is used as the runtime connection when
   `DATABASE_URL` is unset (`DATABASE_URL` wins if both are set), and the build derives the

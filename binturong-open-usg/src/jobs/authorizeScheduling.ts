@@ -33,20 +33,12 @@ export const authorizeScheduling: Schedule = async (args) => {
     (doc?.relationTo === 'issuances' || doc?.relationTo === 'reports') &&
     validRevisionProof(expected) &&
     rawDocID !== null &&
-    // Boundary coercion: doc.value arrives as a string; serialID (PG) is
-    // numeric-only, so coerce numbers before gating (Mongo keeps hex strings).
-    serialID(
-      process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
-        ? rawDocID
-        : Number(rawDocID),
-    )
+    /^[1-9][0-9]*$/.test(rawDocID) &&
+    serialID(Number(rawDocID))
   )
     await preflightOfficialPublication(args.req, {
       collection: doc.relationTo,
-      documentID:
-        process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
-          ? rawDocID
-          : Number(rawDocID),
+      documentID: Number(rawDocID),
       action: 'publish',
       expected,
     })
@@ -58,8 +50,7 @@ export const authorizeScheduling: Schedule = async (args) => {
     if (
       !transactionID ||
       (await args.req.transactionID) !== transactionID ||
-      (process.env.PAYLOAD_DB?.trim().toLowerCase() !== 'mongodb' &&
-        !args.req.payload.db.sessions?.[transactionID])
+      !args.req.payload.db.sessions?.[transactionID]
     )
       throw new APIError('The scheduling transaction was aborted', 500)
     if (ownsTransaction) await commitTransaction(args.req)
@@ -131,11 +122,7 @@ const schedule: Schedule = async (args) => {
   if (date.getTime() <= Date.now())
     throw new APIError('Choose a publication date in the future', 400)
   const documentID =
-    process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
-      ? typeof doc.value === 'string'
-        ? doc.value
-        : String(doc.value ?? '')
-      : Number(doc.value)
+    typeof doc.value === 'string' && /^[1-9][0-9]*$/.test(doc.value) ? Number(doc.value) : doc.value
   if (!positiveID(documentID)) throw new APIError('Choose a valid document ID', 400)
   if (isDomainCollection(doc.relationTo) && !serialID(documentID))
     throw new APIError('Choose a valid document ID', 400)
@@ -186,22 +173,11 @@ const schedule: Schedule = async (args) => {
       doc: { relationTo: doc.relationTo, value: String(documentID) },
       locale: args.localeToPublish,
       timezone: args.timezone,
-      user: {
-        relationTo: 'users',
-        value: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
-          ? String(account.id)
-          : account.id) as import('payload').DefaultDocumentIDType,
-      },
-      accountID: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
-        ? String(account.id)
-        : account.id) as import('payload').DefaultDocumentIDType,
+      user: { relationTo: 'users', value: account.id },
+      accountID: account.id,
       collection: doc.relationTo,
-      documentID: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
-        ? String(documentID)
-        : documentID) as import('payload').DefaultDocumentIDType,
-      versionID: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
-        ? String(reviewed.id)
-        : reviewed.id) as import('payload').DefaultDocumentIDType,
+      documentID,
+      versionID: reviewed.id,
       versionHash: reviewed.hash,
     },
   })

@@ -78,7 +78,7 @@ async function main() {
       }
     }
   } else {
-    const [first] = (await payload.find({ collection: 'users', limit: 1, overrideAccess: true, depth: 0 })).docs as { id: string }[]
+    const [first] = (await payload.find({ collection: 'users', limit: 1, overrideAccess: true, depth: 0 })).docs as unknown as { id: string }[]
     adminId = String(first.id)
   }
   const adminDoc = await payload.findByID({ collection: 'users', id: adminId, depth: 0, overrideAccess: true })
@@ -235,14 +235,14 @@ async function main() {
       )
       const newId = String((created as { id: string }).id)
       idMap.set(item.oldId, newId)
-      let head = await attempt((req) => latestPublicationVersion(req, collection as never, newId))
-      if (item.draftV && !item.publishedData) versionMap.set(`${collection}:${Number(item.draftV.id)}`, head.id)
+      let head = await attempt((req) => latestPublicationVersion(req, collection as never, newId as unknown as number))
+      if (item.draftV && !item.publishedData) versionMap.set(`${collection}:${Number(item.draftV.id)}`, String(head.id))
       if (item.publishedData) {
         try {
           await attempt((req) =>
             transitionDomainRecord(req, {
               collection: collection as never,
-              documentID: newId,
+              documentID: newId as unknown as number,
               action: 'publish',
               expected: { versionID: head.id, versionHash: head.hash },
             }),
@@ -280,8 +280,8 @@ async function main() {
             payload.update({ collection: collection as never, id: newId, data: { ...item.draftData, _status: 'draft' } as never, req, draft: true }),
           )
           drafted++
-          head = await attempt((req) => latestPublicationVersion(req, collection as never, newId))
-          if (item.draftV) versionMap.set(`${collection}:${Number(item.draftV.id)}`, head.id)
+          head = await attempt((req) => latestPublicationVersion(req, collection as never, newId as unknown as number))
+          if (item.draftV) versionMap.set(`${collection}:${Number(item.draftV.id)}`, String(head.id))
         }
         await auditPatch(collection, item.oldId, newId, item.publishedV)
       } else {
@@ -472,7 +472,7 @@ async function main() {
       const created = await attempt((req) =>
         payload.create({ collection: 'categories', data: { title: t.title, slug: t.slug, generateSlug: t.generate_slug } as never, req, overrideAccess: true }),
       )
-      topicMap.set(Number(t.id), String((created as { id: string }).id))
+      topicMap.set(Number(t.id), String((created as unknown as { id: string }).id))
     }
     note(`categories: ${rows.length}`)
   }

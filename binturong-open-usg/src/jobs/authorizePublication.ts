@@ -21,10 +21,10 @@ import {
 export { latestPublicationVersion, positiveID } from './publicationRevision'
 
 export type PublicationProof = {
-  accountID: string
+  accountID: number
   collection: PublicationCollection
-  documentID: string
-  versionID: string
+  documentID: number
+  versionID: number
   versionHash: string
 }
 
