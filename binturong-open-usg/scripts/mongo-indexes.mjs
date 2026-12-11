@@ -30,8 +30,13 @@ export const INDEX_PLAN = [
     keys: { _status: 1, academicYear: 1, eventDate: -1, _id: -1 },
   },
   { collection: 'general_activities', keys: PUBLISHED_SORT },
+  // Issuances/reports also list with no second filter: the scoped compounds
+  // below cannot serve that sort, so the generic published sort is needed.
+  { collection: 'issuances', keys: PUBLISHED_SORT },
   { collection: 'issuances', keys: { _status: 1, academicYear: 1, publishedAt: -1, _id: -1 } },
   { collection: 'issuances', keys: { _status: 1, organization: 1, publishedAt: -1, _id: -1 } },
+  { collection: 'issuances', keys: { _status: 1, type: 1, publishedAt: -1, _id: -1 } },
+  { collection: 'reports', keys: PUBLISHED_SORT },
   { collection: 'reports', keys: { _status: 1, academicYear: 1, publishedAt: -1, _id: -1 } },
   { collection: 'reports', keys: { _status: 1, type: 1, publishedAt: -1, _id: -1 } },
   { collection: 'reports', keys: { _status: 1, organization: 1, publishedAt: -1, _id: -1 } },
@@ -40,12 +45,15 @@ export const INDEX_PLAN = [
   { collection: 'peoples', keys: { _status: 1, 'terms.office': 1, name: 1 } },
   { collection: 'offices', keys: { _status: 1, organization: 1, name: 1 } },
   { collection: 'offices', keys: { _status: 1, parent: 1, name: 1 } },
+  { collection: 'offices', keys: { _status: 1, branch: 1, name: 1 } },
   { collection: 'organizations', keys: { _status: 1, name: 1 } },
   { collection: 'organizations', keys: { _status: 1, kind: 1, name: 1 } },
-  { collection: 'academic-years', keys: { _status: 1, startDate: -1, label: 1 } },
+  // listAcademicYears sorts -startDate, -label: both directions must match.
+  { collection: 'academic-years', keys: { _status: 1, startDate: -1, label: -1 } },
   // Search access and result ordering both key off the polymorphic doc.
   { collection: 'searches', keys: { 'doc.relationTo': 1, 'doc.value': 1 } },
   { collection: 'searches', keys: { 'doc.relationTo': 1, sortAt: -1, _id: -1 } },
+  { collection: 'searches', keys: { sortAt: -1, _id: -1 } },
   { collection: 'searches', keys: { publishedAt: -1, _id: -1 } },
   // Document cleanup and dashboard filters.
   { collection: 'documents', keys: { state: 1, updatedAt: -1 } },
@@ -89,7 +97,9 @@ export async function findDuplicateSlugs(db) {
     const groups = await db
       .collection(collection)
       .aggregate([
-        { $match: { slug: { $exists: true, $ne: null } } },
+        // $exists includes slug:null; a sparse unique index indexes nulls,
+        // so repeated nulls block the build exactly like repeated strings.
+        { $match: { slug: { $exists: true } } },
         { $group: { _id: '$slug', count: { $sum: 1 } } },
         { $match: { count: { $gt: 1 } } },
         { $sort: { count: -1 } },
@@ -125,7 +135,11 @@ export async function ensureMongoIndexes(db, { dryRun = false } = {}) {
       continue
     }
     const existing = await db.collection(collection).indexes()
-    if (existing.some((idx) => sameKeys(idx.key, keys))) {
+    // A non-unique index on the same keys does not satisfy a unique plan
+    // entry; falling through lets createIndex report the conflict.
+    if (
+      existing.some((idx) => sameKeys(idx.key, keys) && (!options?.unique || idx.unique === true))
+    ) {
       report.existing.push(label)
       continue
     }

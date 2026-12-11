@@ -1,4 +1,4 @@
-import { MongoClient, type Db } from 'mongodb'
+import { MongoClient, ObjectId, type Db } from 'mongodb'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { ensureMongoIndexes } from '../../scripts/mongo-indexes.mjs'
@@ -31,9 +31,24 @@ describe('Mongo index provisioner', () => {
   it('creates planned indexes, reports duplicates, and skips blocked uniques', async () => {
     await db
       .collection('topics')
-      .insertMany([{ slug: 'dup' }, { slug: 'dup' }, { slug: 'solo' }] as never)
+      .insertMany([
+        { slug: 'dup' },
+        { slug: 'dup' },
+        { slug: 'solo' },
+        { slug: null },
+        { slug: null },
+      ] as never)
+    await db.collection('issuances').insertOne({ slug: 'iss-1', _status: 'published' } as never)
+    await db.collection('academic-years').insertOne({ slug: 'ay-1', _status: 'published' } as never)
     const report = await ensureMongoIndexes(db)
-    expect(report.duplicateSlugs.topics).toEqual([{ slug: 'dup', count: 2 }])
+    // Null slugs collide in a sparse unique index just like repeated strings.
+    expect(report.duplicateSlugs.topics).toEqual(
+      expect.arrayContaining([
+        { slug: 'dup', count: 2 },
+        { slug: null, count: 2 },
+      ]),
+    )
+    expect(report.duplicateSlugs.topics).toHaveLength(2)
     expect(report.skipped.some((line) => line.includes('topics.slug (unique)'))).toBe(true)
 
     const postIndexes = await db.collection('latest_updates').indexes()
@@ -45,6 +60,72 @@ describe('Mongo index provisioner', () => {
 
     const topicIndexes = await db.collection('topics').indexes()
     expect(topicIndexes.some((idx) => idx.unique === true)).toBe(false)
+
+    // ESR review: the published-only records sort needs the generic
+    // {_status, publishedAt desc, _id desc} compound on issuances, the
+    // type-filtered records sort needs its type compound, and the
+    // academic-years sort (-startDate, -label) needs label descending.
+    const issuanceKeys = (await db.collection('issuances').indexes()).map((idx) =>
+      JSON.stringify(idx.key),
+    )
+    expect(issuanceKeys).toContain(JSON.stringify({ _status: 1, publishedAt: -1, _id: -1 }))
+    expect(issuanceKeys).toContain(
+      JSON.stringify({ _status: 1, type: 1, publishedAt: -1, _id: -1 }),
+    )
+    const yearKeys = (await db.collection('academic-years').indexes()).map((idx) =>
+      JSON.stringify(idx.key),
+    )
+    expect(yearKeys).toContain(JSON.stringify({ _status: 1, startDate: -1, label: -1 }))
+    expect(yearKeys).not.toContain(JSON.stringify({ _status: 1, startDate: -1, label: 1 }))
+  })
+
+  it('serves the hot sorts from indexes (IXSCAN, no SORT stage)', async () => {
+    const stageNames = (value: unknown): string[] =>
+      typeof value === 'object' && value !== null
+        ? [
+            ...(typeof (value as { stage?: unknown }).stage === 'string'
+              ? [(value as { stage: string }).stage]
+              : []),
+            ...Object.values(value as Record<string, unknown>).flatMap(stageNames),
+          ]
+        : []
+
+    await db.collection('academic-years').insertMany(
+      Array.from({ length: 200 }, (_, i) => ({
+        slug: `ay-seed-${i}`,
+        _status: 'published',
+        startDate: new Date(2020 + (i % 8), 0, 1),
+        label: `Year ${i}`,
+      })) as never,
+    )
+    const parent = new ObjectId()
+    await db.collection('_latest_updates_versions').insertMany(
+      Array.from({ length: 200 }, (_, i) => ({
+        parent,
+        updatedAt: new Date(Date.now() - i * 1000),
+      })) as never,
+    )
+
+    const yearPlan = await db
+      .collection('academic-years')
+      .find({ _status: 'published' })
+      .sort({ startDate: -1, label: -1 })
+      .limit(10)
+      .explain('executionStats')
+    const yearStages = stageNames(yearPlan)
+    expect(yearStages).toContain('IXSCAN')
+    expect(yearStages).not.toContain('SORT')
+
+    await ensureMongoIndexes(db)
+    const versionPlan = await db
+      .collection('_latest_updates_versions')
+      .find({ parent })
+      .sort({ updatedAt: -1, _id: -1 })
+      .limit(10)
+      .explain('executionStats')
+    const versionStages = stageNames(versionPlan)
+    expect(versionStages).toContain('IXSCAN')
+    expect(versionStages).not.toContain('SORT')
   })
 
   it('is idempotent on a second run', async () => {
