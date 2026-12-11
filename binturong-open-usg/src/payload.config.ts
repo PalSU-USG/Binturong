@@ -194,6 +194,10 @@ export default buildConfig({
   sharp,
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
+    // Committed types are Mongo-flavoured; a Postgres boot would flip every
+    // id to number and dirty the tree. Regenerate only in Mongo mode (the
+    // explicit generate:types command still works in either mode).
+    autoGenerate: mongoMode,
   },
   jobs: {
     access: {

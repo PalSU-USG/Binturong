@@ -31,7 +31,10 @@ export const populateAuthors: CollectionAfterReadHook = async ({ doc, req, req: 
   // Postgres loop above skips bad refs the same way).
   const uniqueIds = [
     ...new Set(
-      ids.filter((id): id is string => typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id)),
+      ids.filter(
+        (id: string | number): id is string =>
+          typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id),
+      ),
     ),
   ]
   if (uniqueIds.length === 0) return doc
