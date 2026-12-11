@@ -112,8 +112,17 @@ Latency recorded, not gating (local wall-clock is noise).
   42 warnings all in verbatim-ported files, core files strict-clean.
   Committed `payload-types` stay Mongo-flavoured (Postgres int tests
   regenerate the working tree to numeric ids — reverted before
-  committing). PR #4 merged to marc3 as `2cc8ff6` before this port;
-  port commits are local-only until pushed.
+  committing). PR #4 merged to marc3 as `2cc8ff6` before this port.
+  Follow-up `6c1fbad`: Preview env carries `MONGO_URI` instead of
+  `MONGODB_URI`, which made Atlas-mode builds fail with a cryptic
+  `Invalid scheme` parse error on an empty URL. Config now accepts
+  `MONGO_URI` as the last Atlas candidate (build + Vercel runtime
+  auto-select) and throws a clear error when no connection string
+  exists. Verified: dev-mode-selection 6 passed, MONGO_URI-only
+  atlas-form build exit 0. Vercel `psu-binturong` Build Command was
+  set via API to `npm run build:mongodb -- --atlas` (owner-approved)
+  and verified in deployment logs; Preview green now depends only on
+  the Preview `MONGO_URI` value being a valid Atlas URI.
   Pre-rebase equivalents: `34da72f`…`079f169` at the backup ref above.
   One cherry-pick conflict resolved (`transitionDomainRecord`): marc3
   has no `revalidatePublicLayout` call, so only the purge lines were
