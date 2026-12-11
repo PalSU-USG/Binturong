@@ -188,14 +188,21 @@ export function createPublishedIdSetCache(
       }),
     )
   if (tcpUrl) {
-    // One lazy socket per warm function instance (singleton resolver below):
-    // no offline queue, bounded retries, commands reject into fail-open.
+    // One lazy socket per warm function instance (singleton resolver below).
+    // enableOfflineQueue must stay ON: with it off, every command issued
+    // while connecting/reconnecting throws "Stream isn't writeable"
+    // (proven against a healthy local Redis — sequential, concurrent, and
+    // after disconnect all failed; see regression test). Queued commands
+    // are bounded by commandTimeout so fail-open stays prompt, and
+    // retryStrategy never permanently stops retrying, so a thawed or
+    // restarted instance recovers instead of the client dying at 'end'.
     const client = new TcpRedis(tcpUrl, {
       lazyConnect: true,
-      enableOfflineQueue: false,
+      enableOfflineQueue: true,
       maxRetriesPerRequest: 1,
       connectTimeout: COMMAND_TIMEOUT_MS,
-      retryStrategy: (times) => (times > 2 ? null : Math.min(times * 250, 1000)),
+      commandTimeout: COMMAND_TIMEOUT_MS,
+      retryStrategy: (times) => Math.min(times * 250, 1000),
     })
     // Command promises still reject (and fail open upstream); this listener
     // only stops idle-connection error events becoming unhandled.
