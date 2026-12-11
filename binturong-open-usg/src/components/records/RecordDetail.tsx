@@ -7,18 +7,15 @@ import type { PublicRecord } from '@/records/recordQueries'
 import { DocumentActions } from './DocumentActions'
 import { formatSize } from './format'
 import { DateValue, dateNode, RecordMetadata } from './RecordMetadata'
-import { RecordNotice, type RecordNoticeData } from './RecordNotice'
 import { RelatedRecords } from './RelatedRecords'
 
 export function RecordDetail({
   record,
   facts,
-  notice,
 }: {
   record: PublicRecord
   /** Null when the file facts could not be read. */
   facts: PublicFileFacts | null
-  notice?: RecordNoticeData | null
 }) {
   const offices = record.offices.length
     ? record.offices.map((office, index) => (
@@ -35,8 +32,6 @@ export function RecordDetail({
   const versions = facts?.versions ?? []
   return (
     <article className="max-w-[var(--measure)] pt-6">
-      <RecordNotice notice={notice} />
-
       <RecordMetadata
         items={[
           { label: 'Published', value: dateNode(record.publishedAt) },

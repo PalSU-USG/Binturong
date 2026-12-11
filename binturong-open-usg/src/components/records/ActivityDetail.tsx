@@ -8,7 +8,6 @@ import RichText from '@/components/RichText'
 import { SectionLayout } from '@/components/SectionLayout'
 import { readPublicActivity } from '@/records/recordQueries'
 import { dateNode, RecordMetadata } from './RecordMetadata'
-import { RecordNotice, type RecordNoticeData } from './RecordNotice'
 
 const decode = (slug: string) => {
   try {
@@ -18,13 +17,7 @@ const decode = (slug: string) => {
   }
 }
 
-export async function ActivityDetailPage({
-  params,
-  notice,
-}: {
-  params: Promise<{ slug?: string }>
-  notice?: RecordNoticeData | null
-}) {
+export async function ActivityDetailPage({ params }: { params: Promise<{ slug?: string }> }) {
   const slug = decode((await params).slug ?? '')
   const activity = await readPublicActivity(await getPayload({ config: configPromise }), slug)
   if (!activity) return <PayloadRedirects url={`/activities/${slug}`} />
@@ -39,7 +32,6 @@ export async function ActivityDetailPage({
       trail={[{ label: activity.title }]}
     >
       <article className="max-w-[var(--measure)] pt-6">
-        <RecordNotice notice={notice} />
         <RecordMetadata
           items={[
             { label: 'Date', value: dateNode(activity.eventDate) },
