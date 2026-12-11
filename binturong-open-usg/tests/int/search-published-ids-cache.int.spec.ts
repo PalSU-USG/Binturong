@@ -88,6 +88,16 @@ describe('published ID set cache env', () => {
     expect(typeof cache.delete).toBe('function')
   })
 
+  it('treats an uppercase HTTP scheme in REDIS_URL as the REST url, not TCP', () => {
+    // An https REDIS_URL without a token is partly configured; treating the
+    // uppercase scheme as TCP would silently accept it as a complete config.
+    for (const scheme of ['HTTPS://', 'HTTP://']) {
+      expect(() =>
+        assertPublishedIdSetCacheEnv({ REDIS_URL: `${scheme}synthetic.upstash.io` }),
+      ).toThrow(/partly configured/)
+    }
+  })
+
   it('throws on a partial KV (Vercel Marketplace) configuration', () => {
     expect(() => createPublishedIdSetCache({ KV_REST_API_URL: 'https://synthetic' })).toThrow(
       /KV_REST_API_TOKEN/,

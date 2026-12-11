@@ -147,8 +147,7 @@ const firstConfigured = (env: Record<string, string | undefined>, names: readonl
 
 const resolveConfig = (env: Record<string, string | undefined>) => {
   const redisUrl = firstConfigured(env, tcpVariables)
-  const isHttp =
-    redisUrl?.startsWith('http://') === true || redisUrl?.startsWith('https://') === true
+  const isHttp = redisUrl !== undefined && /^https?:\/\//i.test(redisUrl)
   return {
     restUrl: firstConfigured(env, urlVariables) ?? (isHttp ? redisUrl : undefined),
     restToken: firstConfigured(env, tokenVariables),
