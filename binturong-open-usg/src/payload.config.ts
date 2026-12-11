@@ -33,6 +33,7 @@ import { publishContent } from './access/contentAccess'
 import { scheduledPublication } from './jobs/authorizePublication'
 import { domainCollections } from './collections/shared/domainCollections'
 import { resolveMongoConfig } from './db/mode'
+import { mongoPoolOptions } from './db/mongoPool'
 import { assertPublishedIdSetCacheEnv } from './search/publishedIdSetCache'
 
 const filename = fileURLToPath(import.meta.url)
@@ -136,7 +137,11 @@ export default buildConfig({
   db: mongoMode
     ? mongooseAdapter({
         url: mongoURL ?? '',
-        connectOptions: { serverSelectionTimeoutMS: 30000, socketTimeoutMS: 60000 },
+        connectOptions: {
+          ...mongoPoolOptions(),
+          serverSelectionTimeoutMS: 30000,
+          socketTimeoutMS: 60000,
+        },
       })
     : postgresAdapter({
         push: false,

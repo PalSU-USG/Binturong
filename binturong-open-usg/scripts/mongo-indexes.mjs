@@ -22,6 +22,33 @@ import { pathToFileURL } from 'node:url'
 const PUBLISHED_SORT = { _status: 1, publishedAt: -1, _id: -1, createdAt: -1 }
 const publishedTail = { publishedAt: -1, _id: -1, createdAt: -1 }
 
+// Versions collections read by the admin dashboard (draft lists and counts)
+// and the version history drawer. Payload only auto-creates single-field
+// indexes on them, so every compound a query needs is declared here.
+// (Mongoose pluralizes "_people_versions" to itself, unlike "people".)
+const VERSION_COLLECTIONS = [
+  '_latest_updates_versions',
+  '_student_services_versions',
+  '_general_activities_versions',
+  '_issuances_versions',
+  '_reports_versions',
+  '_people_versions',
+  '_offices_versions',
+  '_organizations_versions',
+  '_academic-years_versions',
+]
+
+// Domain records whose recent transitions the dashboard lists.
+const DOMAIN_COLLECTIONS = [
+  'organizations',
+  'academic-years',
+  'offices',
+  'peoples',
+  'general_activities',
+  'issuances',
+  'reports',
+]
+
 export const INDEX_PLAN = [
   // Records and public listings sort by publishedAt under a status filter.
   { collection: 'latest_updates', keys: PUBLISHED_SORT },
@@ -70,21 +97,35 @@ export const INDEX_PLAN = [
   { collection: 'documents', keys: { state: 1, updatedAt: -1, createdAt: -1 } },
   { collection: 'documents', keys: { uploadActor: 1, state: 1, uploadExpiresAt: 1 } },
   // Admin draft/version lookups scope by parent, then [-updatedAt, -createdAt].
-  // (Mongoose pluralizes "_people_versions" to itself, unlike "people".)
-  ...[
-    '_latest_updates_versions',
-    '_student_services_versions',
-    '_general_activities_versions',
-    '_issuances_versions',
-    '_reports_versions',
-    '_people_versions',
-    '_offices_versions',
-    '_organizations_versions',
-    '_academic-years_versions',
-  ].map((collection) => ({
+  ...VERSION_COLLECTIONS.map((collection) => ({
     collection,
     keys: { parent: 1, updatedAt: -1, createdAt: -1, _id: -1 },
   })),
+  // Dashboard "recent changes" sorts domain records by transition time; the
+  // adapter appends its -createdAt fallback sort.
+  ...DOMAIN_COLLECTIONS.map((collection) => ({
+    collection,
+    keys: { 'lastTransition.at': -1, createdAt: -1 },
+  })),
+  // Dashboard draft lists read versions with latest: true, sorted
+  // [-updatedAt, -createdAt]. The second compound serves lastEditedBy filters
+  // ("my drafts"); the first still serves their sort as a prefix.
+  ...VERSION_COLLECTIONS.flatMap((collection) => [
+    {
+      collection,
+      keys: { latest: 1, 'version._status': 1, updatedAt: -1, createdAt: -1 },
+    },
+    {
+      collection,
+      keys: {
+        latest: 1,
+        'version._status': 1,
+        'version.lastEditedBy': 1,
+        updatedAt: -1,
+        createdAt: -1,
+      },
+    },
+  ]),
 ]
 
 const SLUG_COLLECTIONS = [
