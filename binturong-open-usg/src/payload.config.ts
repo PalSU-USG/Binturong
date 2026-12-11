@@ -40,19 +40,21 @@ const dirname = path.dirname(filename)
 // Dual-database development modes (runtime-exclusive; restart to switch):
 // - PAYLOAD_DB=mongodb  -> MongoDB development mode (opt-in via dev:mongodb /
 //   build:mongodb scripts). URL: MONGODB_URI (Atlas SRV) wins, then MONGODB_URL,
-//   then the local single-node replica set default.
+//   then MONGO_URI (the template name some Vercel preview envs carry), then —
+//   local scope only — the single-node replica set default.
 // - otherwise           -> Postgres development mode (default; Supabase Postgres).
 // Deployment exception: the Vercel build wrapper sets PAYLOAD_DB only for the
 // build process; serverless functions re-evaluate this file with project env.
-// So in a Vercel runtime (VERCEL_ENV set) with MONGODB_URI present and
-// PAYLOAD_DB unset, MongoDB mode is selected. Explicit PAYLOAD_DB always wins;
-// local unset stays Postgres (MONGODB_URI presence alone never flips local dev).
+// So in a Vercel runtime (VERCEL_ENV set) with MONGODB_URI (or the preview
+// template's MONGO_URI) present and PAYLOAD_DB unset, MongoDB mode is
+// selected. Explicit PAYLOAD_DB always wins; local unset stays Postgres
+// (URI presence alone never flips local dev).
 const payloadDB = process.env.PAYLOAD_DB?.trim().toLowerCase()
 const mongoMode =
   payloadDB === 'mongodb' ||
   (payloadDB !== 'postgres' &&
     Boolean(process.env.VERCEL_ENV) &&
-    Boolean(process.env.MONGODB_URI?.trim()))
+    Boolean(process.env.MONGODB_URI?.trim() || process.env.MONGO_URI?.trim()))
 // MONGODB_SCOPE=local forces the local replica set even when MONGODB_URI is set
 // (dev:mongodb defaults to local; Atlas requires an explicit scope change).
 const mongoScopeLocal = process.env.MONGODB_SCOPE?.trim().toLowerCase() === 'local'
@@ -74,8 +76,12 @@ const mongoURL = mongoMode
       // throwaway test database); otherwise the seeded prototype database.
       withDatabase(process.env.MONGODB_URL) ||
       'mongodb://127.0.0.1:27017/binturong_mongo_proto?replicaSet=rs0'
-    : withDatabase(process.env.MONGODB_URI || process.env.MONGODB_URL)
+    : withDatabase(process.env.MONGODB_URI || process.env.MONGODB_URL || process.env.MONGO_URI)
   : undefined
+if (mongoMode && !mongoURL)
+  throw new Error(
+    'MongoDB mode is selected but no MongoDB connection string is set; set MONGODB_URI (Atlas), MONGODB_URL, or MONGO_URI',
+  )
 if (mongoMode) {
   console.info(
     mongoScopeLocal

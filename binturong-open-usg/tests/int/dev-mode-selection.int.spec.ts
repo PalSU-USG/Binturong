@@ -39,6 +39,33 @@ describe('dev database mode selection (config/env boundary)', () => {
     expect(name).toBe('mongoose')
   })
 
+  it('selects MongoDB in a Vercel preview runtime with only MONGO_URI (template name)', async () => {
+    const name = await adapterNameFor({
+      VERCEL_ENV: 'preview',
+      PAYLOAD_DB: undefined,
+      MONGODB_SCOPE: undefined,
+      MONGODB_URI: undefined,
+      MONGO_URI: 'mongodb+srv://user:pass@cluster0.example.net/binturong_mongo_proto',
+      MONGODB_URL: undefined,
+      DATABASE_URL: 'postgresql://postgres:pass@127.0.0.1:55322/binturong_test',
+    })
+    expect(name).toBe('mongoose')
+  })
+
+  it('fails clearly when MongoDB mode has no connection string at all', async () => {
+    await expect(
+      adapterNameFor({
+        VERCEL_ENV: undefined,
+        PAYLOAD_DB: 'mongodb',
+        MONGODB_SCOPE: undefined,
+        MONGODB_URI: undefined,
+        MONGO_URI: undefined,
+        MONGODB_URL: undefined,
+        DATABASE_URL: 'postgresql://postgres:pass@127.0.0.1:55322/binturong_test',
+      }),
+    ).rejects.toThrow(/no MongoDB connection string/i)
+  })
+
   it('keeps Postgres locally when PAYLOAD_DB is unset (no accidental flip)', async () => {
     const name = await adapterNameFor({
       VERCEL_ENV: undefined,
