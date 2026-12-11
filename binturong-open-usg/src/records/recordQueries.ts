@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import type { CollectionSlug, DefaultDocumentIDType, Payload, Where } from 'payload'
 
+import { isMongoMode } from '@/db/mode'
 import type { Activity, Issuance, Report } from '@/payload-types'
 import { isRecent } from '@/search/params'
 import { citation } from './citation'
@@ -78,7 +79,7 @@ async function publishedFields(
   select: Record<string, true>,
 ): Promise<Map<string, Record<string, unknown>>> {
   const unique = [...new Set(ids)].map((id) =>
-    process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb' ? id : Number(id),
+    isMongoMode() ? id : Number(id),
   )
   if (!unique.length) return new Map()
   const { docs } = await payload.find({

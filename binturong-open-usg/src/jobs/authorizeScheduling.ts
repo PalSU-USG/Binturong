@@ -4,6 +4,7 @@ import { schedulePublishHandler } from '@payloadcms/ui/utilities/schedulePublish
 import { publishContent } from '@/access/contentAccess'
 import { getActiveAccount } from '@/access/activeAccount'
 import { lockAccounts } from '@/collections/Users/accountProvisioning'
+import { isMongoMode } from '@/db/mode'
 import {
   latestPublicationVersion,
   positiveID,
@@ -36,7 +37,7 @@ export const authorizeScheduling: Schedule = async (args) => {
     // Boundary coercion: doc.value arrives as a string; serialID (PG) is
     // numeric-only, so coerce numbers before gating (Mongo keeps hex strings).
     serialID(
-      process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+      isMongoMode()
         ? rawDocID
         : Number(rawDocID),
     )
@@ -44,7 +45,7 @@ export const authorizeScheduling: Schedule = async (args) => {
     await preflightOfficialPublication(args.req, {
       collection: doc.relationTo,
       documentID:
-        process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+        isMongoMode()
           ? rawDocID
           : Number(rawDocID),
       action: 'publish',
@@ -58,7 +59,7 @@ export const authorizeScheduling: Schedule = async (args) => {
     if (
       !transactionID ||
       (await args.req.transactionID) !== transactionID ||
-      (process.env.PAYLOAD_DB?.trim().toLowerCase() !== 'mongodb' &&
+      (!isMongoMode() &&
         !args.req.payload.db.sessions?.[transactionID])
     )
       throw new APIError('The scheduling transaction was aborted', 500)
@@ -131,7 +132,7 @@ const schedule: Schedule = async (args) => {
   if (date.getTime() <= Date.now())
     throw new APIError('Choose a publication date in the future', 400)
   const documentID =
-    process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+    isMongoMode()
       ? typeof doc.value === 'string'
         ? doc.value
         : String(doc.value ?? '')
@@ -188,18 +189,18 @@ const schedule: Schedule = async (args) => {
       timezone: args.timezone,
       user: {
         relationTo: 'users',
-        value: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+        value: (isMongoMode()
           ? String(account.id)
           : account.id) as import('payload').DefaultDocumentIDType,
       },
-      accountID: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+      accountID: (isMongoMode()
         ? String(account.id)
         : account.id) as import('payload').DefaultDocumentIDType,
       collection: doc.relationTo,
-      documentID: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+      documentID: (isMongoMode()
         ? String(documentID)
         : documentID) as import('payload').DefaultDocumentIDType,
-      versionID: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+      versionID: (isMongoMode()
         ? String(reviewed.id)
         : reviewed.id) as import('payload').DefaultDocumentIDType,
       versionHash: reviewed.hash,

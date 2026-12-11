@@ -4,6 +4,7 @@ import { APIError, type CollectionBeforeOperationHook } from 'payload'
 import { getActiveAccount } from '@/access/activeAccount'
 import { hasRole } from '@/access/roles'
 import { lockAccounts } from '@/collections/Users/accountProvisioning'
+import { isMongoMode } from '@/db/mode'
 
 export async function enforceEditorialWrites({
   args,
@@ -23,7 +24,7 @@ export async function enforceEditorialWrites({
     const transactionID = await req.transactionID
     if (!transactionID)
       throw new APIError('Draft deletion requires a database transaction', 500)
-    if (process.env.PAYLOAD_DB?.trim().toLowerCase() !== 'mongodb') {
+    if (!isMongoMode()) {
       const transaction = (
         req.payload.db as unknown as {
           sessions?: Record<string, { db?: unknown } | undefined>

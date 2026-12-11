@@ -7,6 +7,7 @@ import {
 } from 'payload'
 import { getActiveAccount } from '@/access/activeAccount'
 import { lockAccounts } from '@/collections/Users/accountProvisioning'
+import { isMongoMode } from '@/db/mode'
 import { latestPublicationVersion, serialID } from '@/jobs/publicationRevision'
 import type { DomainCollection } from './domainCollections'
 import { historicalDomainVersion, transitionDomainRecord } from './transitionDomainRecord'
@@ -24,7 +25,7 @@ export function domainTransitionEndpoints(collection: DomainCollection): Endpoin
             throw new APIError('An active staff account is required', 403)
           const rawID = req.routeParams?.id
           const id =
-            process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+            isMongoMode()
               ? String(rawID || '')
               : Number(rawID)
           if (!serialID(id)) throw new APIError('Choose a valid record', 400)
@@ -33,7 +34,7 @@ export function domainTransitionEndpoints(collection: DomainCollection): Endpoin
           const versionID =
             selected === null
               ? undefined
-              : process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+              : isMongoMode()
                 ? selected
                 : Number(selected)
           if (versionID !== undefined && !serialID(versionID))
@@ -57,7 +58,7 @@ export function domainTransitionEndpoints(collection: DomainCollection): Endpoin
             depth: 0,
             limit: 0,
             sort:
-              process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+              isMongoMode()
                 ? ['-updatedAt', '-createdAt']
                 : ['-updatedAt', '-id'],
             where: { parent: { equals: id } },
@@ -102,7 +103,7 @@ export function domainTransitionEndpoints(collection: DomainCollection): Endpoin
           throw new APIError('Enter an action and reviewed revision', 400)
         const rawID = req.routeParams?.id
         const documentID =
-          process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+          isMongoMode()
             ? String(rawID || '')
             : Number(rawID)
         const result = await transitionDomainRecord(req, {

@@ -2,14 +2,13 @@ import { sql } from '@payloadcms/db-postgres'
 import { APIError, type PayloadRequest } from 'payload'
 
 import { invalidateActiveAccount } from '@/access/activeAccount'
+import { isMongoMode } from '@/db/mode'
 
 const provisioning = new WeakSet<PayloadRequest>()
 
 export function isAccountProvisioning(req: PayloadRequest): boolean {
   return provisioning.has(req)
 }
-
-const isMongoMode = () => process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
 
 export function assertLocalAccountDatabase(): void {
   // MongoDB development mode: local Mongo needs no PG guard.

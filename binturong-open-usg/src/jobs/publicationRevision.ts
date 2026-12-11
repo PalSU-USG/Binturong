@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { APIError, type PayloadRequest } from 'payload'
 import type { DomainCollection } from '@/collections/shared/domainCollections'
+import { isMongoMode } from '@/db/mode'
 
 export type PublicationCollection = 'pages' | 'posts' | DomainCollection
 export type RevisionProof = {
@@ -9,8 +10,7 @@ export type RevisionProof = {
 }
 // Dual-mode ID admission: MongoDB development mode uses ObjectId hex strings;
 // Postgres development mode keeps the legacy serial semantics (safe int32,
-// numeric strings accepted at boundaries). Mode is chosen once at process start.
-const isMongoMode = () => process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+// numeric strings accepted at boundaries).
 export const positiveID = (value: unknown): value is string | number => {
   if (isMongoMode()) return typeof value === 'string' && /^[0-9a-fA-F]{24}$/.test(value)
   if (typeof value === 'number') return Number.isSafeInteger(value) && value > 0

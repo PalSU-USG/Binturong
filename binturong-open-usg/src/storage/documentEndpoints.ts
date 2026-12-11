@@ -1,4 +1,5 @@
 import { APIError, type Endpoint } from 'payload'
+import { isMongoMode } from '@/db/mode'
 import { serialID } from '@/jobs/publicationRevision'
 import { downloadDocument } from './documentDelivery'
 import {
@@ -10,7 +11,7 @@ import {
 export function parseDocumentRouteID(
   rawId: unknown,
 ): import('payload').DefaultDocumentIDType {
-  if (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb') {
+  if (isMongoMode()) {
     if (typeof rawId !== 'string' || !serialID(rawId)) {
       throw new APIError('Choose a valid official document', 400)
     }

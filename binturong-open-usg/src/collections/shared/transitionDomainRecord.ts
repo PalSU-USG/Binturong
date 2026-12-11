@@ -8,6 +8,7 @@ import {
 import { getActiveAccount } from '@/access/activeAccount'
 import { hasRole } from '@/access/roles'
 import { lockAccounts } from '@/collections/Users/accountProvisioning'
+import { isMongoMode } from '@/db/mode'
 import {
   latestPublicationVersion,
   serialID,
@@ -83,7 +84,7 @@ export async function historicalDomainVersion(
   const version = result.docs[0]
   if (!version) throw new APIError('The reviewed version does not belong to this record', 409)
   const id =
-    process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+    isMongoMode()
       ? String(version.id)
       : Number(version.id)
   return { ...version, id, hash: versionHash(version) }
@@ -108,7 +109,7 @@ export async function transitionDomainRecord(req: PayloadRequest, input: Transit
   const requireTransaction = async () => {
     // Postgres mode keeps the adapter-session presence check; Mongo mode relies
     // on transaction identity (adapter session shape differs).
-    const isMongo = process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+    const isMongo = isMongoMode()
     if (
       !transactionID ||
       (await req.transactionID) !== transactionID ||
@@ -146,7 +147,7 @@ export async function transitionDomainRecord(req: PayloadRequest, input: Transit
     if (String(current.id) !== String(expected.versionID) || current.hash !== expected.versionHash) {
       // Postgres mode: legacy numeric-id preceding lookup. Mongo mode: ObjectIds
       // have no numeric order, so preceding is the next snapshot after the head.
-      const isMongo = process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+      const isMongo = isMongoMode()
       const previous = isMongo
         ? await req.payload.findVersions({
             collection,
@@ -229,17 +230,15 @@ export async function transitionDomainRecord(req: PayloadRequest, input: Transit
       publishedAt: canonical.publishedAt ?? (action === 'withdraw' ? null : at),
       lastTransition: {
         action,
-        actorID: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+        actorID: (isMongoMode()
           ? String(actor.id)
           : actor.id) as import('payload').DefaultDocumentIDType,
         at,
-        reviewedVersionID: (process.env.PAYLOAD_DB?.trim().toLowerCase() ===
-        'mongodb'
+        reviewedVersionID: (isMongoMode()
           ? String(reviewedProof.versionID)
           : reviewedProof.versionID) as import('payload').DefaultDocumentIDType,
         reviewedVersionHash: reviewedProof.versionHash,
-        expectedVersionID: (process.env.PAYLOAD_DB?.trim().toLowerCase() ===
-        'mongodb'
+        expectedVersionID: (isMongoMode()
           ? String(expected.versionID)
           : expected.versionID) as import('payload').DefaultDocumentIDType,
         expectedVersionHash: expected.versionHash,

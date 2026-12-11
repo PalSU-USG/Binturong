@@ -5,6 +5,7 @@ import {
   type CollectionBeforeOperationHook,
   type PayloadRequest,
 } from 'payload'
+import { isMongoMode } from '@/db/mode'
 
 type DomainCollection =
   | 'organizations'
@@ -47,7 +48,6 @@ function invalid(req: PayloadRequest, collection: string, path: string, message:
 
 // Dual-mode reference IDs: MongoDB mode uses ObjectId hex strings; Postgres
 // mode keeps numeric serial IDs (returned as numbers, as before the dual mode).
-const isMongoMode = () => process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
 export function referenceID(value: unknown): string | number | undefined {
   if (value === null || value === undefined || value === '') return
   if (typeof value === 'object' && 'id' in value) return referenceID(value.id)
@@ -187,7 +187,7 @@ async function snapshots(
     limit: 1,
     where: { parent: { equals: id } },
     sort:
-      process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+      isMongoMode()
         ? ['-updatedAt', '-createdAt']
         : ['-updatedAt', '-id'],
   })

@@ -1,5 +1,6 @@
 import type { CollectionBeforeChangeHook, CollectionConfig, Field, FieldAccess } from 'payload'
 import { getActiveAccount } from '@/access/activeAccount'
+import { isMongoMode } from '@/db/mode'
 import { domainSlug } from '@/fields/domainSlug'
 import { lastEditedByField } from '@/fields/lastEditedBy'
 import { hasDomainTransition } from './transitionDomainRecord'
@@ -39,21 +40,21 @@ export const domainPublicationFields: Field[] = [
       // Dual-mode storage: numeric in Postgres mode (legacy), text in Mongo mode (ObjectIds).
       {
         name: 'actorID',
-        type: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+        type: (isMongoMode()
           ? 'text'
           : 'number') as never,
       },
       { name: 'at', type: 'date' },
       {
         name: 'reviewedVersionID',
-        type: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+        type: (isMongoMode()
           ? 'text'
           : 'number') as never,
       },
       { name: 'reviewedVersionHash', type: 'text' },
       {
         name: 'expectedVersionID',
-        type: (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+        type: (isMongoMode()
           ? 'text'
           : 'number') as never,
       },

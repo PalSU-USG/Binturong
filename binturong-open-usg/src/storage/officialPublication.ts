@@ -2,6 +2,7 @@ import { APIError, ValidationError, type PayloadRequest } from 'payload'
 import { getActiveAccount } from '@/access/activeAccount'
 import { hasRole } from '@/access/roles'
 import type { TransitionInput } from '@/collections/shared/transitionDomainRecord'
+import { isMongoMode } from '@/db/mode'
 import { serialID, versionHash, type RevisionProof } from '@/jobs/publicationRevision'
 import type { Document } from '@/payload-types'
 import { acquireDocumentSlot } from './documentLimits'
@@ -40,7 +41,7 @@ function relationID(
 ): import('payload').DefaultDocumentIDType | null {
   const id =
     value && typeof value === 'object' && 'id' in value ? (value as { id: unknown }).id : value
-  if (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb') {
+  if (isMongoMode()) {
     return typeof id === 'string' && serialID(id)
       ? (id as unknown as import('payload').DefaultDocumentIDType)
       : null
@@ -134,7 +135,7 @@ export async function preflightOfficialPublication(
   if (!actor || !hasRole(actor.role, 'publisher'))
     throw new APIError('Publishing permission is required', 403)
 
-  const isMongo = process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb'
+  const isMongo = isMongoMode()
   const versions = await req.payload.findVersions({
     collection: input.collection,
     where: { parent: { equals: input.documentID } },
