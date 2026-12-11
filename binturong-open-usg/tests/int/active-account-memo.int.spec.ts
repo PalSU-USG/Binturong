@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { getActiveAccount, invalidateActiveAccount } from '@/access/activeAccount'
+import { Users } from '@/collections/Users'
 
 const MONGO_ID = '665f1a2b3c4d5e6f7a8b9c0d'
 
@@ -58,11 +59,37 @@ describe('getActiveAccount memoization (Mongo mode only)', () => {
     expect(find).toHaveBeenCalledTimes(2)
   })
 
+  it('does not serve a cached account after the request user changes', async () => {
+    vi.stubEnv('PAYLOAD_DB', 'mongodb')
+    const otherID = '665f1a2b3c4d5e6f7a8b9c0e'
+    const find = vi
+      .fn()
+      .mockResolvedValueOnce({ docs: [{ id: MONGO_ID, role: 'publisher', disabled: false }] })
+      .mockResolvedValueOnce({ docs: [{ id: otherID, role: 'editor', disabled: false }] })
+    const req = {
+      user: { id: MONGO_ID, collection: 'users' },
+      payload: { find },
+    } as never
+    await expect(getActiveAccount(req)).resolves.toMatchObject({ role: 'publisher' })
+    ;(req as { user: { id: string } }).user.id = otherID
+    await expect(getActiveAccount(req)).resolves.toMatchObject({ id: otherID, role: 'editor' })
+    expect(find).toHaveBeenCalledTimes(2)
+  })
+
   it('keeps the uncached path in Postgres mode', async () => {
     vi.stubEnv('PAYLOAD_DB', 'postgres')
     const { req, find } = stubReq()
     await getActiveAccount(req)
     await getActiveAccount(req)
     expect(find).toHaveBeenCalledTimes(2)
+  })
+
+  it('registers memo invalidation on Users write hooks', () => {
+    const hookNames = (hooks: unknown) =>
+      (Array.isArray(hooks) ? hooks : []).map((hook) =>
+        typeof hook === 'function' ? hook.name : '',
+      )
+    expect(hookNames(Users.hooks?.afterChange)).toContain('invalidateAccountAfterChange')
+    expect(hookNames(Users.hooks?.afterDelete)).toContain('invalidateAccountAfterDelete')
   })
 })

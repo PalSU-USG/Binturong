@@ -26,7 +26,11 @@ describe('populateAuthors', () => {
     const result = await populateAuthors({ doc, req: { payload: { find, findByID } } } as never)
     expect(find).toHaveBeenCalledTimes(1)
     expect(find).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: { in: [ID_A, ID_MISSING, ID_B] } } }),
+      expect.objectContaining({
+        where: { id: { in: [ID_A, ID_MISSING, ID_B] } },
+        // Author privacy boundary: only the name field leaves the users collection.
+        select: { name: true },
+      }),
     )
     expect(findByID).not.toHaveBeenCalled()
     expect((result as { populatedAuthors: unknown }).populatedAuthors).toEqual([

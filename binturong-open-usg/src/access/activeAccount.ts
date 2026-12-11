@@ -13,7 +13,12 @@ type ActiveAccount = Pick<User, 'id' | 'role' | 'disabled'> | null
 // revocation still applies from the next request; account writes within a
 // request invalidate it via invalidateActiveAccount (see protectAccounts
 // afterChange/afterDelete hooks and withAccountProvisioning).
-const accountMemo = new WeakMap<PayloadRequest, Promise<ActiveAccount>>()
+// Keyed by request and stamped with the user id it was fetched for, so a
+// request whose user is swapped mid-flight never serves another account.
+const accountMemo = new WeakMap<
+  PayloadRequest,
+  { id: string | number; pending: Promise<ActiveAccount> }
+>()
 
 export function invalidateActiveAccount(req: PayloadRequest): void {
   accountMemo.delete(req)
@@ -53,12 +58,13 @@ export async function getActiveAccount(
 
   if (!isMongoMode()) return fetchActiveAccount(req, id)
   const cached = accountMemo.get(req)
-  if (cached) return cached
+  if (cached && cached.id === id) return cached.pending
   const pending = fetchActiveAccount(req, id)
-  accountMemo.set(req, pending)
+  const entry = { id, pending }
+  accountMemo.set(req, entry)
   // A failed lookup must not poison the rest of the request.
   pending.catch(() => {
-    if (accountMemo.get(req) === pending) accountMemo.delete(req)
+    if (accountMemo.get(req) === entry) accountMemo.delete(req)
   })
   return pending
 }
