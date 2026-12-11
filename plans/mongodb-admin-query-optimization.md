@@ -120,6 +120,10 @@ touched files, `tsc -p tsconfig.build.json --noEmit` reports only the
 pre-existing missing `@upstash/redis`/`ioredis` modules in the borrowed
 `node_modules`. Mongo suite not runnable here (no mongod or Docker).
 
-Next action: owner confirms applying the 63 indexes to Atlas
-(`MONGODB_URI=... npm run mongo:indexes`), then decides whether the
-provisioner should also run during deploy.
+Next action: none pending for indexes. 2026-12-11: the 63 indexes were applied
+to Atlas (`done: 63 created, 10 existing, 0 skipped`; a dry run after confirms
+73 existing and 0 planned), and `vercel-build:mongodb` now runs
+`npm run mongo:indexes` after the build so new query shapes keep their indexes
+in sync at deploy. The pool fix takes effect with the next deployment of this
+branch. If the dashboard still feels slow, the next target is reducing its
+roughly 60 queries per load, for example the 32 counts in `loadDashboardStats`.
