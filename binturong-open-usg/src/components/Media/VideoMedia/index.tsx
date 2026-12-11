@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from '@/utilities/ui'
-import React, { useEffect, useRef } from 'react'
+import React, { useRef } from 'react'
 
 import type { Props as MediaProps } from '../types'
 
@@ -11,13 +11,6 @@ export const VideoMedia: React.FC<MediaProps> = (props) => {
   const { onClick, resource, videoClassName } = props
 
   const videoRef = useRef<HTMLVideoElement>(null)
-
-  useEffect(() => {
-    const { current: video } = videoRef
-    if (video) {
-      video.addEventListener('suspend', () => {})
-    }
-  }, [])
 
   // The served URL works with local disk and with cloud storage; public/media does not.
   if (resource && typeof resource === 'object' && resource.url) {
