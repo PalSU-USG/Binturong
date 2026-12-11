@@ -30,8 +30,18 @@ describe('resolveMongoConfig blank URI handling', () => {
 
   it('fails clearly on a garbage MONGODB_URL in local scope instead of using the default', () => {
     expect(() =>
-      resolveMongoConfig({ PAYLOAD_DB: 'mongodb', MONGODB_SCOPE: 'local', MONGODB_URL: 'not-a-url' }),
+      resolveMongoConfig({
+        PAYLOAD_DB: 'mongodb',
+        MONGODB_SCOPE: 'local',
+        MONGODB_URL: 'not-a-url',
+      }),
     ).toThrow(/no MongoDB connection string/i)
+  })
+
+  it('accepts a multi-host Mongo URI that the URL parser rejects', () => {
+    const uri = 'mongodb://host-a:27017,host-b:27017/db?replicaSet=rs0'
+    expect(() => resolveMongoConfig({ PAYLOAD_DB: 'mongodb', MONGODB_URI: uri })).not.toThrow()
+    expect(resolveMongoConfig({ PAYLOAD_DB: 'mongodb', MONGODB_URI: uri }).mongoURL).toBe(uri)
   })
 
   it('local scope falls back to the replica-set default when MONGODB_URL is blank', () => {
