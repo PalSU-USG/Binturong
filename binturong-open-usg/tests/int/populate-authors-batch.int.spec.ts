@@ -40,6 +40,34 @@ describe('populateAuthors', () => {
     ])
   })
 
+  it('skips a malformed author id in Mongo mode instead of failing the whole read', async () => {
+    vi.stubEnv('PAYLOAD_DB', 'mongodb')
+    // Mongoose refuses to cast non-ObjectId values in an `in` query, so one
+    // malformed ref would fail the batched find (and the whole post read);
+    // the Postgres path skips such refs via its per-author disableErrors loop.
+    const find = vi.fn(async ({ where }: { where: { id: { in: unknown[] } } }) => {
+      for (const id of where.id.in) {
+        if (typeof id !== 'string' || !/^[0-9a-fA-F]{24}$/.test(id)) {
+          throw new Error(`Cast to ObjectId failed for value "${String(id)}"`)
+        }
+      }
+      return { docs: [{ id: ID_A, name: 'Author A' }] }
+    })
+    const findByID = vi.fn(async () => {
+      throw new Error('findByID must not be used in Mongo mode')
+    })
+    const doc = { authors: [ID_A, 123, 'not-an-object-id', { id: ID_B }, ID_A] } as never
+    const result = await populateAuthors({ doc, req: { payload: { find, findByID } } } as never)
+    expect(find).toHaveBeenCalledTimes(1)
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: { in: [ID_A, ID_B] } } }),
+    )
+    expect((result as { populatedAuthors: unknown }).populatedAuthors).toEqual([
+      { id: ID_A, name: 'Author A' },
+      { id: ID_A, name: 'Author A' },
+    ])
+  })
+
   it('keeps the per-author loop in Postgres mode', async () => {
     vi.stubEnv('PAYLOAD_DB', 'postgres')
     const find = vi.fn(async () => ({ docs: [] }))

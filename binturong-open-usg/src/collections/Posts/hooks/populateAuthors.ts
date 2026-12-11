@@ -26,8 +26,15 @@ export const populateAuthors: CollectionAfterReadHook = async ({ doc, req, req: 
     return doc
   }
   if (ids.length === 0) return doc
-  // One batched lookup instead of a sequential findByID per author.
-  const uniqueIds = [...new Set(ids)]
+  // One batched lookup instead of a sequential findByID per author. Mongo
+  // ids are ObjectIds; a malformed ref must not fail the whole batch (the
+  // Postgres loop above skips bad refs the same way).
+  const uniqueIds = [
+    ...new Set(
+      ids.filter((id): id is string => typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id)),
+    ),
+  ]
+  if (uniqueIds.length === 0) return doc
   const { docs } = await payload.find({
     collection: 'users',
     where: { id: { in: uniqueIds } },
