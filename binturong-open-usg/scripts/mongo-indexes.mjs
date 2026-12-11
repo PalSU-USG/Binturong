@@ -60,6 +60,13 @@ export const INDEX_PLAN = [
     collection: 'general_activities',
     keys: { _status: 1, academicYear: 1, eventDate: -1, _id: -1, createdAt: -1 },
   },
+  // The no-year activities listing sorts the same way without the
+  // academicYear equality; the scoped compound above cannot serve it
+  // because the adapter's -createdAt tail needs matching directions.
+  {
+    collection: 'general_activities',
+    keys: { _status: 1, eventDate: -1, _id: -1, createdAt: -1 },
+  },
   { collection: 'general_activities', keys: PUBLISHED_SORT },
   // Issuances/reports also list with no second filter: the scoped compounds
   // below cannot serve that sort, so the generic published sort is needed.
@@ -109,7 +116,10 @@ export const INDEX_PLAN = [
   })),
   // Dashboard draft lists read versions with latest: true, sorted
   // [-updatedAt, -createdAt]. The second compound serves lastEditedBy filters
-  // ("my drafts"); the first still serves their sort as a prefix.
+  // ("my drafts"); the first still serves their sort as a prefix. The third
+  // serves the publisher's oldest-first queue (updatedAt ascending plus the
+  // adapter's -createdAt fallback), which a backward scan of the descending
+  // compounds cannot satisfy (createdAt would come out ascending).
   ...VERSION_COLLECTIONS.flatMap((collection) => [
     {
       collection,
@@ -124,6 +134,10 @@ export const INDEX_PLAN = [
         updatedAt: -1,
         createdAt: -1,
       },
+    },
+    {
+      collection,
+      keys: { latest: 1, 'version._status': 1, updatedAt: 1, createdAt: -1 },
     },
   ]),
 ]
