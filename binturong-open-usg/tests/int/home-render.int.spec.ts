@@ -215,10 +215,45 @@ describe('front page route', () => {
   const root = path.resolve(__dirname, '../..')
   const route = readFileSync(path.join(root, 'src/app/(frontend)/page.tsx'), 'utf8')
 
-  it('is code-owned, per-request and no longer renders the stored home Page or starter', () => {
-    expect(route).toContain("export const dynamic = 'force-dynamic'")
+  it('is code-owned, uses short ISR caching and no longer renders the stored home Page or starter', () => {
+    expect(route).toContain("export const dynamic = 'force-static'")
+    expect(route).toContain('export const revalidate = 60')
     expect(route).toContain('getHomeData')
     expect(route).not.toMatch(/\[slug\]|homeStatic|home-static/)
+  })
+
+  it('enables ISR caching on static-eligible government directory routes', () => {
+    for (const rel of [
+      'src/app/(frontend)/government/page.tsx',
+      'src/app/(frontend)/government/offices/page.tsx',
+      'src/app/(frontend)/government/organizational-chart/page.tsx',
+      'src/app/(frontend)/government/participating-csgs/page.tsx',
+    ]) {
+      const src = readFileSync(path.join(root, rel), 'utf8')
+      expect(src, rel).toContain("export const dynamic = 'force-static'")
+      expect(src, rel).toContain('export const revalidate = 300')
+    }
+  })
+
+  it('invalidates the public layout after domain transitions and Header/Footer edits', () => {
+    const transition = readFileSync(
+      path.join(root, 'src/collections/shared/transitionDomainRecord.ts'),
+      'utf8',
+    )
+    const headerHook = readFileSync(
+      path.join(root, 'src/Header/hooks/revalidateHeader.ts'),
+      'utf8',
+    )
+    const footerHook = readFileSync(
+      path.join(root, 'src/Footer/hooks/revalidateFooter.ts'),
+      'utf8',
+    )
+    expect(transition).toContain('revalidatePublicLayout()')
+    expect(transition.indexOf('commitTransaction(req)')).toBeLessThan(
+      transition.indexOf('revalidatePublicLayout()'),
+    )
+    expect(headerHook).toContain('revalidatePublicLayout()')
+    expect(footerHook).toContain('revalidatePublicLayout()')
   })
 
   it('adds no loading.tsx, which would stream a fallback past the shell (record-sections note)', () => {

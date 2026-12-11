@@ -143,6 +143,31 @@ describe('record detail', () => {
       '/api/documents/',
     )
   })
+
+  it('uses_shared_left_aligned_reading_measure_semantic_dl_rows_and_places_notice_before_metadata', () => {
+    const out = renderToStaticMarkup(
+      React.createElement(RecordDetail, {
+        record: record(),
+        facts: facts(),
+        notice: {
+          heading: 'Superseded by Memorandum No. 08, s. 2027',
+          body: 'Consult the newer memorandum for current reporting dates.',
+        },
+      }),
+    )
+    expect(out).toContain('max-w-[var(--measure)]')
+    expect(out).toMatch(/<dl[^>]*><div[^>]*><dt/)
+    expect(out).toContain('<aside')
+    const noticePos = out.indexOf('Superseded by Memorandum No. 08, s. 2027')
+    const metaPos = out.indexOf('Published')
+    const pdfPos = out.indexOf('Download PDF')
+    expect(noticePos).toBeGreaterThan(-1)
+    expect(noticePos).toBeLessThan(metaPos)
+    expect(metaPos).toBeLessThan(pdfPos)
+
+    const withoutNotice = html(record(), facts())
+    expect(withoutNotice).not.toContain('<aside')
+  })
 })
 
 describe('record detail route', () => {

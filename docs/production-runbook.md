@@ -120,22 +120,10 @@ written as `<pooler-host>` here.
   and it avoids the IPv6-only direct host (whether Vercel build machines can reach IPv6 is
   unconfirmed).
 
-**AGENT, PROPOSED (not in the repo yet).** The current script is
-`"vercel-build": "npm run payload -- migrate && npm run build"` in
-`binturong-open-usg/package.json`. The Payload Postgres adapter has no separate migration URL
-option, so the research proposes overriding the variable for the migrate command only:
-
-```json
-"vercel-build": "DATABASE_URL=\"$MIGRATION_DATABASE_URL\" npm run payload -- migrate && npm run build"
-```
-
-Conditions for this change: it relies on Vercel's build shell being sh-like (Linux; not
-verified by a test build); the build must fail if `MIGRATION_DATABASE_URL` is empty instead of
-falling back to the runtime URL (the line above does not yet do that check); and it is applied
-to dev first and proven by a Preview build before production uses it.
-
-The `MIGRATION_DATABASE_URL` change above is still a recommendation; the owner has not
-approved it (open question 9), so `vercel-build` still migrates over `DATABASE_URL`.
+`npm run vercel-build` uses `MIGRATION_DATABASE_URL` for the Payload migration command
+and `DATABASE_URL` for the Next.js build. Vercel Production requires both variables.
+Preview and local builds can use `DATABASE_URL` for both commands when no migration URL
+is configured. When `DATABASE_SSL_CA` is set, leave SSL parameters out of both URLs.
 
 **Built (Task V3, branch `Hawksprey420/cloud-ready`).** `src/utilities/databasePool.ts` builds
 the pool options from env only:
@@ -165,7 +153,7 @@ new values. Do not reuse any dev secret.
 | Name | Production value | Notes |
 | --- | --- | --- |
 | `DATABASE_URL` | transaction pooler URL from step 2 | secret |
-| `MIGRATION_DATABASE_URL` | session pooler URL from step 2 | PROPOSED; only once the `vercel-build` change is merged; secret |
+| `MIGRATION_DATABASE_URL` | session pooler URL from step 2 | Required in Production; secret |
 | `PAYLOAD_SECRET` | new random value | secret; signs JWTs |
 | `NEXT_PUBLIC_SERVER_URL` | `<production-url>`, no trailing slash | public by design; used for CORS and links; depends on gate G5 (domain) |
 | `CRON_SECRET` | new random value | secret; checked as `Authorization: Bearer <value>` by the jobs `run` access |
@@ -368,6 +356,22 @@ first deploy (on production, use the production admin and clearly fake test cont
    example, `20261020_060134_account_auth_revision` drops `users.auth_revision`).
 4. Record what happened, which deployment is live, and the migration state in the checkpoint.
 
+### Planned maintenance
+
+1. Before planned downtime, set the server-only `MAINTENANCE_MODE=1` on the
+   intended Vercel environment and create a fresh deployment. Test the switch
+   in Preview first. Deploy while the database is still online because the
+   build runs Payload migrations and queries it.
+2. Confirm the target deployment serves the branded notice with HTTP 503 and
+   `Cache-Control: no-store`. The switch also returns 503 for admin, auth,
+   cron, and API requests. API requests and non-read methods receive JSON.
+3. After maintenance, unset the variable or set it to `0`, create a fresh
+   deployment, and check the homepage, a public API, and admin sign-in.
+   Check the intended alias points to the restored deployment.
+
+Each deployment uses its own environment snapshot. Changing a variable does
+not change an existing deployment. [Vercel environment variables](https://vercel.com/docs/environment-variables)
+
 ## 4. Research (read 21 Nov 2026)
 
 Carried over from the V0 research notes written by a research agent on 21 Nov 2026. Items marked
@@ -460,8 +464,8 @@ unconfirmed were not established by an official source.
   2026).
 - The Postgres adapter has no separate migration URL option
   (https://payloadcms.com/docs/database/postgres, read 21 Nov 2026).
-- Recommendation: migrate over the session pooler (5432) with a `MIGRATION_DATABASE_URL`
-  override in `vercel-build` (section 3, step 2).
+- `vercel-build` uses the session pooler (5432) for migrations via `MIGRATION_DATABASE_URL`
+  (section 3, step 2).
 
 ### Function duration
 
@@ -552,7 +556,7 @@ unconfirmed were not established by an official source.
 6. First admin: answered 21 Nov 2026 by `npm run create:first-account` (Step 5).
 7. Who is the first super-admin (which person and email)?
 8. Rate-limit numbers for `GET /api/documents/:id/file`: how many requests per IP per window?
-9. Approve the `MIGRATION_DATABASE_URL` change to `vercel-build`, tested on dev first?
+9. Migration connection split: implemented. See step 2 for the Production settings.
 10. Approve the restore drill, and which backup file to use?
 11. What backup schedule should production have, and where should offsite copies of the PDF
     manifest backup live?

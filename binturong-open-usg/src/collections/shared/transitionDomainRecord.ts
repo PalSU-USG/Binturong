@@ -28,6 +28,7 @@ import { validateDomainPublication } from './validateDomainPublication'
 import { validateDomainWithdrawal } from './protectDomainReferences'
 import { purgePublishedIdSet } from '@/search/publishedIdSetCache'
 import { isIndexedCollection } from '@/search/searchTargets'
+import { revalidatePublicLayout } from '@/hooks/revalidatePublicContent'
 
 export type { RevisionProof } from '@/jobs/publicationRevision'
 export type TransitionInput = {
@@ -259,6 +260,7 @@ export async function transitionDomainRecord(req: PayloadRequest, input: Transit
     if (ownsTransaction) {
       await commitTransaction(req)
       if (isIndexedCollection(collection)) await purgePublishedIdSet(req.payload.logger)
+      if (!req.context?.disableRevalidate) revalidatePublicLayout()
     }
     return { documentID, action, alreadyApplied: false }
   } catch (error) {

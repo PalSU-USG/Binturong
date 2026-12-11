@@ -1,6 +1,7 @@
 import type { Payload, Where } from 'payload'
 
 import { findSection, resolveNavigation, type NavItem } from '@/Header/resolveNavigation'
+import { getCachedGlobal } from '@/utilities/getGlobals'
 import { listRecords, listUpcomingActivities, type RecordRowData } from '@/records/recordQueries'
 import { parseRecordFilters } from '@/records/recordFilters'
 import { searchTargets } from '@/search/searchTargets'
@@ -215,7 +216,13 @@ export function mergeUpdates(
 }
 
 async function readNavigation(payload: Payload) {
-  const header = await payload.findGlobal({ slug: 'header', ...base, depth: 1 })
+  let header
+  try {
+    header = await getCachedGlobal('header', 1)()
+  } catch (error) {
+    if (!(error instanceof Error && /incrementalCache missing/i.test(error.message))) throw error
+    header = await payload.findGlobal({ slug: 'header', ...base, depth: 1 })
+  }
   const items = resolveNavigation(header)
   return {
     services: homeLinksFor(items, 'services'),

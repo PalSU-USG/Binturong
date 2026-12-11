@@ -18,7 +18,8 @@ vi.mock('next/link', () => ({
     React.createElement('a', { href }, children),
 }))
 vi.mock('@/search/Component', () => ({
-  Search: ({ q }: { q?: string | null }) => React.createElement('form', null, q ?? ''),
+  Search: ({ q, children }: { q?: string | null; children?: React.ReactNode }) =>
+    React.createElement('form', null, q ?? '', children),
 }))
 
 import Page from '@/app/(frontend)/search/page'
@@ -44,10 +45,16 @@ describe('search page states', () => {
     runSearch.mockReset()
   })
 
-  it('links_to_advanced_search', async () => {
-    const html = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) }))
-    expect(html).toContain('Advanced search')
-    expect(html).toContain('href="/advanced-search"')
+  it('links_to_advanced_search_and_carries_over_query', async () => {
+    const emptyHtml = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) }))
+    expect(emptyHtml).toContain('Advanced search')
+    expect(emptyHtml).toContain('href="/advanced-search"')
+
+    runSearch.mockResolvedValue({ hits: [], totalDocs: 0, totalPages: 0, page: 1 })
+    const carriedHtml = renderToStaticMarkup(
+      await Page({ searchParams: Promise.resolve({ q: 'budget report', type: 'reports' }) }),
+    )
+    expect(carriedHtml).toContain('href="/advanced-search?q=budget+report&amp;type=reports"')
   })
 
   it('renders_the_prompt_without_running_a_query', async () => {
@@ -282,6 +289,22 @@ describe('advanced search page', () => {
     expect(advancedSource).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
     expect(advancedSource).not.toMatch(/\b(?:bg|text|border)-(?:black|white|red|green|blue|yellow|gray|slate|zinc|neutral)\b/)
     expect(advancedSource).not.toMatch(/—/) // no em dash in copy
+  })
+
+  it('carries_query_back_to_search_breadcrumb_offers_clear_filters_and_flags_inverted_dates', async () => {
+    const html = await renderAdvanced({
+      q: 'budget',
+      type: 'reports',
+      newerThan: '2026-12-10',
+      olderThan: '2026-12-01',
+    })
+    expect(html).toContain('href="/search?q=budget&amp;type=reports"')
+    expect(html).toContain('Clear filters')
+    expect(html).toContain('href="/advanced-search?q=budget"')
+    expect(html).toContain('role="alert"')
+    expect(html).toContain('Choose an end date on or after the start date.')
+    expect(html).toContain('aria-invalid="true"')
+    expect(runAdvancedSearch).not.toHaveBeenCalled()
   })
 })
 

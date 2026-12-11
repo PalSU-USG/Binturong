@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import React from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -36,8 +37,14 @@ const hintClass = 'm-0 text-[length:var(--text-meta)] text-muted-foreground'
 const choiceClass = 'inline-flex min-h-[var(--target-hit)] items-center gap-2 text-sm text-foreground'
 const choiceInputClass = 'size-5 shrink-0 accent-primary'
 
-export const AdvancedSearchForm: React.FC<{ values: AdvancedSearchParams }> = ({ values }) => {
+export const AdvancedSearchForm: React.FC<{
+  values: AdvancedSearchParams
+  dateRangeError?: string
+}> = ({ values, dateRangeError }) => {
   const { q, type, titleOnly, postedBy, newerThan, olderThan, order } = values
+  const clearHref = q
+    ? `${ADVANCED_SEARCH_PATH}?${new URLSearchParams({ q }).toString()}`
+    : ADVANCED_SEARCH_PATH
 
   return (
     <form
@@ -45,8 +52,9 @@ export const AdvancedSearchForm: React.FC<{ values: AdvancedSearchParams }> = ({
       method="get"
       role="search"
       aria-label="Advanced search"
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-5 rounded-md border border-border border-t-[3px] border-t-brand bg-card p-5"
     >
+      <h2 className="m-0 font-heading text-lg font-semibold text-foreground">Search filters</h2>
       <div className="flex flex-col gap-2">
         <label className={labelClass} htmlFor="advanced-search-q">
           Keywords
@@ -108,8 +116,8 @@ export const AdvancedSearchForm: React.FC<{ values: AdvancedSearchParams }> = ({
           <p className={hintClass}>Any match; applies to updates only.</p>
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:gap-4">
-          <div className="flex flex-1 flex-col gap-2">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
             <label className={labelClass} htmlFor="advanced-search-newer-than">
               Newer than
             </label>
@@ -121,7 +129,7 @@ export const AdvancedSearchForm: React.FC<{ values: AdvancedSearchParams }> = ({
               className={fieldClass}
             />
           </div>
-          <div className="flex flex-1 flex-col gap-2">
+          <div className="flex flex-col gap-2">
             <label className={labelClass} htmlFor="advanced-search-older-than">
               Older than
             </label>
@@ -130,8 +138,19 @@ export const AdvancedSearchForm: React.FC<{ values: AdvancedSearchParams }> = ({
               name="olderThan"
               type="date"
               defaultValue={olderThan ?? ''}
+              aria-invalid={dateRangeError ? 'true' : undefined}
+              aria-describedby={dateRangeError ? 'advanced-search-date-error' : undefined}
               className={fieldClass}
             />
+            {dateRangeError && (
+              <p
+                id="advanced-search-date-error"
+                role="alert"
+                className="m-0 border-l-[3px] border-l-brand pl-2.5 text-sm font-medium text-foreground"
+              >
+                {dateRangeError}
+              </p>
+            )}
           </div>
         </div>
       </fieldset>
@@ -153,8 +172,11 @@ export const AdvancedSearchForm: React.FC<{ values: AdvancedSearchParams }> = ({
         ))}
       </fieldset>
 
-      <div>
-        <Button type="submit" className="motion-reduce:transition-none">Search</Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" className="motion-reduce:transition-none">Apply filters</Button>
+        <Button asChild variant="outline" className="motion-reduce:transition-none">
+          <Link href={clearHref}>Clear filters</Link>
+        </Button>
       </div>
     </form>
   )

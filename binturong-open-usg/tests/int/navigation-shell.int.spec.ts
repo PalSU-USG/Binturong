@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { matchPath } from '@/Header/currentPath'
 
-const state = vi.hoisted(() => ({ review: false, read: vi.fn() }))
+const state = vi.hoisted(() => ({ review: false, pathname: '/government/offices', read: vi.fn() }))
 vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: state.review }) }))
-vi.mock('next/navigation', () => ({ usePathname: () => '/government/offices' }))
+vi.mock('next/navigation', () => ({ usePathname: () => state.pathname }))
 vi.mock('@/utilities/getGlobals', () => ({ getCachedGlobal: () => state.read }))
 
 import { HeaderNavigation } from '@/Header/Navigation'
@@ -37,6 +37,7 @@ describe('current path matching', () => {
 describe('header navigation states', () => {
   beforeEach(() => {
     state.review = false
+    state.pathname = '/government/offices'
     state.read.mockReset()
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
   })
@@ -98,5 +99,51 @@ describe('header navigation states', () => {
     expect(html).toContain('Navigation is unavailable')
     expect(html).not.toContain('secret-connection-string')
     expect(console.error).toHaveBeenCalled()
+  })
+
+  it('omits_disclosure_chevron_when_a_group_has_no_distinct_child_pages', async () => {
+    state.read.mockResolvedValue({
+      navItems: [
+        { ...custom('u', 'Latest Updates', '/posts'), section: 'updates', children: [] },
+        { ...custom('c', 'Contact', '/contact'), section: 'contact', children: [] },
+        {
+          ...custom('g', 'Government', '/government'),
+          section: 'government',
+          children: [custom('o', 'Offices', '/government/offices')],
+        },
+      ],
+    })
+    const html = await render()
+    expect(html).not.toContain('Show Latest Updates links')
+    expect(html).not.toContain('Show Contact links')
+    expect(html).toContain('Show Government links')
+    expect(html).toContain('href="/contact"')
+  })
+
+  it('keeps_search_active_on_search_and_ancestor_on_advanced_search_without_false_section_state', async () => {
+    state.read.mockResolvedValue({
+      navItems: [
+        {
+          ...custom('s', 'Student Services', '/student-helpdesk'),
+          section: 'services',
+          children: [
+            custom('h', 'Student Helpdesk', '/student-helpdesk'),
+            custom('sr', 'Search', '/search'),
+          ],
+        },
+      ],
+    })
+
+    state.pathname = '/search'
+    const searchHtml = await render()
+    expect(searchHtml).toMatch(/site-nav-search[^"]*" aria-current="page" href="\/search"/)
+    expect(searchHtml.match(/aria-current="page"/g)).toHaveLength(1)
+    expect(searchHtml).not.toContain('data-section-current="true"')
+
+    state.pathname = '/advanced-search'
+    const advancedHtml = await render()
+    expect(advancedHtml).not.toContain('aria-current="page"')
+    expect(advancedHtml).toMatch(/site-nav-search[^"]*" data-section-current="true" href="\/search"/)
+    expect(advancedHtml.match(/data-section-current="true"/g)).toHaveLength(1)
   })
 })

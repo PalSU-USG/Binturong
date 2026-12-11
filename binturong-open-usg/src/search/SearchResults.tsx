@@ -94,6 +94,10 @@ export const SearchResults: React.FC<{
             <p>No results for “{q}”.</p>
             <p>
               Try fewer words, or browse{' '}
+              <Link className={linkClass} href="/posts">
+                latest updates
+              </Link>{' '}
+              or{' '}
               <Link className={linkClass} href="/archives">
                 official records
               </Link>

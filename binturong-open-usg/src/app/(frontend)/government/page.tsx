@@ -1,6 +1,7 @@
 import { GovernmentHome } from '@/components/records/GovernmentPages'
 
-export const dynamic = 'force-dynamic'
+export const dynamic = 'force-static'
+export const revalidate = 300
 
 export default function Page() {
   return <GovernmentHome />

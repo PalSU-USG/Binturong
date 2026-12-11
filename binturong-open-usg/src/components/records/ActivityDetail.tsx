@@ -8,6 +8,7 @@ import RichText from '@/components/RichText'
 import { SectionLayout } from '@/components/SectionLayout'
 import { readPublicActivity } from '@/records/recordQueries'
 import { dateNode, RecordMetadata } from './RecordMetadata'
+import { RecordNotice, type RecordNoticeData } from './RecordNotice'
 
 const decode = (slug: string) => {
   try {
@@ -17,7 +18,13 @@ const decode = (slug: string) => {
   }
 }
 
-export async function ActivityDetailPage({ params }: { params: Promise<{ slug?: string }> }) {
+export async function ActivityDetailPage({
+  params,
+  notice,
+}: {
+  params: Promise<{ slug?: string }>
+  notice?: RecordNoticeData | null
+}) {
   const slug = decode((await params).slug ?? '')
   const activity = await readPublicActivity(await getPayload({ config: configPromise }), slug)
   if (!activity) return <PayloadRedirects url={`/activities/${slug}`} />
@@ -31,7 +38,8 @@ export async function ActivityDetailPage({ params }: { params: Promise<{ slug?: 
       title={activity.title}
       trail={[{ label: activity.title }]}
     >
-      <article className="pt-6">
+      <article className="max-w-[var(--measure)] pt-6">
+        <RecordNotice notice={notice} />
         <RecordMetadata
           items={[
             { label: 'Date', value: dateNode(activity.eventDate) },
@@ -43,10 +51,10 @@ export async function ActivityDetailPage({ params }: { params: Promise<{ slug?: 
         />
         {activity.description && (
           <section aria-labelledby="about-heading" className="mt-10">
-            <h2 className="text-xl font-semibold" id="about-heading">
+            <h2 className="mb-3 font-heading text-xl font-semibold" id="about-heading">
               About this activity
             </h2>
-            <RichText className="max-w-[48rem]" data={activity.description} enableGutter={false} />
+            <RichText className="mx-0 max-w-none" data={activity.description} enableGutter={false} />
           </section>
         )}
       </article>
