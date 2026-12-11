@@ -233,11 +233,20 @@ const SELECT = {
   },
 } as const
 
-const order = (a: ListedRow & { collection: string }, b: ListedRow & { collection: string }) => {
-  // Same order as the database sort: newest first, empty dates first, then id descending.
+export const compareListedRows = (
+  a: ListedRow & { collection: string },
+  b: ListedRow & { collection: string },
+) => {
+  // Same order as the database sort: newest first, empty dates first, then id
+  // descending in the database's own id order (numeric in Postgres, ObjectId
+  // string in MongoDB).
   const at = a.publishedAt ? Date.parse(a.publishedAt) : Infinity
   const bt = b.publishedAt ? Date.parse(b.publishedAt) : Infinity
-  return bt - at || b.collection.localeCompare(a.collection) || String(b.id).localeCompare(String(a.id))
+  return (
+    bt - at ||
+    b.collection.localeCompare(a.collection) ||
+    (isMongoMode() ? String(b.id).localeCompare(String(a.id)) : Number(b.id) - Number(a.id))
+  )
 }
 
 export async function listRecords(
@@ -272,7 +281,7 @@ export async function listRecords(
   const page = Math.max(1, Math.min(wanted, pageCount))
   const slice = results
     .flatMap((r) => r.docs.map((doc) => ({ ...doc, collection: r.collection })))
-    .sort(order)
+    .sort(compareListedRows)
     .slice((page - 1) * RECORD_PAGE_SIZE, page * RECORD_PAGE_SIZE)
 
   const rows = await toRows(payload, slice, now)
