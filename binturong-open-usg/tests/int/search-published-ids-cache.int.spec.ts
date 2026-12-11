@@ -288,6 +288,24 @@ describe('in-memory cache and Upstash adapter', () => {
     expect(client.del).toHaveBeenCalledWith(PUBLISHED_ID_SET_KEY)
   })
 
+  it('tcp factory queues the first command instead of rejecting it as not writeable', async () => {
+    // Regression (production logs): with lazyConnect + enableOfflineQueue:false
+    // every command on a fresh client failed with
+    // "Stream isn't writeable and enableOfflineQueue options is false",
+    // even against a healthy reachable Redis. Against an unreachable
+    // loopback port the first command must instead wait for the
+    // connection attempt and fail with a connection/timeout error.
+    const cache = createPublishedIdSetCache({ REDIS_URL: 'redis://127.0.0.1:6399' })
+    let message = ''
+    try {
+      await cache.get()
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error)
+    }
+    expect(message).not.toMatch(/Stream isn't writeable/)
+    expect(message).toMatch(/ECONNREFUSED|timed out|Connection is closed|max retries/i)
+  }, 20_000)
+
   it('tcp adapter treats a malformed stored value as a miss', async () => {
     const client = {
       get: vi.fn(async () => 'garbage'),

@@ -123,6 +123,21 @@ Latency recorded, not gating (local wall-clock is noise).
   set via API to `npm run build:mongodb -- --atlas` (owner-approved)
   and verified in deployment logs; Preview green now depends only on
   the Preview `MONGO_URI` value being a valid Atlas URI.
+- TCP Redis fix `5ac9f6e` (owner-approved after production logs):
+  `REDIS_URL` TCP reads failed with "Stream isn't writeable and
+  enableOfflineQueue options is false" on every first/concurrent/
+  post-disconnect command (reproduced against a healthy local Redis
+  on 13890; root cause: `enableOfflineQueue:false` +
+  `retryStrategy` returning null after 2 tries permanently ends the
+  client). Fix: offline queue on, `commandTimeout` 2s, reconnect
+  capped but never giving up. Regression test (unreachable loopback,
+  RED 21ms before fix) + focused suite 27 passed; real-server factory
+  smoke (set/get/delete, concurrent first-use) passed locally.
+  PR #5 (Mongo port) merged to marc3 as `e001f63` before this fix;
+  this fix follows as its own PR. Note: `psu-binturong` env had no
+  Redis vars at last check — the production log lines came from a
+  deployment where `REDIS_URL` was set; enabling Redis in Vercel
+  remains the owner's env step (hosted endpoint required).
   Pre-rebase equivalents: `34da72f`…`079f169` at the backup ref above.
   One cherry-pick conflict resolved (`transitionDomainRecord`): marc3
   has no `revalidatePublicLayout` call, so only the purge lines were
