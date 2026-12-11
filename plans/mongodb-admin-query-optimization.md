@@ -89,3 +89,37 @@ Owner: dry-run the provisioner against Atlas
 (`MONGODB_URI=... node scripts/mongo-indexes.mjs --dry-run` from
 `binturong-open-usg/`), clean any reported duplicate slugs, then run
 without `--dry-run`. Say the word to push marc3.
+
+## Dashboard speed pass (perf/mongo-admin-speed, 2026-12-11)
+
+Atlas evidence gathered read-only from the production URI (never printed):
+
+- Only the 10 unique slug indexes existed. The dry run planned 38 missing
+  indexes from the original plan.
+- Explains on the dashboard shapes: published sorts did IXSCAN plus
+  in-memory SORT, `lastTransition.at` lists did COLLSCAN plus SORT on every
+  domain collection, and versions draft lists did IXSCAN plus SORT because
+  Payload auto-creates only single-field indexes there.
+- `serverStatus` reported 3 current connections with 497 available, so the
+  cluster allows 500. Mongoose defaults to 100 connections per instance.
+
+Changes (commit `db93f57` on `perf/mongo-admin-speed`, branched from marc3
+`c04b1bc`):
+
+- `src/db/mongoPool.ts`: `maxPoolSize` 5 (default), `minPoolSize` 0,
+  `maxIdleTimeMS` 10000, overridable by `MONGODB_POOL_MAX` (1 to 100).
+  Wired into the mongoose adapter's `connectOptions`.
+- `scripts/mongo-indexes.mjs`: added `lastTransition.at` compounds for the
+  seven domain collections and two `latest`/`version._status` compounds per
+  versions collection (one serves `lastEditedBy`). Dry run now plans 63.
+- `tests/int/mongo-pool.int.spec.ts`: 7 passing cases for the env boundary.
+- `npm run mongo:indexes`: explicit provisioner entry point.
+
+Verification: focused Vitest file 7 passed, Prettier and ESLint clean on
+touched files, `tsc -p tsconfig.build.json --noEmit` reports only the
+pre-existing missing `@upstash/redis`/`ioredis` modules in the borrowed
+`node_modules`. Mongo suite not runnable here (no mongod or Docker).
+
+Next action: owner confirms applying the 63 indexes to Atlas
+(`MONGODB_URI=... npm run mongo:indexes`), then decides whether the
+provisioner should also run during deploy.
