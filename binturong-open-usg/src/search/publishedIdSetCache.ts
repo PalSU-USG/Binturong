@@ -1,4 +1,5 @@
 import { Redis } from '@upstash/redis'
+import { Redis as TcpRedis } from 'ioredis'
 
 import { indexedCollections, type SearchCollection } from './searchTargets'
 
@@ -97,34 +98,70 @@ export const createUpstashPublishedIdSetCache = (client: Redis): PublishedIdSetC
   },
 })
 
+type TcpCommandClient = {
+  get: (key: string) => Promise<string | null>
+  set: (key: string, value: string, mode: 'EX', ttlSeconds: number) => Promise<unknown>
+  del: (key: string) => Promise<unknown>
+}
+
+/**
+ * TCP fallback for deployments exposing only a redis(s):// URL (e.g. an env
+ * with just REDIS_URL copied from the Vercel integration). Plain commands;
+ * connection lifecycle (lazy connect, retry bounds) lives in the factory.
+ */
+export const createTcpPublishedIdSetCache = (client: TcpCommandClient): PublishedIdSetCache => ({
+  get: async () => parsePublishedIdSet(await client.get(PUBLISHED_ID_SET_KEY)),
+  set: async (value) => {
+    await client.set(
+      PUBLISHED_ID_SET_KEY,
+      JSON.stringify(value),
+      'EX',
+      PUBLISHED_ID_SET_TTL_SECONDS,
+    )
+  },
+  delete: async () => {
+    await client.del(PUBLISHED_ID_SET_KEY)
+  },
+})
+
 // Direct-Upstash names win; the KV_* pair is the fallback the Vercel
 // Marketplace integration sets (per Upstash's Vercel docs) — the same pair
-// Redis.fromEnv() accepts. The TCP URLs it also sets (KV_URL/REDIS_URL) are
-// intentionally not read: this adapter is REST-only.
+// Redis.fromEnv() accepts. REDIS_URL/KV_URL are used only when no complete
+// REST pair exists: an https value counts as the REST url, a redis(s)://
+// value selects the TCP adapter.
 const urlVariables = ['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL'] as const
 const tokenVariables = ['UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN'] as const
-type CacheEnvName = (typeof urlVariables)[number] | (typeof tokenVariables)[number]
+const tcpVariables = ['REDIS_URL', 'KV_URL'] as const
+type CacheEnvName =
+  (typeof urlVariables)[number] | (typeof tokenVariables)[number] | (typeof tcpVariables)[number]
 
 const firstConfigured = (env: Record<string, string | undefined>, names: readonly CacheEnvName[]) =>
   names.map((name) => env[name]?.trim() || undefined).find((value) => value !== undefined)
 
-const resolvePair = (env: Record<string, string | undefined>) => ({
-  url: firstConfigured(env, urlVariables),
-  token: firstConfigured(env, tokenVariables),
-})
+const resolveConfig = (env: Record<string, string | undefined>) => {
+  const redisUrl = firstConfigured(env, tcpVariables)
+  const isHttp =
+    redisUrl?.startsWith('http://') === true || redisUrl?.startsWith('https://') === true
+  return {
+    restUrl: firstConfigured(env, urlVariables) ?? (isHttp ? redisUrl : undefined),
+    restToken: firstConfigured(env, tokenVariables),
+    tcpUrl: redisUrl && !isHttp ? redisUrl : undefined,
+  }
+}
 
 /**
- * All-or-none, like MEDIA_S3_*: with neither pair set the cache is disabled
- * and the app runs exactly as before; a partial setup fails loudly at startup
- * instead of silently never caching (or worse, half-caching) in production.
+ * All-or-none, like MEDIA_S3_*: with nothing set the cache is disabled and
+ * the app runs exactly as before; a REST url or token on its own (without a
+ * TCP fallback) fails loudly at startup instead of silently never caching.
  */
 export function assertPublishedIdSetCacheEnv(
   env: Record<string, string | undefined> = process.env,
 ): void {
-  const { url, token } = resolvePair(env)
-  if (Boolean(url) !== Boolean(token))
+  const { restUrl, restToken, tcpUrl } = resolveConfig(env)
+  if ((restUrl && restToken) || tcpUrl) return
+  if (restUrl || restToken)
     throw new Error(
-      `Published ID Set cache is partly configured; also set ${!url ? urlVariables.join(' or ') : tokenVariables.join(' or ')}`,
+      `Published ID Set cache is partly configured; also set ${!restUrl ? [...urlVariables, 'REDIS_URL (https)'].join(' or ') : tokenVariables.join(' or ')}`,
     )
 }
 
@@ -132,13 +169,33 @@ export function createPublishedIdSetCache(
   env: Record<string, string | undefined> = process.env,
 ): PublishedIdSetCache {
   assertPublishedIdSetCacheEnv(env)
-  const { url, token } = resolvePair(env)
-  if (!url || !token) return disabledCache
-  // Client-level signal factory: the SDK invokes it per request, so each
-  // command gets a fresh COMMAND_TIMEOUT_MS budget.
-  return createUpstashPublishedIdSetCache(
-    new Redis({ url, token, signal: () => AbortSignal.timeout(COMMAND_TIMEOUT_MS) }),
-  )
+  const { restUrl, restToken, tcpUrl } = resolveConfig(env)
+  if (restUrl && restToken)
+    // Client-level signal factory: the SDK invokes it per request, so each
+    // command gets a fresh COMMAND_TIMEOUT_MS budget.
+    return createUpstashPublishedIdSetCache(
+      new Redis({
+        url: restUrl,
+        token: restToken,
+        signal: () => AbortSignal.timeout(COMMAND_TIMEOUT_MS),
+      }),
+    )
+  if (tcpUrl) {
+    // One lazy socket per warm function instance (singleton resolver below):
+    // no offline queue, bounded retries, commands reject into fail-open.
+    const client = new TcpRedis(tcpUrl, {
+      lazyConnect: true,
+      enableOfflineQueue: false,
+      maxRetriesPerRequest: 1,
+      connectTimeout: COMMAND_TIMEOUT_MS,
+      retryStrategy: (times) => (times > 2 ? null : Math.min(times * 250, 1000)),
+    })
+    // Command promises still reject (and fail open upstream); this listener
+    // only stops idle-connection error events becoming unhandled.
+    client.on('error', () => undefined)
+    return createTcpPublishedIdSetCache(client)
+  }
+  return disabledCache
 }
 
 let singleton: PublishedIdSetCache | undefined

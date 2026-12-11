@@ -9,6 +9,7 @@ import {
   assertPublishedIdSetCacheEnv,
   createInMemoryPublishedIdSetCache,
   createPublishedIdSetCache,
+  createTcpPublishedIdSetCache,
   parsePublishedIdSet,
   purgePublishedIdSet,
   summarizeCacheError,
@@ -67,6 +68,20 @@ describe('published ID set cache env', () => {
     const cache = createPublishedIdSetCache({
       UPSTASH_REDIS_REST_URL: 'https://synthetic.upstash.io',
       UPSTASH_REDIS_REST_TOKEN: 'synthetic-token',
+    })
+    expect(typeof cache.get).toBe('function')
+    expect(typeof cache.set).toBe('function')
+    expect(typeof cache.delete).toBe('function')
+  })
+
+  it('accepts REDIS_URL alone as a complete configuration', () => {
+    expect(() =>
+      assertPublishedIdSetCacheEnv({
+        REDIS_URL: 'rediss://default:synthetic@127.0.0.1:6379',
+      }),
+    ).not.toThrow()
+    const cache = createPublishedIdSetCache({
+      REDIS_URL: 'rediss://default:synthetic@127.0.0.1:6379',
     })
     expect(typeof cache.get).toBe('function')
     expect(typeof cache.set).toBe('function')
@@ -226,6 +241,56 @@ describe('in-memory cache and Upstash adapter', () => {
     })
     expect(await cache.get()).toEqual(sets())
     expect(calls.map(({ body }) => body)).toEqual([JSON.stringify([['get', PUBLISHED_ID_SET_KEY]])])
+  })
+
+  it('prefers a complete REST pair over REDIS_URL', async () => {
+    const calls = stubUpstashFetch(JSON.stringify(sets()))
+    const cache = createPublishedIdSetCache({
+      KV_REST_API_URL: 'https://synthetic.upstash.io',
+      KV_REST_API_TOKEN: 'synthetic-token',
+      REDIS_URL: 'redis://127.0.0.1:6379',
+    })
+    expect(await cache.get()).toEqual(sets())
+    expect(calls).toHaveLength(1)
+  })
+
+  it('treats an https REDIS_URL as the REST url (token from the REST pair)', async () => {
+    const calls = stubUpstashFetch(JSON.stringify(sets()))
+    const cache = createPublishedIdSetCache({
+      REDIS_URL: 'https://synthetic.upstash.io',
+      KV_REST_API_TOKEN: 'synthetic-token',
+    })
+    expect(await cache.get()).toEqual(sets())
+    expect(calls).toHaveLength(1)
+  })
+
+  it('tcp adapter sends plain get/set EX/del commands and parses the value', async () => {
+    const client = {
+      get: vi.fn(async () => JSON.stringify(sets())),
+      set: vi.fn(async () => 'OK'),
+      del: vi.fn(async () => 1),
+    }
+    const cache = createTcpPublishedIdSetCache(client as never)
+    expect(await cache.get()).toEqual(sets())
+    expect(client.get).toHaveBeenCalledWith(PUBLISHED_ID_SET_KEY)
+    await cache.set(sets({ posts: [5] }))
+    expect(client.set).toHaveBeenCalledWith(
+      PUBLISHED_ID_SET_KEY,
+      JSON.stringify(sets({ posts: [5] })),
+      'EX',
+      PUBLISHED_ID_SET_TTL_SECONDS,
+    )
+    await cache.delete()
+    expect(client.del).toHaveBeenCalledWith(PUBLISHED_ID_SET_KEY)
+  })
+
+  it('tcp adapter treats a malformed stored value as a miss', async () => {
+    const client = {
+      get: vi.fn(async () => 'garbage'),
+      set: vi.fn(async () => 'OK'),
+      del: vi.fn(async () => 1),
+    }
+    expect(await createTcpPublishedIdSetCache(client as never).get()).toBeNull()
   })
 
   it('upstash adapter treats a malformed stored value as a miss', async () => {
