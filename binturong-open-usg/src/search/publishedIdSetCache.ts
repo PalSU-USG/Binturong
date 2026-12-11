@@ -239,7 +239,12 @@ export type PublishedIdSetLogger = {
 export function summarizeCacheError(error: unknown): { name: string; message: string } {
   const name = error instanceof Error ? error.name : 'Error'
   const raw = error instanceof Error ? error.message : String(error)
-  return { name, message: raw.replace(/\[[0-9][0-9,\s]*\]/g, '[ids]') }
+  // Postgres ids arrive as numeric lists; Mongo ids are quoted 24-hex
+  // ObjectId strings, which the numeric pattern cannot match.
+  const message = raw
+    .replace(/\[[0-9][0-9,\s]*\]/g, '[ids]')
+    .replace(/[0-9a-fA-F]{24}/g, '[id]')
+  return { name, message }
 }
 
 /**
