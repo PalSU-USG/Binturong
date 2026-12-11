@@ -16,6 +16,7 @@ type Slug =
   | 'people'
   | 'posts'
   | 'categories'
+  | 'media'
 type Status = 'published' | 'draft'
 type Data = Record<string, unknown>
 
@@ -235,9 +236,23 @@ export function createRecordSectionFixtures(payload: Payload) {
     if (existing) return Number((existing as { id: number }).id)
     return make('categories', { title, slug: categorySlug })
   }
+  const media = async (o: { alt?: string; url?: string } = {}) => {
+    const alt = o.alt ?? `Synthetic media ${randomUUID().slice(0, 6)}`
+    const url = o.url ?? `/synthetic-${randomUUID().slice(0, 8)}.jpg`
+    const id = await make('media', {
+      alt,
+      url,
+      filename: url.split('/').pop(),
+      mimeType: 'image/jpeg',
+      filesize: 2048,
+    })
+    return { id, alt, url }
+  }
+
   const person = async (o: {
     name?: string
     status?: Status
+    profilePicture?: number
     terms: ({
       office: number
       academicYear?: number
@@ -247,6 +262,7 @@ export function createRecordSectionFixtures(payload: Payload) {
     const id = await make('people', {
       name,
       slug: slug('person'),
+      profilePicture: o.profilePicture,
       _status: o.status ?? 'published',
     })
     await payload.db.updateOne({
@@ -279,6 +295,7 @@ export function createRecordSectionFixtures(payload: Payload) {
     version,
     activity,
     person,
+    media,
     cleanup,
   }
 }

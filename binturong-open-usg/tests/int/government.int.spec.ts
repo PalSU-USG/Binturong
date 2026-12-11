@@ -2,7 +2,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getPayload, type Payload } from 'payload'
 
 import config from '@/payload.config'
-import { listOffices, listParticipatingCsgs, readOffice } from '@/records/governmentQueries'
+import {
+  listOffices,
+  listOrganizations,
+  listParticipatingCsgs,
+  readOffice,
+  readOrganizationChart,
+} from '@/records/governmentQueries'
 import { resolveHolders } from '@/records/holders'
 import { buildOfficeTree } from '@/records/officeTree'
 import { createRecordSectionFixtures } from '../helpers/recordFixtures'
@@ -184,6 +190,72 @@ describe('government queries', () => {
     const names = (await listOffices(payload)).map((x) => x.name)
     expect(names).toContain(ok.name)
     for (const n of [draft.name, foreign.name, underHidden.name]) expect(names).not.toContain(n)
+  })
+
+  it('returns_organization_ids_in_the_runtime_id_type', async () => {
+    const orgs = await listOrganizations(payload)
+    expect(orgs.find((o) => o.id === usg.id)).toMatchObject({ id: usg.id, slug: usg.slug })
+  })
+
+  it('resolves_holder_profile_pictures_on_read_office', async () => {
+    const office = await fx.office({ organization: usg.id, name: `PictureOffice ${fx.tag}` })
+    const picture = await fx.media({ alt: `Portrait ${fx.tag}` })
+    await fx.person({
+      name: `PictureHolder ${fx.tag}`,
+      profilePicture: picture.id,
+      terms: [
+        {
+          office: office.id,
+          startDate: '2026-06-01T12:00:00.000Z',
+          endDate: '2027-05-31T12:00:00.000Z',
+        },
+      ],
+    })
+    const page = await readOffice(payload, office.slug, NOW)
+    expect(page!.holders[0]).toMatchObject({
+      name: `PictureHolder ${fx.tag}`,
+      profilePicture: { alt: picture.alt },
+    })
+  })
+
+  it('nests_child_offices_under_their_parent_from_list_offices', async () => {
+    const parent = await fx.office({
+      organization: usg.id,
+      name: `TreeParent ${fx.tag}`,
+      branch: 'executive',
+    })
+    const child = await fx.office({
+      organization: usg.id,
+      name: `TreeChild ${fx.tag}`,
+      branch: 'executive',
+      parent: parent.id,
+    })
+    const offices = (await listOffices(payload)).filter((o) =>
+      [parent.name, child.name].includes(o.name),
+    )
+    const groups = buildOfficeTree(offices)
+    expect(groups[0]!.roots.map((r) => r.name)).toEqual([parent.name])
+    expect(groups[0]!.roots[0]!.children.map((c) => c.name)).toEqual([child.name])
+  })
+
+  it('returns_org_chart_terms_for_published_offices_in_the_year', async () => {
+    const office = await fx.office({ organization: usg.id, name: `ChartOffice ${fx.tag}` })
+    const year = await fx.year({
+      label: `ChartYear ${fx.tag}`,
+      startDate: '2026-06-01T12:00:00.000Z',
+      endDate: '2027-05-31T12:00:00.000Z',
+    })
+    const person = await fx.person({
+      name: `ChartPerson ${fx.tag}`,
+      terms: [
+        { office: office.id, academicYear: year.id, position: 'other', positionOther: 'Chair' },
+      ],
+    })
+    const chart = await readOrganizationChart(payload, usg.slug, year.slug)
+    expect(chart?.terms.map((t) => [t.personName, t.officeName])).toContainEqual([
+      person.name,
+      office.name,
+    ])
   })
 
   it('reads_an_office_with_published_relations_holders_and_no_hidden_titles', async () => {

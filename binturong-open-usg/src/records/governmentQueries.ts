@@ -43,7 +43,7 @@ export async function listOffices(payload: Payload): Promise<OfficeInput[]> {
     usable(o.slug)
       ? [
           {
-            id: String(o.id) as unknown as DefaultDocumentIDType,
+            id: relId(o.id) as DefaultDocumentIDType,
             name: o.name,
             slug: o.slug,
             branch: branchOf(o.branch),
@@ -78,7 +78,7 @@ export async function listOrganizations(payload: Payload): Promise<OrganizationE
   })
   return docs.flatMap((o) =>
     usable(o.slug)
-      ? [{ id: String(o.id) as unknown as DefaultDocumentIDType, name: o.name, slug: o.slug }]
+      ? [{ id: relId(o.id) as DefaultDocumentIDType, name: o.name, slug: o.slug }]
       : [],
   )
 }
@@ -128,7 +128,7 @@ export async function readOrganizationChart(
       limit: 1,
       where: { and: [{ slug: { equals: yearSlug } }, published] },
     })
-    yearID = year.docs[0] ? String(year.docs[0].id) as unknown as DefaultDocumentIDType : null
+    yearID = year.docs[0] ? relId(year.docs[0].id) : null
     if (!yearID) return { name: org.name, slug: org.slug, terms: [] }
   }
 
@@ -141,7 +141,7 @@ export async function readOrganizationChart(
     where: { and: [published, { organization: { equals: org.id } }] },
   })
   const officeNames = new Map(
-    offices.docs.map((o) => [String(o.id) as unknown as DefaultDocumentIDType, o.name]),
+    offices.docs.map((o) => [relId(o.id) as DefaultDocumentIDType, o.name]),
   )
   if (!officeNames.size) return { name: org.name, slug: org.slug, terms: [] }
 
@@ -289,7 +289,7 @@ export async function readOffice(
   )
   const terms = people.docs.flatMap((p) => {
     const picId = relId(p.profilePicture)
-    const pic = picId ? pictureById.get(picId) : undefined
+    const pic = picId ? pictureById.get(String(picId)) : undefined
     const profilePicture = pic
       ? { url: pic.url ?? null, alt: pic.alt ?? null }
       : null
