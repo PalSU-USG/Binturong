@@ -11,6 +11,8 @@ import { inviteGoogleStaff } from './inviteGoogleStaff'
 import {
   createAccounts,
   deleteAccounts,
+  invalidateAccountAfterChange,
+  invalidateAccountAfterDelete,
   protectAccountChange,
   protectAccountDelete,
   protectAccountOperation,
@@ -68,6 +70,8 @@ export const Users: CollectionConfig = {
     beforeOperation: [protectAccountOperation],
     beforeChange: [protectAccountChange],
     beforeDelete: [protectAccountDelete],
+    afterChange: [invalidateAccountAfterChange],
+    afterDelete: [invalidateAccountAfterDelete],
     beforeLogin: [requireActiveLogin],
   },
   fields: [

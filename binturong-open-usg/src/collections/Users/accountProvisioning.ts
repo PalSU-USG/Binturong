@@ -1,6 +1,8 @@
 import { sql } from '@payloadcms/db-postgres'
 import { APIError, type PayloadRequest } from 'payload'
 
+import { invalidateActiveAccount } from '@/access/activeAccount'
+
 const provisioning = new WeakSet<PayloadRequest>()
 
 export function isAccountProvisioning(req: PayloadRequest): boolean {
@@ -35,6 +37,7 @@ export async function withAccountProvisioning<T>(
     return await action()
   } finally {
     provisioning.delete(req)
+    invalidateActiveAccount(req)
   }
 }
 
@@ -59,6 +62,7 @@ export async function withFirstAccountProvisioning<T>(
       return await action()
     } finally {
       provisioning.delete(req)
+      invalidateActiveAccount(req)
     }
   }
   await lockAccounts(req)
@@ -70,6 +74,7 @@ export async function withFirstAccountProvisioning<T>(
     return await action()
   } finally {
     provisioning.delete(req)
+    invalidateActiveAccount(req)
   }
 }
 
@@ -111,11 +116,13 @@ export async function lockAccounts(req: PayloadRequest): Promise<void> {
     const entry = db.sessions?.[transactionID] as { session?: unknown } | undefined
     const session = entry?.session ?? entry
     if (db.connection && session && typeof session === 'object') {
-      await db.connection.collection('account_locks').updateOne(
-        { _id: 'provisioning' },
-        { $set: { lockedAt: new Date() } },
-        { upsert: true, session },
-      )
+      await db.connection
+        .collection('account_locks')
+        .updateOne(
+          { _id: 'provisioning' },
+          { $set: { lockedAt: new Date() } },
+          { upsert: true, session },
+        )
     }
   } catch {
     // See prototype note above: never fail the operation on lock-touch errors here.

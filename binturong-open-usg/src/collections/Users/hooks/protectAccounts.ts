@@ -2,6 +2,8 @@ import {
   APIError,
   type Access,
   type AccessResult,
+  type CollectionAfterChangeHook,
+  type CollectionAfterDeleteHook,
   type CollectionBeforeChangeHook,
   type CollectionBeforeDeleteHook,
   type CollectionBeforeLoginHook,
@@ -9,7 +11,7 @@ import {
   type PayloadRequest,
 } from 'payload'
 
-import { getActiveAccount } from '@/access/activeAccount'
+import { getActiveAccount, invalidateActiveAccount } from '@/access/activeAccount'
 import { canManageRole, hasRole } from '@/access/roles'
 import type { User } from '@/payload-types'
 import { isAccountProvisioning, lockAccounts } from '../accountProvisioning'
@@ -163,6 +165,18 @@ export const protectAccountDelete: CollectionBeforeDeleteHook = async ({ id, req
   await lockAccounts(req)
   const target = await req.payload.findByID({ collection: 'users', id, req, overrideAccess: true })
   await protectLastSuperAdmin(req, target)
+}
+
+// A written account may be the signed-in actor; drop the per-request memo
+// so later checks in this request re-read role/disabled after the write.
+export const invalidateAccountAfterChange: CollectionAfterChangeHook<User> = ({ doc, req }) => {
+  invalidateActiveAccount(req)
+  return doc
+}
+
+export const invalidateAccountAfterDelete: CollectionAfterDeleteHook = ({ doc, req }) => {
+  invalidateActiveAccount(req)
+  return doc
 }
 
 export const requireActiveLogin: CollectionBeforeLoginHook<User> = ({ user }) => {
