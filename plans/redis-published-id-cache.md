@@ -8,10 +8,14 @@ evidence-gated. Full decision record: ADR 0002 (to be written with code).
 
 ## Task isolation
 
-- Base commit: `b6cf007` (docs(plans): add production demo content removal plan)
+- Base commit: `b5c3a1c` (`private/marc3` tip) — branch rebased onto
+  marc3 on 2026-12-11 at owner direction ("marc3 branch only") so PR #4
+  (`aceday/Binturong-Private#4`, base `marc3`) carries only the Redis
+  commits. Original dev-line base was `b6cf007`; pre-rebase tip preserved
+  locally as `backup/feature-redis-pre-marc3` (`079f169`).
 - Branch/worktree: `aceday/feature-redis` at
   `/home/mac/orca/workspaces/Binturong/feature-redis`
-- This is the task implementation worktree. No integration/push authorised.
+- This is the task implementation worktree.
 
 ## Settled decisions (grilled 2026-12-11, user confirmed)
 
@@ -87,12 +91,24 @@ Latency recorded, not gating (local wall-clock is noise).
   `transitionDomainRecord` post-commit purge verified by inspection +
   symmetry with the exercised scheduled path, not via a full official
   transition (sealed-storage stack unavailable here).
-- Commits: `34da72f` feat; `4e807b9` docs (ADR 0002 + checkpoint);
-  `d2035a1` fix (review blocker D1, below); `33abce4` feat (Vercel
-  Marketplace KV env fallback + wire tests, 21 passed); `2c41d37` docs;
-  `2d24d93` feat (lone `REDIS_URL` support: https→REST candidate,
-  redis(s)→TCP adapter via ioredis; focused suite 26 passed). This
-  update is committed separately as docs.
+- Commits (rebased onto marc3): `d06378a` feat; `1b46376` docs;
+  `90891c1` fix (review blocker D1, below); `15935b4` docs; `add0fa7`
+  feat (Vercel Marketplace KV env fallback); `9ef5818` docs; `c2a1ed4`
+  feat (lone `REDIS_URL` support: https→REST candidate, redis(s)→TCP
+  adapter via ioredis); `ccc72fd` docs; this update follows as docs.
+  Pre-rebase equivalents: `34da72f`…`079f169` at the backup ref above.
+  One cherry-pick conflict resolved (`transitionDomainRecord`): marc3
+  has no `revalidatePublicLayout` call, so only the purge lines were
+  kept — no marc2-line behaviour imported.
+- Verified on marc3 base: disposable DB recreated fresh from marc3
+  migrations, then renamed to marc3's adopted tables
+  (`latest_updates`/`topics`/`general_activities`/`student_services` +
+  `*_id` columns; marc3 migrations still create the old names).
+  Focused suite 26 passed; search-index 12 passed — note the
+  pre-existing collider test failed twice on the fresh DB
+  (sequence-alignment assertion) and passes on both clean marc3 and
+  this branch once sequences advanced; cache is disabled in that
+  suite. `tsc` + strict eslint clean.
 - Independent review (base `b6cf007..HEAD`): first pass found blocker D1 —
   the adapter passed `{signal}` as a Redis command argument (SDK spreads
   extra args into the command), so prod reads would never hit; fail-open
@@ -105,9 +121,17 @@ Latency recorded, not gating (local wall-clock is noise).
 - Dirty files: none (`node_modules`, `.env.test` ignored; reviewer probes
   only under `/tmp/opencode/`).
 
+## Push state
+
+- Pushed to `private` (`aceday/Binturong-Private`) as
+  `aceday/feature-redis` (original base `b6cf007`, verified by
+  `ls-remote`). The marc3-rebased history replaces it via
+  force-with-lease, updating PR #4 (base `marc3`) to the Redis-only
+  diff (15 files vs marc3). `origin` (`PalSU-USG/Binturong`) untouched.
+
 ## Next action
 
-Stop here: integration/push/deploy are separate, not authorised by this
+Stop here: integration/deploy are separate, not authorised by this
 task. Owner enablement when ready (owner prefers Vercel Redis,
 2026-12-11): install the Vercel Marketplace **Upstash for Redis**
 integration on the `pal-su-usg/binturong` project, create/select a DB
