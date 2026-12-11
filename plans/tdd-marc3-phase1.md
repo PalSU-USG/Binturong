@@ -152,3 +152,65 @@ The six further gaps below remain out of scope.
   → obscure mongoose failure (owner decision: validate at resolve?).
 - Cache env: uppercase `HTTPS://` REDIS_URL falls to TCP path.
 - Vercel auto-select ignores `MONGODB_URL`-only envs (design ambiguity).
+
+## Six-bug fix addendum (worker, local branch `aceday/tdd-marc3`, no push)
+
+All six gaps above are fixed; commits on top of `9bfbf6f`:
+`2899c99` (bug 1), `4633e89` (bug 6), `da4723e` (bugs 4+5),
+`fc21f2b` (bug 3), `596d58a` (bug 2), `586b9d3` (audit flag on `da4723e`).
+`src/payload-types.ts` is unchanged across the range (no flip churn).
+
+1. **populateAuthors Mongo malformed id** — RED: new spec in
+   `populate-authors-batch.int.spec.ts` failed with the modelled mongoose
+   cast error on id `123` (whole read threw). GREEN: filter the batched
+   lookup to 24-hex ObjectId strings (same admission pattern as
+   `activeAccount`/`publicationRevision`); spec 3/3. The restored type
+   gate flagged an implicit-any param in the filter; annotated in `596d58a`.
+2. **Dual-flavour payload-types** — RED: `tsc --noEmit` on clean tree =
+   332 errors, **all** in `tests/`+`scripts/` (0 in src); build tsc = 0.
+   Transient Postgres regeneration gave full=43/build=0, so no single
+   generated flavour can typecheck both PG and Mongo suites. GREEN:
+   exclude `tests`/`scripts` from default `tsconfig.json` (matches the
+   existing build gate), add explicit `@` alias in both vitest configs
+   (tsconfig-paths no longer applies to excluded test importers — proven
+   by a failing then passing focused run), and gate Payload
+   `typescript.autoGenerate` to Mongo mode so Postgres boots stop flipping
+   committed Mongo types (explicit `generate:types` still works).
+   Deliberate regeneration was **not** used. Both literal documented
+   commands exit 0; PG-booting int specs and the Mongo suite both left
+   `git status` clean.
+3. **dev-wrapper Postgres branch** — RED probe (fake `next` on PATH):
+   inherited `PAYLOAD_DB=mongodb` reached the child while the log said
+   Postgres. GREEN: `delete env.PAYLOAD_DB` in the Postgres branch; probe
+   then shows `<unset>`, `--mongodb`/`--atlas`/bad-flag exits unchanged.
+   No permanent spec: the seam is process spawn (PATH lookup for `next`
+   is not portable to the owner's Windows shell); probe recorded here.
+4. **Vercel MONGODB_URL-only auto-select** — RED: new dev-mode-selection
+   case resolved `postgres`, expected `mongoose`. GREEN: recognise
+   `MONGODB_URL` alongside `MONGODB_URI`/`MONGO_URI` in `computeMode`;
+   dev-mode-selection 7/7.
+5. **Garbage Mongo URIs** — RED: `resolveMongoConfig` returned
+   `'not-a-url'` raw instead of throwing (both Atlas and local scope).
+   GREEN: scheme/parse validation (multi-host URIs pass on shape);
+   unusable configured values hit the existing clear startup error and
+   local scope no longer silently falls back past them. db-mode-resolution
+   6/6 including `586b9d3` multi-host pin (probe: multi-host accepted
+   unchanged, `mongodb://not a url` and `postgres://x` throw clearly).
+   Prettier: the long added line is wrapped; the file still flags only a
+   pre-existing hunk that is also dirty at `9bfbf6f`.
+6. **Cache env scheme case** — RED: uppercase `HTTPS://` REDIS_URL was
+   accepted as TCP (no partly-configured throw). GREEN: case-insensitive
+   `^https?://` match in `resolveConfig`; focused cases pass.
+
+Regressions: focused int batch (populate-authors, db-mode-resolution,
+dev-mode-selection, search-published-ids-cache, search-cache-error-scrub,
+active-account-memo, mongo-pool) = **58/58**. Mongo suite = **17/17**
+(5 files). Both typechecks exit 0 (literal `npm exec -- tsc --noEmit`
+and `-p tsconfig.build.json`; tsbuildinfo removed after). ESLint
+`--max-warnings=0` on all touched files exit 0. Full int at HEAD:
+783 passed / 11 failed / 38 skipped, plus 5 storage suites failing the
+dedicated-bucket (45321) env assert — the identical 11 test names fail
+at base `9bfbf6f` (verified in a disposable worktree: 8 directly, 3 in
+the interrupted partial log) and the storage assert is env-only, so no
+regression was introduced; the shared test DB pollution behind several
+failures (e.g. 28 leftover super-admins) is pre-existing and untouched.
