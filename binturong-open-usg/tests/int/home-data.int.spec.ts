@@ -275,6 +275,16 @@ describe('homepage data', () => {
 
   describe('records', () => {
     it('lists_published_issuances_only_newest_first_reports_belong_to_transparency', async () => {
+      // Shared test DB: published rows left by other suites are dated after this
+      // suite's fixed NOW and would fill the global newest-5 ahead of these fixtures.
+      await payload.db.deleteMany({
+        collection: 'issuances',
+        where: { _status: { equals: 'published' } },
+      })
+      await payload.db.deleteMany({
+        collection: 'reports',
+        where: { _status: { equals: 'published' } },
+      })
       const file = await fx.file(org.id)
       const second = await fx.file(org.id)
       const old = await fx.issuance({
