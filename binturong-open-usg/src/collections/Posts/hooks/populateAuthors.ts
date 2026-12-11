@@ -5,7 +5,9 @@ import { isMongoMode } from '@/db/mode'
 export const populateAuthors: CollectionAfterReadHook = async ({ doc, req, req: { payload } }) => {
   doc.populatedAuthors = []
   const ids = (doc.authors ?? [])
-    .map((author) => (typeof author === 'object' ? author?.id : author))
+    .map((author: string | number | { id?: string | number | null } | null) =>
+      typeof author === 'object' ? author?.id : author,
+    )
     .filter(Boolean)
   if (!isMongoMode()) {
     for (const id of ids) {
