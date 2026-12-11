@@ -37,6 +37,7 @@ if (useMongo) {
     console.info('[dev-wrapper] MongoDB development mode (local replica set)')
   }
 } else {
+  delete env.PAYLOAD_DB
   console.info('[dev-wrapper] Postgres development mode (default)')
 }
 
