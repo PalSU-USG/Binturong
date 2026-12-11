@@ -12,7 +12,7 @@
     "build": "node scripts/dev-wrapper.mjs build",
     "build:mongodb": "node scripts/dev-wrapper.mjs build --mongodb",
     "vercel-build": "npm run payload -- migrate && npm run build",
-    "vercel-build:mongodb": "npm run build -- --mongodb --atlas",
+    "vercel-build:mongodb": "npm run build -- --mongodb --atlas && npm run mongo:indexes",
     "postbuild": "next-sitemap --config next-sitemap.config.cjs",
     "dev": "node scripts/dev-wrapper.mjs dev",
     "dev:mongodb": "node scripts/dev-wrapper.mjs dev --mongodb",
