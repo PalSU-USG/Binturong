@@ -149,11 +149,16 @@ Latency recorded, not gating (local wall-clock is noise).
 
 ## Next action
 
-Stop here: port commits are local-only until the owner says push.
-Then: push `aceday/feature-redis` to `private`, open PR to `marc3`,
-merge, and the `psu-binturong` Production deployment (already set to
-`npm run build:mongodb -- --atlas` with `PAYLOAD_DB`+`MONGODB_URI`)
-redeploys marc3 in Mongo mode against Atlas. Owner enablement when
+Stop here: port commits pushed to `private` and PR #5 opened to
+`marc3` (owner-directed "continue"). Vercel project `psu-binturong`
+Build Command set via API to `npm run build:mongodb -- --atlas`
+(owner-approved) and verified in preview deployment `dpl_DJPu15…`
+log (wrapper Atlas mode selected). Preview builds still fail:
+Preview env has no `MONGODB_URI` (`MongoParseError` on empty URL) —
+owner adds the Production `MONGODB_URI` value to Preview scope in
+the dashboard if green previews are wanted; the secret was never
+read into this session. Production (`PAYLOAD_DB=mongodb` +
+`MONGODB_URI`, both Production-scoped) is unaffected. Owner enablement when
 ready (owner prefers Vercel Redis,
 2026-12-11): install the Vercel Marketplace **Upstash for Redis**
 integration on the `pal-su-usg/binturong` project, create/select a DB
