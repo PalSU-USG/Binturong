@@ -23,10 +23,10 @@ import {
 export { latestPublicationVersion, positiveID } from './publicationRevision'
 
 export type PublicationProof = {
-  accountID: number
+  accountID: string
   collection: PublicationCollection
-  documentID: number
-  versionID: number
+  documentID: string
+  versionID: string
   versionHash: string
 }
 
@@ -100,9 +100,9 @@ async function preflightScheduledOfficialFiles(
   req.user = { ...user, collection: 'users' }
   await preflightOfficialPublication(req, {
     collection: input.collection,
-    documentID: input.documentID,
+    documentID: input.documentID as never,
     action: 'publish',
-    expected: { versionID: input.versionID, versionHash: input.versionHash },
+    expected: { versionID: input.versionID as never, versionHash: input.versionHash },
   })
 }
 
@@ -153,9 +153,12 @@ export const scheduledPublication: TaskHandler<'schedulePublish'> = async ({
       if (isDomainCollection(input.collection)) {
         await transitionDomainRecord(req, {
           collection: input.collection,
-          documentID: input.documentID,
+          documentID: input.documentID as never,
           action: input.type === 'publish' ? 'publish' : 'withdraw',
-          expected: { versionID: input.versionID, versionHash: input.versionHash },
+          expected: {
+            versionID: input.versionID as never,
+            versionHash: input.versionHash,
+          },
         })
       } else {
         const reviewed = await latestPublicationVersion(req, input.collection, input.documentID)

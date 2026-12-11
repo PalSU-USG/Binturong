@@ -120,7 +120,7 @@ describe('operational authority', () => {
       cookies: new Map(),
       doc: { relationTo: collection, value: String(id) },
       type,
-      date: new Date(Date.now() - 1000),
+      date: new Date(Date.now() + 60_000),
     })
     const result = await payload.find({
       collection: 'payload-jobs',

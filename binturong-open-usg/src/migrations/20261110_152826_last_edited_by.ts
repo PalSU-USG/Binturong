@@ -60,13 +60,14 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
-   ALTER TABLE "pages" DROP CONSTRAINT "pages_last_edited_by_id_users_id_fk";
+   -- Tables renamed by 20261202_* (constraint/index names kept legacy names).
+   ALTER TABLE "student_services" DROP CONSTRAINT "pages_last_edited_by_id_users_id_fk";
   
-  ALTER TABLE "_pages_v" DROP CONSTRAINT "_pages_v_version_last_edited_by_id_users_id_fk";
+  ALTER TABLE "_student_services_v" DROP CONSTRAINT "_pages_v_version_last_edited_by_id_users_id_fk";
   
-  ALTER TABLE "posts" DROP CONSTRAINT "posts_last_edited_by_id_users_id_fk";
+  ALTER TABLE "latest_updates" DROP CONSTRAINT "posts_last_edited_by_id_users_id_fk";
   
-  ALTER TABLE "_posts_v" DROP CONSTRAINT "_posts_v_version_last_edited_by_id_users_id_fk";
+  ALTER TABLE "_latest_updates_v" DROP CONSTRAINT "_posts_v_version_last_edited_by_id_users_id_fk";
   
   ALTER TABLE "organizations" DROP CONSTRAINT "organizations_last_edited_by_id_users_id_fk";
   
@@ -84,9 +85,9 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   
   ALTER TABLE "_people_v" DROP CONSTRAINT "_people_v_version_last_edited_by_id_users_id_fk";
   
-  ALTER TABLE "activities" DROP CONSTRAINT "activities_last_edited_by_id_users_id_fk";
+  ALTER TABLE "general_activities" DROP CONSTRAINT "activities_last_edited_by_id_users_id_fk";
   
-  ALTER TABLE "_activities_v" DROP CONSTRAINT "_activities_v_version_last_edited_by_id_users_id_fk";
+  ALTER TABLE "_general_activities_v" DROP CONSTRAINT "_activities_v_version_last_edited_by_id_users_id_fk";
   
   ALTER TABLE "issuances" DROP CONSTRAINT "issuances_last_edited_by_id_users_id_fk";
   
@@ -114,10 +115,10 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   DROP INDEX "_issuances_v_version_version_last_edited_by_idx";
   DROP INDEX "reports_last_edited_by_idx";
   DROP INDEX "_reports_v_version_version_last_edited_by_idx";
-  ALTER TABLE "pages" DROP COLUMN "last_edited_by_id";
-  ALTER TABLE "_pages_v" DROP COLUMN "version_last_edited_by_id";
-  ALTER TABLE "posts" DROP COLUMN "last_edited_by_id";
-  ALTER TABLE "_posts_v" DROP COLUMN "version_last_edited_by_id";
+  ALTER TABLE "student_services" DROP COLUMN "last_edited_by_id";
+  ALTER TABLE "_student_services_v" DROP COLUMN "version_last_edited_by_id";
+  ALTER TABLE "latest_updates" DROP COLUMN "last_edited_by_id";
+  ALTER TABLE "_latest_updates_v" DROP COLUMN "version_last_edited_by_id";
   ALTER TABLE "organizations" DROP COLUMN "last_edited_by_id";
   ALTER TABLE "_organizations_v" DROP COLUMN "version_last_edited_by_id";
   ALTER TABLE "academic_years" DROP COLUMN "last_edited_by_id";
@@ -126,8 +127,8 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   ALTER TABLE "_offices_v" DROP COLUMN "version_last_edited_by_id";
   ALTER TABLE "people" DROP COLUMN "last_edited_by_id";
   ALTER TABLE "_people_v" DROP COLUMN "version_last_edited_by_id";
-  ALTER TABLE "activities" DROP COLUMN "last_edited_by_id";
-  ALTER TABLE "_activities_v" DROP COLUMN "version_last_edited_by_id";
+  ALTER TABLE "general_activities" DROP COLUMN "last_edited_by_id";
+  ALTER TABLE "_general_activities_v" DROP COLUMN "version_last_edited_by_id";
   ALTER TABLE "issuances" DROP COLUMN "last_edited_by_id";
   ALTER TABLE "_issuances_v" DROP COLUMN "version_last_edited_by_id";
   ALTER TABLE "reports" DROP COLUMN "last_edited_by_id";

@@ -59,19 +59,18 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
           EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public GRANT ALL ON SEQUENCES TO %I', owner_name, role_name);
           EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public GRANT ALL ON FUNCTIONS TO %I', owner_name, role_name);
         END LOOP;
-        EXECUTE format('REVOKE ALL ON TABLE public.organizations, public._organizations_v,
-          public.academic_years, public._academic_years_v, public.offices, public._offices_v,
-          public.people, public.people_terms, public._people_v, public._people_v_version_terms,
-          public.activities, public._activities_v, public.documents, public.issuances,
-          public.issuances_rels, public._issuances_v, public._issuances_v_rels, public.reports,
-          public.reports_rels, public._reports_v, public._reports_v_rels FROM %I', role_name);
-        EXECUTE format('REVOKE ALL ON SEQUENCE public.organizations_id_seq, public._organizations_v_id_seq,
-          public.academic_years_id_seq, public._academic_years_v_id_seq, public.offices_id_seq,
-          public._offices_v_id_seq, public.people_id_seq, public._people_v_id_seq,
-          public._people_v_version_terms_id_seq, public.activities_id_seq, public._activities_v_id_seq,
-          public.documents_id_seq, public.issuances_id_seq, public.issuances_rels_id_seq,
-          public._issuances_v_id_seq, public._issuances_v_rels_id_seq, public.reports_id_seq,
-          public.reports_rels_id_seq, public._reports_v_id_seq, public._reports_v_rels_id_seq FROM %I', role_name);
+        -- Table names follow the 20261202_* renames (sequence names kept legacy names).
+        -- Re-apply the predecessor domain revokes under CURRENT (renamed) names.
+        -- Names are resolved against pg_class so pre-rename databases stay valid too.
+        FOR target IN SELECT relname FROM pg_class
+          WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p', 'S')
+            AND relname ~ '^_?(organizations|academic_years|offices|people|people_terms|general_activities|activities|documents|issuances|reports)(_|$)' LOOP
+          IF (SELECT relkind FROM pg_class WHERE relname = target AND relnamespace = 'public'::regnamespace) = 'S' THEN
+            EXECUTE format('REVOKE ALL ON SEQUENCE public.%I FROM %I', target, role_name);
+          ELSE
+            EXECUTE format('REVOKE ALL ON TABLE public.%I FROM %I', target, role_name);
+          END IF;
+        END LOOP;
       END LOOP;
     END $$;
   `)

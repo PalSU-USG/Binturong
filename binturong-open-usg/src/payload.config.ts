@@ -1,3 +1,4 @@
+import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import sharp from 'sharp'
 import path from 'path'
@@ -35,6 +36,59 @@ import { assertPublishedIdSetCacheEnv } from './search/publishedIdSetCache'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+
+// Dual-database development modes (runtime-exclusive; restart to switch):
+// - PAYLOAD_DB=mongodb  -> MongoDB development mode (opt-in via dev:mongodb /
+//   build:mongodb scripts). URL: MONGODB_URI (Atlas SRV) wins, then MONGODB_URL,
+//   then MONGO_URI (the template name some Vercel preview envs carry), then —
+//   local scope only — the single-node replica set default.
+// - otherwise           -> Postgres development mode (default; Supabase Postgres).
+// Deployment exception: the Vercel build wrapper sets PAYLOAD_DB only for the
+// build process; serverless functions re-evaluate this file with project env.
+// So in a Vercel runtime (VERCEL_ENV set) with MONGODB_URI (or the preview
+// template's MONGO_URI) present and PAYLOAD_DB unset, MongoDB mode is
+// selected. Explicit PAYLOAD_DB always wins; local unset stays Postgres
+// (URI presence alone never flips local dev).
+const payloadDB = process.env.PAYLOAD_DB?.trim().toLowerCase()
+const mongoMode =
+  payloadDB === 'mongodb' ||
+  (payloadDB !== 'postgres' &&
+    Boolean(process.env.VERCEL_ENV) &&
+    Boolean(process.env.MONGODB_URI?.trim() || process.env.MONGO_URI?.trim()))
+// MONGODB_SCOPE=local forces the local replica set even when MONGODB_URI is set
+// (dev:mongodb defaults to local; Atlas requires an explicit scope change).
+const mongoScopeLocal = process.env.MONGODB_SCOPE?.trim().toLowerCase() === 'local'
+// Atlas SRV URIs often carry no database path; mongoose would default to `test`.
+// Inject the prototype database name into the path when it is missing.
+const withDatabase = (raw: string | undefined): string | undefined => {
+  if (!raw) return raw
+  try {
+    const u = new URL(raw)
+    if (!u.pathname || u.pathname === '/') u.pathname = '/binturong_mongo_proto'
+    return u.toString()
+  } catch {
+    return raw
+  }
+}
+const mongoURL = mongoMode
+  ? mongoScopeLocal
+    ? // Local scope: honor an explicit MONGODB_URL (tests point it at the
+      // throwaway test database); otherwise the seeded prototype database.
+      withDatabase(process.env.MONGODB_URL) ||
+      'mongodb://127.0.0.1:27017/binturong_mongo_proto?replicaSet=rs0'
+    : withDatabase(process.env.MONGODB_URI || process.env.MONGODB_URL || process.env.MONGO_URI)
+  : undefined
+if (mongoMode && !mongoURL)
+  throw new Error(
+    'MongoDB mode is selected but no MongoDB connection string is set; set MONGODB_URI (Atlas), MONGODB_URL, or MONGO_URI',
+  )
+if (mongoMode) {
+  console.info(
+    mongoScopeLocal
+      ? '[dev-mode] MongoDB development mode (local replica set) — one process, one database.'
+      : '[dev-mode] MongoDB development mode (MONGODB_URI/MONGODB_URL) — one process, one database.',
+  )
+}
 
 const draftCollections: string[] = ['pages', 'posts', ...domainCollections]
 /** Lists of drafts collections open with "All | Not live yet | Live" links and their counts. */
@@ -120,10 +174,16 @@ export default buildConfig({
   },
   // This config helps us configure global or default features that the other editors can inherit
   editor: defaultLexical,
-  db: postgresAdapter({
-    push: false,
-    pool: databasePool(),
-  }),
+  // Adapter selected once at process start (see mongoMode above).
+  db: mongoMode
+    ? mongooseAdapter({
+        url: mongoURL ?? '',
+        connectOptions: { serverSelectionTimeoutMS: 30000, socketTimeoutMS: 60000 },
+      })
+    : postgresAdapter({
+        push: false,
+        pool: databasePool(),
+      }),
   folders: {
     collectionOverrides: [
       ({ collection }) => ({
@@ -214,7 +274,8 @@ export default buildConfig({
   tasks[0].inputSchema?.push(
     ...['accountID', 'documentID', 'versionID', 'appliedVersionID'].map((name) => ({
       name,
-      type: 'number' as const,
+      // Dual-mode: numeric in Postgres mode (legacy int4 semantics), text in Mongo mode.
+      type: (mongoMode ? 'text' : 'number') as never,
     })),
     ...['collection', 'versionHash', 'appliedVersionHash', 'timezone'].map((name) => ({
       name,

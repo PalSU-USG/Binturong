@@ -97,7 +97,7 @@ describe('search page states', () => {
     expect(past).toContain('href="/search?q=abc"')
     const none = render('abc', 'all', { hits: [], totalDocs: 0, totalPages: 0, page: 1 })
     expect(none).toContain('No results for')
-    expect(none).toContain('href="/posts"')
+    expect(none).toContain('href="/archives"')
   })
 })
 

@@ -430,10 +430,11 @@ describe('editorial authority', () => {
         }),
       ).rejects.toMatchObject({ status: 403 })
     } finally {
+      // Media delete requires publisher+ (publishContent); clean up as publisher.
       await payload.delete({
         collection: 'media',
         id: media.id,
-        user: actor('editor'),
+        user: actor('publisher'),
         overrideAccess: false,
       })
     }

@@ -1,5 +1,5 @@
 import { cache } from 'react'
-import type { CollectionSlug, Payload, Where } from 'payload'
+import type { CollectionSlug, DefaultDocumentIDType, Payload, Where } from 'payload'
 
 import type { Activity, Issuance, Report } from '@/payload-types'
 import { isRecent } from '@/search/params'
@@ -24,7 +24,7 @@ import {
 export type RecordRowData = {
   key: string
   collection: FileOwner | 'activities'
-  id: number
+  id: DefaultDocumentIDType
   typeLabel: string
   identifier: string | null
   citation?: string
@@ -53,9 +53,10 @@ export type RecordList = {
 const published: Where = { _status: { equals: 'published' } }
 const MAX_SLUG = 200
 
-const relationID = (value: unknown): number | null => {
+const relationID = (value: unknown): string | null => {
   const id = value && typeof value === 'object' ? (value as { id?: unknown }).id : value
-  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null
+  if (typeof id === 'string' && id) return id
+  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? String(id) : null
 }
 const ids = (...values: unknown[]) => values.flatMap((value) => relationID(value) ?? [])
 const usableSlug = (slug: unknown): slug is string =>
@@ -73,10 +74,12 @@ const base = { overrideAccess: false, draft: false, depth: 0 } as const
 async function publishedFields(
   payload: Payload,
   collection: CollectionSlug,
-  ids: number[],
+  ids: string[],
   select: Record<string, true>,
-): Promise<Map<number, Record<string, unknown>>> {
-  const unique = [...new Set(ids)]
+): Promise<Map<string, Record<string, unknown>>> {
+  const unique = [...new Set(ids)].map((id) =>
+    process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb' ? id : Number(id),
+  )
   if (!unique.length) return new Map()
   const { docs } = await payload.find({
     collection,
@@ -87,7 +90,7 @@ async function publishedFields(
   })
   return new Map(
     docs.map((doc) => [
-      Number((doc as { id: number }).id),
+      String((doc as { id: string | number }).id),
       doc as unknown as Record<string, unknown>,
     ]),
   )
@@ -233,7 +236,7 @@ const order = (a: ListedRow & { collection: string }, b: ListedRow & { collectio
   // Same order as the database sort: newest first, empty dates first, then id descending.
   const at = a.publishedAt ? Date.parse(a.publishedAt) : Infinity
   const bt = b.publishedAt ? Date.parse(b.publishedAt) : Infinity
-  return bt - at || b.collection.localeCompare(a.collection) || b.id - a.id
+  return bt - at || b.collection.localeCompare(a.collection) || String(b.id).localeCompare(String(a.id))
 }
 
 export async function listRecords(
@@ -292,7 +295,7 @@ async function toRows(
     items.flatMap((i) => (i.collection === 'issuances' ? ids(i.academicYear) : [])),
     { label: true },
   )
-  const files = new Map<FileOwner, Map<number, number>>()
+  const files = new Map<FileOwner, Map<DefaultDocumentIDType, DefaultDocumentIDType>>()
   for (const collection of ['issuances', 'reports'] as const) {
     const ids = items.filter((i) => i.collection === collection).map((i) => i.id)
     try {
@@ -308,7 +311,7 @@ async function toRows(
   }
   return items.map((item) => {
     const isIssuance = item.collection === 'issuances'
-    const documentID = files.get(item.collection)?.get(item.id)
+    const documentID = files.get(item.collection)?.get(item.id as DefaultDocumentIDType)
     const typeLabel = isIssuance ? issuanceLabel(item.type) : reportLabel(item.type)
     const raw = (isIssuance ? item.documentNumber : item.reportingPeriod)?.trim() || null
     const cited =
@@ -316,12 +319,12 @@ async function toRows(
       citation({
         typeLabel,
         documentNumber: raw,
-        seriesLabel: textOf(years.get(relationID(item.academicYear) ?? 0), 'label'),
+        seriesLabel: textOf(years.get(relationID(item.academicYear) ?? ''), 'label'),
       })
     return {
       key: `${item.collection}-${item.id}`,
       collection: item.collection,
-      id: item.id,
+      id: String(item.id) as unknown as DefaultDocumentIDType,
       typeLabel,
       identifier: raw,
       citation: cited || undefined,
@@ -331,7 +334,7 @@ async function toRows(
       sourceDateLabel: isIssuance ? 'Issued' : 'Period ends',
       publishedAt: item.publishedAt ?? null,
       recent: isRecent(item.publishedAt, now),
-      organization: textOf(orgs.get(relationID(item.organization) ?? 0), 'name'),
+      organization: textOf(orgs.get(relationID(item.organization) ?? ''), 'name'),
       location: null,
       time: null,
       fileHref: documentID ? `/api/documents/${documentID}/file` : null,
@@ -367,7 +370,7 @@ async function activityRows(
   return docs.map((doc): RecordRowData => ({
     key: `activities-${doc.id}`,
     collection: 'activities',
-    id: doc.id,
+    id: String(doc.id) as unknown as DefaultDocumentIDType,
     typeLabel: 'Activity',
     identifier: null,
     title: doc.title,
@@ -376,7 +379,7 @@ async function activityRows(
     sourceDateLabel: 'Date',
     publishedAt: doc.publishedAt ?? null,
     recent: isRecent(doc.publishedAt, now),
-    organization: textOf(orgs.get(relationID(doc.organization) ?? 0), 'name'),
+    organization: textOf(orgs.get(relationID(doc.organization) ?? ''), 'name'),
     location: doc.location?.trim() || null,
     time: doc.time?.trim() || null,
     fileHref: null,
@@ -439,7 +442,7 @@ export async function listActivities(
 export type RelatedRecord = { title: string; href: string; typeLabel: string }
 export type PublicRecord = {
   collection: FileOwner
-  id: number
+  id: DefaultDocumentIDType
   slug: string
   title: string
   typeLabel: string
@@ -522,7 +525,7 @@ export const readPublicRecord = cache(async function readPublicRecord(
     publishedFields(
       payload,
       'offices',
-      officeIDs.flatMap((id) => id ?? []),
+      officeIDs.flatMap((id) => (id === null ? [] : [String(id)])),
       { name: true, slug: true },
     ),
     publishedFields(payload, 'academic-years', ids(doc.academicYear), {
@@ -536,7 +539,7 @@ export const readPublicRecord = cache(async function readPublicRecord(
   const report = doc as Report
   return {
     collection,
-    id: doc.id,
+    id: String(doc.id) as unknown as DefaultDocumentIDType,
     slug: doc.slug,
     title: doc.title,
     typeLabel: isIssuance ? issuanceLabel(doc.type) : reportLabel(doc.type),
@@ -550,21 +553,21 @@ export const readPublicRecord = cache(async function readPublicRecord(
     periodEndDate: isIssuance ? null : (report.periodEndDate ?? null),
     sourceVersionLabel: isIssuance ? null : report.sourceVersionLabel?.trim() || null,
     summary,
-    organization: textOf(orgs.get(relationID(doc.organization) ?? 0), 'name'),
+    organization: textOf(orgs.get(relationID(doc.organization) ?? ''), 'name'),
     offices: officeIDs.flatMap((id) => {
-      const row = offices.get(id ?? 0)
+      const row = id === null ? undefined : offices.get(String(id))
       const name = textOf(row, 'name')
       return name && usableSlug(row?.slug)
         ? [{ name, href: `/government/offices/${encodeURIComponent(row.slug as string)}` }]
         : []
     }),
-    academicYear: textOf(years.get(relationID(doc.academicYear) ?? 0), 'label'),
+    academicYear: textOf(years.get(relationID(doc.academicYear) ?? ''), 'label'),
     related,
   }
 })
 
 export type PublicActivity = {
-  id: number
+  id: DefaultDocumentIDType
   slug: string
   title: string
   eventDate: string
@@ -598,14 +601,14 @@ export const readPublicActivity = cache(async function readPublicActivity(
     resolveRichTextLinks(payload, doc.description),
   ])
   return {
-    id: doc.id,
+    id: String(doc.id) as unknown as DefaultDocumentIDType,
     slug: doc.slug,
     title: doc.title,
     eventDate: doc.eventDate,
     time: doc.time?.trim() || null,
     location: doc.location?.trim() || null,
-    organization: textOf(orgs.get(relationID(doc.organization) ?? 0), 'name'),
-    academicYear: textOf(years.get(relationID(doc.academicYear) ?? 0), 'label'),
+    organization: textOf(orgs.get(relationID(doc.organization) ?? ''), 'name'),
+    academicYear: textOf(years.get(relationID(doc.academicYear) ?? ''), 'label'),
     description,
     publishedAt: doc.publishedAt ?? null,
     updatedAt: doc.updatedAt ?? null,

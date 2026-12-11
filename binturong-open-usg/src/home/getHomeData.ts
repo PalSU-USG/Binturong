@@ -133,7 +133,7 @@ async function readPosts(payload: Payload, now: Date): Promise<HomeEntry[]> {
   return docs.flatMap((doc) => {
     if (!usableSlug(doc.slug)) return []
     const category = (doc.categories ?? []).find(
-      (c): c is Exclude<typeof c, number> => typeof c === 'object' && c !== null,
+      (c): c is Exclude<typeof c, number | string> => typeof c === 'object' && c !== null,
     )
     const media =
       doc.heroImage && typeof doc.heroImage === 'object' ? doc.heroImage : null

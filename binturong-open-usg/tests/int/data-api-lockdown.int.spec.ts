@@ -33,7 +33,7 @@ describe('Supabase Data API lockdown', () => {
       try {
         for (const statement of [
           'select * from users',
-          "insert into categories (title) values ('Denied')",
+          "insert into topics (title) values ('Denied')",
         ]) {
           await client.query('begin')
           try {

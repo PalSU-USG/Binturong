@@ -96,6 +96,33 @@ Latency recorded, not gating (local wall-clock is noise).
   feat (Vercel Marketplace KV env fallback); `9ef5818` docs; `c2a1ed4`
   feat (lone `REDIS_URL` support: https→REST candidate, redis(s)→TCP
   adapter via ioredis); `ccc72fd` docs; this update follows as docs.
+- MongoDB prod port (2026-12-11, owner chose "port Mongo mode onto
+  marc3"): cherry-picked `e4239f0` (prototype) + `611bb68` (dual-mode
+  squash) from `private/db-mongodb` onto the merged marc3 base — zero
+  conflicts — plus adaptation commit `3939601` (wrapper form for
+  `build:mongodb`, direct `mongodb`/`pg` deps, dual-mode
+  `PublishedIdSet` ids). Verified: `test:mongodb` 11 passed;
+  `build:mongodb` local-scope build exit 0;
+  `build:mongodb -- --atlas` with `MONGODB_URI` pointed at the local
+  replica exit 0 (Atlas plumbing proven; the real prod URI exists only
+  in Vercel Production env, untouched); Postgres focused +
+  dev-mode-selection 30 passed; build-gate `tsc -p tsconfig.build.json`
+  clean; full `tsc` 334 errors = db-mongodb's known PG-era test/script
+  errors (8 outside tests, 7 in ported scripts); eslint 0 errors /
+  42 warnings all in verbatim-ported files, core files strict-clean.
+  Committed `payload-types` stay Mongo-flavoured (Postgres int tests
+  regenerate the working tree to numeric ids — reverted before
+  committing). PR #4 merged to marc3 as `2cc8ff6` before this port.
+  Follow-up `6c1fbad`: Preview env carries `MONGO_URI` instead of
+  `MONGODB_URI`, which made Atlas-mode builds fail with a cryptic
+  `Invalid scheme` parse error on an empty URL. Config now accepts
+  `MONGO_URI` as the last Atlas candidate (build + Vercel runtime
+  auto-select) and throws a clear error when no connection string
+  exists. Verified: dev-mode-selection 6 passed, MONGO_URI-only
+  atlas-form build exit 0. Vercel `psu-binturong` Build Command was
+  set via API to `npm run build:mongodb -- --atlas` (owner-approved)
+  and verified in deployment logs; Preview green now depends only on
+  the Preview `MONGO_URI` value being a valid Atlas URI.
   Pre-rebase equivalents: `34da72f`…`079f169` at the backup ref above.
   One cherry-pick conflict resolved (`transitionDomainRecord`): marc3
   has no `revalidatePublicLayout` call, so only the purge lines were
@@ -131,8 +158,17 @@ Latency recorded, not gating (local wall-clock is noise).
 
 ## Next action
 
-Stop here: integration/deploy are separate, not authorised by this
-task. Owner enablement when ready (owner prefers Vercel Redis,
+Stop here: port commits pushed to `private` and PR #5 opened to
+`marc3` (owner-directed "continue"). Vercel project `psu-binturong`
+Build Command set via API to `npm run build:mongodb -- --atlas`
+(owner-approved) and verified in preview deployment `dpl_DJPu15…`
+log (wrapper Atlas mode selected). Preview builds still fail:
+Preview env has no `MONGODB_URI` (`MongoParseError` on empty URL) —
+owner adds the Production `MONGODB_URI` value to Preview scope in
+the dashboard if green previews are wanted; the secret was never
+read into this session. Production (`PAYLOAD_DB=mongodb` +
+`MONGODB_URI`, both Production-scoped) is unaffected. Owner enablement when
+ready (owner prefers Vercel Redis,
 2026-12-11): install the Vercel Marketplace **Upstash for Redis**
 integration on the `pal-su-usg/binturong` project, create/select a DB
 (single region matching the Vercel project region, free tier fine; a

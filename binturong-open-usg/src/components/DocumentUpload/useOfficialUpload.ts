@@ -61,7 +61,7 @@ export function useOfficialUpload(apiRoute: string) {
     reset()
   }
 
-  async function finalizeSession(documentID: number) {
+  async function finalizeSession(documentID: string | number) {
     setStatus('verifying')
     setError('')
     const response = await fetch(`${apiRoute}/documents/${documentID}/finalize`, {
@@ -149,8 +149,18 @@ export function useOfficialUpload(apiRoute: string) {
       )
       return null
     }
-    const orgID = Number(organizationID)
-    if (!Number.isInteger(orgID) || orgID < 1) {
+    if (!organizationID) {
+      setError('Choose an organization for this official document.')
+      return null
+    }
+    const orgID: string | number =
+      typeof organizationID === 'string' && /^[0-9a-fA-F]{24}$/.test(organizationID)
+        ? organizationID
+        : Number(organizationID)
+    if (
+      !(typeof orgID === 'string' && orgID) &&
+      !(typeof orgID === 'number' && Number.isInteger(orgID) && orgID >= 1)
+    ) {
       setError('Choose an organization for this official document.')
       return null
     }
@@ -171,7 +181,13 @@ export function useOfficialUpload(apiRoute: string) {
             title: title.trim(),
             organization: orgID,
             originalFilename: file.name,
-            ...(previousVersionID ? { previousVersion: Number(previousVersionID) } : {}),
+            ...(previousVersionID
+              ? {
+                  previousVersion: /^[0-9a-fA-F]{24}$/.test(previousVersionID)
+                    ? previousVersionID
+                    : Number(previousVersionID),
+                }
+              : {}),
             requestId,
           }),
         })

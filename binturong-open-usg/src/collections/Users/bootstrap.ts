@@ -22,6 +22,7 @@ export async function createFirstSuperAdmin(
       `Use a password of at least ${firstAccountMinPasswordLength} characters`,
       400,
     )
+  // Mode-aware counting lives in withFirstAccountProvisioning.
   return withFirstAccountProvisioning(req, () =>
     req.payload.create({
       collection: 'users',

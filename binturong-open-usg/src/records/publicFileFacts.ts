@@ -1,4 +1,4 @@
-import type { Payload } from 'payload'
+import type { DefaultDocumentIDType, Payload } from 'payload'
 
 /**
  * The only privileged (`overrideAccess: true`) reads in the public record pages. Documents are
@@ -11,7 +11,7 @@ import type { Payload } from 'payload'
 export type FileOwner = 'issuances' | 'reports'
 
 export type PublicFile = {
-  id: number
+  id: DefaultDocumentIDType
   filename: string
   size: number | null
   sha256: string | null
@@ -32,13 +32,17 @@ export type PublicFileFacts = {
 const EMPTY = (): PublicFileFacts => ({ main: null, attachments: [], versions: [] })
 const MAX_CHAIN = 50
 
-const relationID = (value: unknown): number | null => {
+const relationID = (value: unknown): DefaultDocumentIDType | null => {
   const id = value && typeof value === 'object' ? (value as { id?: unknown }).id : value
-  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null
+  if (typeof id === 'string' && id)
+    return id as unknown as DefaultDocumentIDType
+  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0
+    ? (id as unknown as DefaultDocumentIDType)
+    : null
 }
 
 type DocFacts = {
-  id: number
+  id: DefaultDocumentIDType
   originalFilename?: string | null
   size?: number | null
   sha256?: string | null
@@ -47,7 +51,11 @@ type DocFacts = {
 }
 
 /** Published records only: the record is read as an anonymous visitor, never with `overrideAccess`. */
-async function readPublishedReferences(payload: Payload, collection: FileOwner, ids: number[]) {
+async function readPublishedReferences(
+  payload: Payload,
+  collection: FileOwner,
+  ids: (string | number)[],
+) {
   if (!ids.length) return []
   const { docs } = await payload.find({
     collection,
@@ -65,7 +73,10 @@ async function readPublishedReferences(payload: Payload, collection: FileOwner, 
   }))
 }
 
-async function readReadyDocuments(payload: Payload, ids: number[]): Promise<Map<number, DocFacts>> {
+async function readReadyDocuments(
+  payload: Payload,
+  ids: DefaultDocumentIDType[],
+): Promise<Map<string, DocFacts>> {
   if (!ids.length) return new Map()
   const { docs } = await payload.find({
     collection: 'documents',
@@ -81,7 +92,7 @@ async function readReadyDocuments(payload: Payload, ids: number[]): Promise<Map<
     },
     where: { and: [{ id: { in: ids } }, { state: { equals: 'ready' } }] },
   })
-  return new Map(docs.map((doc) => [doc.id, doc]))
+  return new Map(docs.map((doc) => [String(doc.id), doc as unknown as DocFacts]))
 }
 
 const toFile = (doc: DocFacts): PublicFile => ({
@@ -94,17 +105,20 @@ const toFile = (doc: DocFacts): PublicFile => ({
 /** Facts for a currently published record's main file, attachments and published version history. */
 export async function readPublicFileFacts(
   payload: Payload,
-  record: { collection: FileOwner; id: number },
+  record: { collection: FileOwner; id: string | number },
 ): Promise<PublicFileFacts> {
   const [published] = await readPublishedReferences(payload, record.collection, [record.id])
   if (!published) return EMPTY()
   const ids = [published.main, ...published.attachments].flatMap((id) => id ?? [])
-  const ready = await readReadyDocuments(payload, ids)
-  const mainDoc = published.main ? ready.get(published.main) : undefined
+  const ready = await readReadyDocuments(
+    payload,
+    ids as unknown as DefaultDocumentIDType[],
+  )
+  const mainDoc = published.main ? ready.get(String(published.main)) : undefined
   const facts: PublicFileFacts = {
     main: mainDoc ? toFile(mainDoc) : null,
     attachments: published.attachments.flatMap((id) => {
-      const doc = ready.get(id)
+      const doc = ready.get(String(id))
       return doc ? [toFile(doc)] : []
     }),
     versions: [],
@@ -116,7 +130,7 @@ export async function readPublicFileFacts(
 /** Walks `previousVersion`; an older file counts only if a published revision of this record used it. */
 async function readPublishedVersions(
   payload: Payload,
-  record: { collection: FileOwner; id: number },
+  record: { collection: FileOwner; id: string | number },
   current: DocFacts,
 ): Promise<PublicFileVersion[]> {
   const { docs: revisions } = await payload.findVersions({
@@ -136,7 +150,7 @@ async function readPublishedVersions(
   for (let doc = current; chain.length < MAX_CHAIN;) {
     const previous = relationID(doc.previousVersion)
     if (!previous || chain.some((c) => c.id === previous)) break
-    const found = (await readReadyDocuments(payload, [previous])).get(previous)
+    const found = (await readReadyDocuments(payload, [previous])).get(String(previous))
     if (!found) break
     chain.push(found)
     doc = found
@@ -156,13 +170,19 @@ async function readPublishedVersions(
 export async function readReadyMainDocuments(
   payload: Payload,
   collection: FileOwner,
-  recordIDs: number[],
-): Promise<Map<number, number>> {
+  recordIDs: (string | number)[],
+): Promise<Map<DefaultDocumentIDType, DefaultDocumentIDType>> {
   const ids = [...new Set(recordIDs.flatMap((id) => relationID(id) ?? []))]
   const published = await readPublishedReferences(payload, collection, ids)
   const ready = await readReadyDocuments(
     payload,
-    published.flatMap((p) => p.main ?? []),
+    published.flatMap((p) => (p.main === null ? [] : [p.main])),
   )
-  return new Map(published.flatMap((p) => (p.main && ready.has(p.main) ? [[p.id, p.main]] : [])))
+  return new Map<DefaultDocumentIDType, DefaultDocumentIDType>(
+    published.flatMap((p) =>
+      p.main !== null && ready.has(String(p.main))
+        ? [[p.id, p.main] as const]
+        : [],
+    ),
+  )
 }

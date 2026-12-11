@@ -7,7 +7,15 @@ import {
   type BeginDocumentUploadInput,
 } from './documentUploads'
 
-export function parseDocumentRouteID(rawId: unknown): number {
+export function parseDocumentRouteID(
+  rawId: unknown,
+): import('payload').DefaultDocumentIDType {
+  if (process.env.PAYLOAD_DB?.trim().toLowerCase() === 'mongodb') {
+    if (typeof rawId !== 'string' || !serialID(rawId)) {
+      throw new APIError('Choose a valid official document', 400)
+    }
+    return rawId as unknown as import('payload').DefaultDocumentIDType
+  }
   if (typeof rawId !== 'string' || !/^[1-9]\d*$/.test(rawId)) {
     throw new APIError('Choose a valid official document', 400)
   }
@@ -15,7 +23,7 @@ export function parseDocumentRouteID(rawId: unknown): number {
   if (!serialID(id)) {
     throw new APIError('Choose a valid official document', 400)
   }
-  return id
+  return id as unknown as import('payload').DefaultDocumentIDType
 }
 
 export function documentEndpoints(): Endpoint[] {
@@ -46,7 +54,11 @@ export function documentEndpoints(): Endpoint[] {
     {
       path: '/:id/file',
       method: 'get',
-      handler: (req) => downloadDocument(req, parseDocumentRouteID(req.routeParams?.id)),
+      handler: (req) =>
+        downloadDocument(
+          req,
+          parseDocumentRouteID(req.routeParams?.id) as never,
+        ),
     },
   ]
 }
