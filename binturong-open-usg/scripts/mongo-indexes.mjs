@@ -16,60 +16,75 @@
 import { MongoClient } from 'mongodb'
 import { pathToFileURL } from 'node:url'
 
-const PUBLISHED_SORT = { _status: 1, publishedAt: -1, _id: -1 }
+// Payload's Mongo adapter appends a -createdAt fallback sort to any sort
+// whose fields are not unique, so every sort-serving compound ends with
+// createdAt:-1 to match the shape the adapter actually runs.
+const PUBLISHED_SORT = { _status: 1, publishedAt: -1, _id: -1, createdAt: -1 }
+const publishedTail = { publishedAt: -1, _id: -1, createdAt: -1 }
 
 export const INDEX_PLAN = [
   // Records and public listings sort by publishedAt under a status filter.
   { collection: 'latest_updates', keys: PUBLISHED_SORT },
-  { collection: 'latest_updates', keys: { publishedAt: -1, _id: -1 } },
+  { collection: 'latest_updates', keys: publishedTail },
   { collection: 'student_services', keys: PUBLISHED_SORT },
-  { collection: 'student_services', keys: { publishedAt: -1, _id: -1 } },
-  { collection: 'general_activities', keys: { _status: 1, eventDate: 1, _id: 1 } },
+  { collection: 'student_services', keys: publishedTail },
+  { collection: 'general_activities', keys: { _status: 1, eventDate: 1, _id: 1, createdAt: -1 } },
   {
     collection: 'general_activities',
-    keys: { _status: 1, academicYear: 1, eventDate: -1, _id: -1 },
+    keys: { _status: 1, academicYear: 1, eventDate: -1, _id: -1, createdAt: -1 },
   },
   { collection: 'general_activities', keys: PUBLISHED_SORT },
   // Issuances/reports also list with no second filter: the scoped compounds
   // below cannot serve that sort, so the generic published sort is needed.
   { collection: 'issuances', keys: PUBLISHED_SORT },
-  { collection: 'issuances', keys: { _status: 1, academicYear: 1, publishedAt: -1, _id: -1 } },
-  { collection: 'issuances', keys: { _status: 1, organization: 1, publishedAt: -1, _id: -1 } },
-  { collection: 'issuances', keys: { _status: 1, type: 1, publishedAt: -1, _id: -1 } },
+  {
+    collection: 'issuances',
+    keys: { _status: 1, academicYear: 1, ...publishedTail },
+  },
+  {
+    collection: 'issuances',
+    keys: { _status: 1, organization: 1, ...publishedTail },
+  },
+  { collection: 'issuances', keys: { _status: 1, type: 1, ...publishedTail } },
   { collection: 'reports', keys: PUBLISHED_SORT },
-  { collection: 'reports', keys: { _status: 1, academicYear: 1, publishedAt: -1, _id: -1 } },
-  { collection: 'reports', keys: { _status: 1, type: 1, publishedAt: -1, _id: -1 } },
-  { collection: 'reports', keys: { _status: 1, organization: 1, publishedAt: -1, _id: -1 } },
+  { collection: 'reports', keys: { _status: 1, academicYear: 1, ...publishedTail } },
+  { collection: 'reports', keys: { _status: 1, type: 1, ...publishedTail } },
+  { collection: 'reports', keys: { _status: 1, organization: 1, ...publishedTail } },
   // Government and people listings sort by name under status/scope filters.
-  { collection: 'peoples', keys: { _status: 1, name: 1 } },
-  { collection: 'peoples', keys: { _status: 1, 'terms.office': 1, name: 1 } },
-  { collection: 'offices', keys: { _status: 1, organization: 1, name: 1 } },
-  { collection: 'offices', keys: { _status: 1, parent: 1, name: 1 } },
-  { collection: 'offices', keys: { _status: 1, branch: 1, name: 1 } },
-  { collection: 'organizations', keys: { _status: 1, name: 1 } },
-  { collection: 'organizations', keys: { _status: 1, kind: 1, name: 1 } },
+  { collection: 'peoples', keys: { _status: 1, name: 1, createdAt: -1 } },
+  { collection: 'peoples', keys: { _status: 1, 'terms.office': 1, name: 1, createdAt: -1 } },
+  { collection: 'offices', keys: { _status: 1, organization: 1, name: 1, createdAt: -1 } },
+  { collection: 'offices', keys: { _status: 1, parent: 1, name: 1, createdAt: -1 } },
+  // Branch scope queries take the adapter default (-createdAt) sort.
+  { collection: 'offices', keys: { _status: 1, branch: 1, createdAt: -1 } },
+  { collection: 'organizations', keys: { _status: 1, name: 1, createdAt: -1 } },
+  { collection: 'organizations', keys: { _status: 1, kind: 1, name: 1, createdAt: -1 } },
   // listAcademicYears sorts -startDate, -label: both directions must match.
-  { collection: 'academic-years', keys: { _status: 1, startDate: -1, label: -1 } },
+  { collection: 'academic-years', keys: { _status: 1, startDate: -1, label: -1, createdAt: -1 } },
   // Search access and result ordering both key off the polymorphic doc.
   { collection: 'searches', keys: { 'doc.relationTo': 1, 'doc.value': 1 } },
-  { collection: 'searches', keys: { 'doc.relationTo': 1, sortAt: -1, _id: -1 } },
-  { collection: 'searches', keys: { sortAt: -1, _id: -1 } },
-  { collection: 'searches', keys: { publishedAt: -1, _id: -1 } },
+  { collection: 'searches', keys: { 'doc.relationTo': 1, sortAt: -1, _id: -1, createdAt: -1 } },
+  { collection: 'searches', keys: { sortAt: -1, _id: -1, createdAt: -1 } },
+  { collection: 'searches', keys: { publishedAt: -1, _id: -1, createdAt: -1 } },
   // Document cleanup and dashboard filters.
-  { collection: 'documents', keys: { state: 1, updatedAt: -1 } },
+  { collection: 'documents', keys: { state: 1, updatedAt: -1, createdAt: -1 } },
   { collection: 'documents', keys: { uploadActor: 1, state: 1, uploadExpiresAt: 1 } },
-  // Admin draft/version lookups always scope by parent then recency.
+  // Admin draft/version lookups scope by parent, then [-updatedAt, -createdAt].
+  // (Mongoose pluralizes "_people_versions" to itself, unlike "people".)
   ...[
     '_latest_updates_versions',
     '_student_services_versions',
     '_general_activities_versions',
     '_issuances_versions',
     '_reports_versions',
-    '_peoples_versions',
+    '_people_versions',
     '_offices_versions',
     '_organizations_versions',
     '_academic-years_versions',
-  ].map((collection) => ({ collection, keys: { parent: 1, updatedAt: -1, _id: -1 } })),
+  ].map((collection) => ({
+    collection,
+    keys: { parent: 1, updatedAt: -1, createdAt: -1, _id: -1 },
+  })),
 ]
 
 const SLUG_COLLECTIONS = [
