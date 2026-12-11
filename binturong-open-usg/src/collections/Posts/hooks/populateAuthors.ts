@@ -1,19 +1,43 @@
 import type { CollectionAfterReadHook } from 'payload'
+
+import { isMongoMode } from '@/db/mode'
+
 export const populateAuthors: CollectionAfterReadHook = async ({ doc, req, req: { payload } }) => {
   doc.populatedAuthors = []
-  for (const author of doc.authors ?? []) {
-    const id = typeof author === 'object' ? author?.id : author
-    if (!id) continue
-    // Public author names are the only privileged user projection.
-    const authorDoc = await payload.findByID({
-      id,
-      collection: 'users',
-      overrideAccess: true,
-      depth: 0,
-      select: { name: true },
-      disableErrors: true,
-      req,
-    })
+  const ids = (doc.authors ?? [])
+    .map((author) => (typeof author === 'object' ? author?.id : author))
+    .filter(Boolean)
+  if (!isMongoMode()) {
+    for (const id of ids) {
+      // Public author names are the only privileged user projection.
+      const authorDoc = await payload.findByID({
+        id,
+        collection: 'users',
+        overrideAccess: true,
+        depth: 0,
+        select: { name: true },
+        disableErrors: true,
+        req,
+      })
+      if (authorDoc) doc.populatedAuthors.push({ id: authorDoc.id, name: authorDoc.name })
+    }
+    return doc
+  }
+  if (ids.length === 0) return doc
+  // One batched lookup instead of a sequential findByID per author.
+  const uniqueIds = [...new Set(ids)]
+  const { docs } = await payload.find({
+    collection: 'users',
+    where: { id: { in: uniqueIds } },
+    limit: uniqueIds.length,
+    depth: 0,
+    overrideAccess: true,
+    select: { name: true },
+    req,
+  })
+  const byId = new Map(docs.map((authorDoc) => [String(authorDoc.id), authorDoc]))
+  for (const id of ids) {
+    const authorDoc = byId.get(String(id))
     if (authorDoc) doc.populatedAuthors.push({ id: authorDoc.id, name: authorDoc.name })
   }
   return doc
