@@ -96,6 +96,24 @@ Latency recorded, not gating (local wall-clock is noise).
   feat (Vercel Marketplace KV env fallback); `9ef5818` docs; `c2a1ed4`
   feat (lone `REDIS_URL` support: https→REST candidate, redis(s)→TCP
   adapter via ioredis); `ccc72fd` docs; this update follows as docs.
+- MongoDB prod port (2026-12-11, owner chose "port Mongo mode onto
+  marc3"): cherry-picked `e4239f0` (prototype) + `611bb68` (dual-mode
+  squash) from `private/db-mongodb` onto the merged marc3 base — zero
+  conflicts — plus adaptation commit `3939601` (wrapper form for
+  `build:mongodb`, direct `mongodb`/`pg` deps, dual-mode
+  `PublishedIdSet` ids). Verified: `test:mongodb` 11 passed;
+  `build:mongodb` local-scope build exit 0;
+  `build:mongodb -- --atlas` with `MONGODB_URI` pointed at the local
+  replica exit 0 (Atlas plumbing proven; the real prod URI exists only
+  in Vercel Production env, untouched); Postgres focused +
+  dev-mode-selection 30 passed; build-gate `tsc -p tsconfig.build.json`
+  clean; full `tsc` 334 errors = db-mongodb's known PG-era test/script
+  errors (8 outside tests, 7 in ported scripts); eslint 0 errors /
+  42 warnings all in verbatim-ported files, core files strict-clean.
+  Committed `payload-types` stay Mongo-flavoured (Postgres int tests
+  regenerate the working tree to numeric ids — reverted before
+  committing). PR #4 merged to marc3 as `2cc8ff6` before this port;
+  port commits are local-only until pushed.
   Pre-rebase equivalents: `34da72f`…`079f169` at the backup ref above.
   One cherry-pick conflict resolved (`transitionDomainRecord`): marc3
   has no `revalidatePublicLayout` call, so only the purge lines were
@@ -131,8 +149,12 @@ Latency recorded, not gating (local wall-clock is noise).
 
 ## Next action
 
-Stop here: integration/deploy are separate, not authorised by this
-task. Owner enablement when ready (owner prefers Vercel Redis,
+Stop here: port commits are local-only until the owner says push.
+Then: push `aceday/feature-redis` to `private`, open PR to `marc3`,
+merge, and the `psu-binturong` Production deployment (already set to
+`npm run build:mongodb -- --atlas` with `PAYLOAD_DB`+`MONGODB_URI`)
+redeploys marc3 in Mongo mode against Atlas. Owner enablement when
+ready (owner prefers Vercel Redis,
 2026-12-11): install the Vercel Marketplace **Upstash for Redis**
 integration on the `pal-su-usg/binturong` project, create/select a DB
 (single region matching the Vercel project region, free tier fine; a
