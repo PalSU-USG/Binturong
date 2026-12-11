@@ -15,7 +15,8 @@ declare. Postgres mode executes none of the new paths.
   (`src/db/mode.ts`), `c8d2e22` per-request account memo + invalidation,
   `72981ef` batched `populateAuthors`, `f6f532e` index provisioner script,
   `d1a45f4` index-plan optimizer corrections, `fa19875` populateAuthors
-  build-gate typing.
+  build-gate typing, `3bcae24` adapter fallback-sort index corrections,
+  `ea6db06` memo keyed by user id.
 - Handoff overlay preserved as `stash@{0}` ("handoff b5c3a1c overlay over
   marc3 f6f532e 2026-12-11"): the pre-session working tree was exactly
   `b5c3a1c` layered over marc3 HEAD; no unique edits existed (empty diff
@@ -45,18 +46,46 @@ declare. Postgres mode executes none of the new paths.
   are IXSCAN with no SORT stage. RED before `d1a45f4`: academic-years
   plan contained a SORT stage (label direction mismatch).
 
+## Independent review (b5c3a1c..b1f13a4)
+
+Memo/batch/mode helper: approve. Index provisioner: BLOCK, three
+confirmed defects, all fixed in `3bcae24`:
+- versions index missed the real `[-updatedAt, -createdAt]` sort;
+- every sort compound missed Payload's appended `-createdAt` fallback
+  sort (`db-mongodb/dist/queries/buildSortParam.js`);
+- `_peoples_versions` does not exist; the physical name is
+  `_people_versions`.
+Memo latent fragility (user id swap mid-request) fixed in `ea6db06`;
+tests now also pin Users hook registration and the `select:{name:true}`
+author-privacy boundary.
+
 ## Verification (2026-12-11, this checkout)
 
-- `npm run test:mongodb` — 15 passed (rerun; first run one transient
-  `IX lock` failure in boot spec, passed alone and on the full rerun).
-- Focused int: memo 5 + populate-authors 2 + dev-mode-selection 6 = 13 passed.
+- `npm run test:mongodb` — 15 passed on the final commits (earlier run
+  had one transient `IX lock` boot flake, green on rerun).
+- Focused int after fixes: memo 7 + populate-authors 2 + dev-mode 6 = 15 passed.
 - `tsc -p tsconfig.build.json --noEmit` clean (after `fa19875`).
 - ESLint + Prettier clean on touched files.
+- `npm run build:mongodb` (local scope, `.env.test` loaded) exit 0.
+- Full Postgres suite on a fresh disposable DB (45323 container,
+  Supabase roles + storage env provided): 769 passed; every failure was
+  environmental (missing Supabase roles, storage bucket env, stale jobs
+  on a reused DB). After providing them the affected files pass:
+  official-publication 19/19, document-storage-live 2/2,
+  document-uploads 7/7, document-delivery 6/6, and the storage-gated
+  runs of the other two files in that 5-file batch.
+  A final single full rerun was interrupted by the owner; no code
+  failure is known outstanding.
+
+## Push state
+
+Not pushed. `refs/remotes/origin/marc3` is `b5c3a1c`; local marc3 is a
+clean fast-forward ahead of it (no divergence, no force needed). Push
+only on owner direction.
 
 ## Next action
 
 Owner: dry-run the provisioner against Atlas
 (`MONGODB_URI=... node scripts/mongo-indexes.mjs --dry-run` from
 `binturong-open-usg/`), clean any reported duplicate slugs, then run
-without `--dry-run`. Push marc3 only when the owner says so (local branch
-is ahead of `origin/marc3` and not pushed by this task).
+without `--dry-run`. Say the word to push marc3.
