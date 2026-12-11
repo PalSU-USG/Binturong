@@ -4,7 +4,7 @@ import Link from 'next/link'
 import React from 'react'
 
 import { Button } from '@/components/ui/button'
-import { ADVANCED_SEARCH_PATH, type SearchType } from './params'
+import { ADVANCED_SEARCH_PATH, buildSearchQueryParams, type SearchType } from './params'
 
 /**
  * Links from quick Search to Advanced search. Server `href` already carries any submitted query;
@@ -21,9 +21,7 @@ export const AdvancedSearchLink: React.FC<{
     const input = document.getElementById('search') as HTMLInputElement | null
     if (!input) return
     const liveQuery = input.value.trim()
-    const params = new URLSearchParams()
-    if (liveQuery) params.set('q', liveQuery)
-    if (type !== 'all') params.set('type', type)
+    const params = buildSearchQueryParams({ q: liveQuery, type })
     const nextHref = params.toString()
       ? `${ADVANCED_SEARCH_PATH}?${params.toString()}`
       : ADVANCED_SEARCH_PATH

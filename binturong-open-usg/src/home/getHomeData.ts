@@ -1,6 +1,7 @@
 import type { Payload, Where } from 'payload'
 
 import { findSection, resolveNavigation, type NavItem } from '@/Header/resolveNavigation'
+import { isMissingNextCacheStore } from '@/hooks/revalidatePublicContent'
 import { getCachedGlobal } from '@/utilities/getGlobals'
 import { listRecords, listUpcomingActivities, type RecordRowData } from '@/records/recordQueries'
 import { parseRecordFilters } from '@/records/recordFilters'
@@ -220,7 +221,7 @@ async function readNavigation(payload: Payload) {
   try {
     header = await getCachedGlobal('header', 1)()
   } catch (error) {
-    if (!(error instanceof Error && /incrementalCache missing/i.test(error.message))) throw error
+    if (!isMissingNextCacheStore(error)) throw error
     header = await payload.findGlobal({ slug: 'header', ...base, depth: 1 })
   }
   const items = resolveNavigation(header)

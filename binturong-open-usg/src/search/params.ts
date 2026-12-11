@@ -77,6 +77,20 @@ export function parseSearchParams(raw: {
   }
 }
 
+/** Query params for the q/type pair carried between quick and advanced search; empty q and `type: 'all'` are omitted. */
+export function buildSearchQueryParams({
+  q,
+  type,
+}: {
+  q?: string | null
+  type: SearchType
+}): URLSearchParams {
+  const params = new URLSearchParams()
+  if (q) params.set('q', q)
+  if (type !== 'all') params.set('type', type)
+  return params
+}
+
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
 
 function isLeapYear(year: number): boolean {

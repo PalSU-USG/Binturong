@@ -1,6 +1,6 @@
 import { revalidatePath, revalidateTag } from 'next/cache'
 
-const isMissingNextCacheStore = (error: unknown): boolean =>
+export const isMissingNextCacheStore = (error: unknown): boolean =>
   error instanceof Error &&
   /static generation store missing|incrementalCache missing/i.test(error.message)
 

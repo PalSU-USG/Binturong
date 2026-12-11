@@ -6,7 +6,11 @@ import React from 'react'
 import { PlainPage } from '@/components/PlainPage'
 import { AdvancedSearchForm } from '@/search/AdvancedSearchForm'
 import { SearchResults } from '@/search/SearchResults'
-import { ADVANCED_SEARCH_PATH, parseAdvancedSearchParams } from '@/search/params'
+import {
+  ADVANCED_SEARCH_PATH,
+  buildSearchQueryParams,
+  parseAdvancedSearchParams,
+} from '@/search/params'
 import { runAdvancedSearch } from '@/search/query'
 
 type Args = {
@@ -25,9 +29,7 @@ export default async function Page({ searchParams: searchParamsPromise }: Args) 
       ? null
       : await runAdvancedSearch(await getPayload({ config: configPromise }), params)
 
-  const backParams = new URLSearchParams()
-  if (q) backParams.set('q', q)
-  if (type !== 'all') backParams.set('type', type)
+  const backParams = buildSearchQueryParams({ q, type })
   const backToSearchHref = backParams.toString() ? `/search?${backParams.toString()}` : '/search'
 
   return (

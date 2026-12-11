@@ -10,7 +10,7 @@ test('parseArgs rejects missing, conflicting, or unknown flags', () => {
   assert.throws(() => parseArgs([]), /--on or --off/)
   assert.throws(() => parseArgs(['--on', '--off', '--env', 'preview']), /only one/)
   assert.throws(() => parseArgs(['--on', '--env', 'staging']), /preview or production/)
-  assert.throws(() => parseArgs(['--on', '--env', 'preview', '--bogus']), /Unknown argument/)
+  assert.throws(() => parseArgs(['--on', '--env', 'preview', '--bogus']), /Unknown option/)
   assert.throws(
     () => parseArgs(['--on', '--env', 'preview', '--url', 'http://localhost:3000']),
     /https:/,

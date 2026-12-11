@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parseArgs as parseUtilArgs } from 'node:util'
 
 const DEFAULT_URLS = {
   production: 'https://binturong-xi.vercel.app',
@@ -27,50 +28,34 @@ Safety options:
 `
 
 export function parseArgs(argv) {
-  const opts = {
-    action: null,
-    env: null,
-    apply: false,
-    confirmProduction: false,
-    skipVerify: false,
-    url: null,
-    help: false,
-  }
+  const { values } = parseUtilArgs({
+    args: argv,
+    options: {
+      on: { type: 'boolean' },
+      off: { type: 'boolean' },
+      env: { type: 'string' },
+      url: { type: 'string' },
+      apply: { type: 'boolean' },
+      'confirm-production': { type: 'boolean' },
+      'skip-verify': { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' },
+    },
+    strict: true,
+    allowPositionals: false,
+  })
 
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i]
-    if (arg === '--help' || arg === '-h') {
-      opts.help = true
-    } else if (arg === '--on') {
-      if (opts.action && opts.action !== 'on') throw new Error('Specify only one of --on or --off')
-      opts.action = 'on'
-    } else if (arg === '--off') {
-      if (opts.action && opts.action !== 'off') throw new Error('Specify only one of --on or --off')
-      opts.action = 'off'
-    } else if (arg === '--env') {
-      const value = argv[++i]
-      if (!value) throw new Error('Missing value for --env (use preview or production)')
-      opts.env = value
-    } else if (arg.startsWith('--env=')) {
-      opts.env = arg.slice('--env='.length)
-    } else if (arg === '--url') {
-      const value = argv[++i]
-      if (!value) throw new Error('Missing value for --url')
-      opts.url = value
-    } else if (arg.startsWith('--url=')) {
-      opts.url = arg.slice('--url='.length)
-    } else if (arg === '--apply') {
-      opts.apply = true
-    } else if (arg === '--confirm-production') {
-      opts.confirmProduction = true
-    } else if (arg === '--skip-verify') {
-      opts.skipVerify = true
-    } else {
-      throw new Error(`Unknown argument: ${arg}`)
-    }
+  const opts = {
+    action: values.on && values.off ? 'conflict' : values.on ? 'on' : values.off ? 'off' : null,
+    env: values.env ?? null,
+    apply: values.apply ?? false,
+    confirmProduction: values['confirm-production'] ?? false,
+    skipVerify: values['skip-verify'] ?? false,
+    url: values.url ?? null,
+    help: values.help ?? false,
   }
 
   if (opts.help) return opts
+  if (opts.action === 'conflict') throw new Error('Specify only one of --on or --off')
   if (!opts.action) throw new Error('Missing required flag: --on or --off')
   if (opts.env !== 'preview' && opts.env !== 'production') {
     throw new Error('Missing or invalid --env (must be preview or production)')

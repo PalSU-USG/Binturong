@@ -1,8 +1,7 @@
 const title = 'Site maintenance'
 
-// Standalone 503 page aligned with binturong-open-usg/src/app/(frontend)/tokens.css:
-// Official USG palette (#F6931E orange authority band with #000000 text, #70430C deep brown
-// nav/footer band with #FFFFFF text, #FFC61A gold accent, 0.25rem radius) in both light and dark.
+// Standalone 503 page using the tokens.css palette in light and dark, so it renders
+// without the app CSS pipeline.
 const page = `<!doctype html>
 <html lang="en">
 <head>
