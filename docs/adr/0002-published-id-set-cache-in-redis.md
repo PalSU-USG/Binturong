@@ -33,8 +33,11 @@ used as the search access gate. Redis is only its storage.
   (direct Upstash), falling back to `KV_REST_API_URL` + `KV_REST_API_TOKEN`
   — the names the Vercel Marketplace integration sets (verified against
   Upstash's Vercel docs, 2026-12-11). Preferred provisioning is the Vercel
-  Marketplace path (owner decision); the TCP URLs it also sets
-  (`KV_URL`/`REDIS_URL`) are intentionally unread — REST only.
+  Marketplace path (owner decision). A lone `REDIS_URL`/`KV_URL` is a
+  third accepted form (owner's env exposed only `REDIS_URL`): `https://`
+  counts as the REST url (token still required), `redis://`/`rediss://`
+  uses a TCP adapter (`ioredis`, lazy per-instance socket, bounded
+  retries). A complete REST pair always wins over the TCP form.
 - Fail open: miss, Redis error/timeout (2s abort per command), or malformed
   value ⇒ compute the sets from Postgres as before; cached data is validated
   (`parsePublishedIdSet`) and a valid all-empty entry is not a miss.

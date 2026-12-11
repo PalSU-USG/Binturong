@@ -89,8 +89,10 @@ Latency recorded, not gating (local wall-clock is noise).
   transition (sealed-storage stack unavailable here).
 - Commits: `34da72f` feat; `4e807b9` docs (ADR 0002 + checkpoint);
   `d2035a1` fix (review blocker D1, below); `33abce4` feat (Vercel
-  Marketplace KV env fallback + wire tests, 21 passed). This update is
-  committed separately as docs.
+  Marketplace KV env fallback + wire tests, 21 passed); `2c41d37` docs;
+  `2d24d93` feat (lone `REDIS_URL` support: https→REST candidate,
+  redis(s)→TCP adapter via ioredis; focused suite 26 passed). This
+  update is committed separately as docs.
 - Independent review (base `b6cf007..HEAD`): first pass found blocker D1 —
   the adapter passed `{signal}` as a Redis command argument (SDK spreads
   extra args into the command), so prod reads would never hit; fail-open
