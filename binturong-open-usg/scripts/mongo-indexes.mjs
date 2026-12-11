@@ -1,0 +1,181 @@
+// MongoDB index provisioner for this app's Atlas/local collections.
+//
+// Payload's Mongo adapter builds config-declared indexes asynchronously
+// (autoIndex) and never drops stale ones, so indexes that queries need
+// but field config does not declare must be created explicitly. This
+// script is the explicit step: idempotent, safe to re-run, and it
+// reports duplicate slugs instead of failing obscurely when a unique
+// slug index cannot build over existing duplicate data.
+//
+// Usage (server-only env, never commit a real URI):
+//   MONGODB_URI=mongodb+srv://... node scripts/mongo-indexes.mjs
+//   MONGODB_URI=... node scripts/mongo-indexes.mjs --dry-run
+// URI candidates in order: MONGODB_URI, MONGODB_URL, MONGO_URI.
+// The database is taken from MONGODB_DB, else the URI path, else the
+// prototype default used by payload.config.ts.
+import { MongoClient } from 'mongodb'
+import { pathToFileURL } from 'node:url'
+
+const PUBLISHED_SORT = { _status: 1, publishedAt: -1, _id: -1 }
+
+export const INDEX_PLAN = [
+  // Records and public listings sort by publishedAt under a status filter.
+  { collection: 'latest_updates', keys: PUBLISHED_SORT },
+  { collection: 'latest_updates', keys: { publishedAt: -1, _id: -1 } },
+  { collection: 'student_services', keys: PUBLISHED_SORT },
+  { collection: 'student_services', keys: { publishedAt: -1, _id: -1 } },
+  { collection: 'general_activities', keys: { _status: 1, eventDate: 1, _id: 1 } },
+  {
+    collection: 'general_activities',
+    keys: { _status: 1, academicYear: 1, eventDate: -1, _id: -1 },
+  },
+  { collection: 'general_activities', keys: PUBLISHED_SORT },
+  { collection: 'issuances', keys: { _status: 1, academicYear: 1, publishedAt: -1, _id: -1 } },
+  { collection: 'issuances', keys: { _status: 1, organization: 1, publishedAt: -1, _id: -1 } },
+  { collection: 'reports', keys: { _status: 1, academicYear: 1, publishedAt: -1, _id: -1 } },
+  { collection: 'reports', keys: { _status: 1, type: 1, publishedAt: -1, _id: -1 } },
+  { collection: 'reports', keys: { _status: 1, organization: 1, publishedAt: -1, _id: -1 } },
+  // Government and people listings sort by name under status/scope filters.
+  { collection: 'peoples', keys: { _status: 1, name: 1 } },
+  { collection: 'peoples', keys: { _status: 1, 'terms.office': 1, name: 1 } },
+  { collection: 'offices', keys: { _status: 1, organization: 1, name: 1 } },
+  { collection: 'offices', keys: { _status: 1, parent: 1, name: 1 } },
+  { collection: 'organizations', keys: { _status: 1, name: 1 } },
+  { collection: 'organizations', keys: { _status: 1, kind: 1, name: 1 } },
+  { collection: 'academic-years', keys: { _status: 1, startDate: -1, label: 1 } },
+  // Search access and result ordering both key off the polymorphic doc.
+  { collection: 'searches', keys: { 'doc.relationTo': 1, 'doc.value': 1 } },
+  { collection: 'searches', keys: { 'doc.relationTo': 1, sortAt: -1, _id: -1 } },
+  { collection: 'searches', keys: { publishedAt: -1, _id: -1 } },
+  // Document cleanup and dashboard filters.
+  { collection: 'documents', keys: { state: 1, updatedAt: -1 } },
+  { collection: 'documents', keys: { uploadActor: 1, state: 1, uploadExpiresAt: 1 } },
+  // Admin draft/version lookups always scope by parent then recency.
+  ...[
+    '_latest_updates_versions',
+    '_student_services_versions',
+    '_general_activities_versions',
+    '_issuances_versions',
+    '_reports_versions',
+    '_peoples_versions',
+    '_offices_versions',
+    '_organizations_versions',
+    '_academic-years_versions',
+  ].map((collection) => ({ collection, keys: { parent: 1, updatedAt: -1, _id: -1 } })),
+]
+
+const SLUG_COLLECTIONS = [
+  'latest_updates',
+  'student_services',
+  'general_activities',
+  'topics',
+  'issuances',
+  'reports',
+  'peoples',
+  'offices',
+  'organizations',
+  'academic-years',
+]
+
+const sameKeys = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+export async function findDuplicateSlugs(db) {
+  const names = new Set(
+    (await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name),
+  )
+  const duplicates = {}
+  for (const collection of SLUG_COLLECTIONS) {
+    if (!names.has(collection)) continue
+    const groups = await db
+      .collection(collection)
+      .aggregate([
+        { $match: { slug: { $exists: true, $ne: null } } },
+        { $group: { _id: '$slug', count: { $sum: 1 } } },
+        { $match: { count: { $gt: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 20 },
+      ])
+      .toArray()
+    if (groups.length > 0)
+      duplicates[collection] = groups.map((g) => ({ slug: g._id, count: g.count }))
+  }
+  return duplicates
+}
+
+export async function ensureMongoIndexes(db, { dryRun = false } = {}) {
+  const report = { dryRun, created: [], existing: [], skipped: [], duplicateSlugs: {} }
+  const names = new Set(
+    (await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name),
+  )
+  report.duplicateSlugs = await findDuplicateSlugs(db)
+
+  const plan = [...INDEX_PLAN]
+  for (const collection of SLUG_COLLECTIONS) {
+    // A unique slug index cannot build over existing duplicates, and the
+    // adapter's silent async failure is how those duplicates stayed hidden.
+    if (report.duplicateSlugs[collection]?.length)
+      report.skipped.push(`${collection}.slug (unique): duplicate slugs present`)
+    else plan.push({ collection, keys: { slug: 1 }, options: { unique: true, sparse: true } })
+  }
+
+  for (const { collection, keys, options } of plan) {
+    const label = `${collection} ${JSON.stringify(keys)}${options?.unique ? ' unique' : ''}`
+    if (!names.has(collection)) {
+      report.skipped.push(`${label}: collection missing`)
+      continue
+    }
+    const existing = await db.collection(collection).indexes()
+    if (existing.some((idx) => sameKeys(idx.key, keys))) {
+      report.existing.push(label)
+      continue
+    }
+    if (dryRun) {
+      report.created.push(`${label} (dry-run)`)
+      continue
+    }
+    try {
+      await db.collection(collection).createIndex(keys, options ?? {})
+      report.created.push(label)
+    } catch (error) {
+      if (error?.code === 85 || /IndexOptionsConflict|already exists/i.test(String(error?.message)))
+        report.skipped.push(`${label}: conflicting index exists`)
+      else throw error
+    }
+  }
+  return report
+}
+
+async function main() {
+  const dryRun = process.argv.includes('--dry-run')
+  const uri = process.env.MONGODB_URI || process.env.MONGODB_URL || process.env.MONGO_URI
+  if (!uri) {
+    console.error(
+      'mongo-indexes: set MONGODB_URI (Atlas), MONGODB_URL, or MONGO_URI. Refusing to guess a server.',
+    )
+    process.exit(2)
+  }
+  const client = new MongoClient(uri)
+  await client.connect()
+  try {
+    const fromUri = new URL(uri).pathname.replace(/^\//, '')
+    const db = client.db(
+      process.env.MONGODB_DB || (fromUri && fromUri !== 'test' ? fromUri : 'binturong_mongo_proto'),
+    )
+    const report = await ensureMongoIndexes(db, { dryRun })
+    console.log(`database: ${db.databaseName}${dryRun ? ' (dry-run, nothing written)' : ''}`)
+    for (const [collection, groups] of Object.entries(report.duplicateSlugs))
+      console.log(`duplicate slugs in ${collection}: ${JSON.stringify(groups)}`)
+    report.created.forEach((line) => console.log(`created: ${line}`))
+    report.existing.forEach((line) => console.log(`exists:  ${line}`))
+    report.skipped.forEach((line) => console.log(`skipped: ${line}`))
+    console.log(
+      `done: ${report.created.length} created/planned, ${report.existing.length} existing, ${report.skipped.length} skipped`,
+    )
+  } finally {
+    await client.close()
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await main()
+}
