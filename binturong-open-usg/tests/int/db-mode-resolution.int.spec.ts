@@ -22,6 +22,18 @@ describe('resolveMongoConfig blank URI handling', () => {
     expect(new URL(mongoURL!).pathname).toBe('/binturong_mongo_proto')
   })
 
+  it('fails clearly when the only Mongo URI is garbage, not a MongoDB URL', () => {
+    expect(() =>
+      resolveMongoConfig({ PAYLOAD_DB: 'mongodb', MONGODB_URI: 'not-a-url' }),
+    ).toThrow(/no MongoDB connection string/i)
+  })
+
+  it('fails clearly on a garbage MONGODB_URL in local scope instead of using the default', () => {
+    expect(() =>
+      resolveMongoConfig({ PAYLOAD_DB: 'mongodb', MONGODB_SCOPE: 'local', MONGODB_URL: 'not-a-url' }),
+    ).toThrow(/no MongoDB connection string/i)
+  })
+
   it('local scope falls back to the replica-set default when MONGODB_URL is blank', () => {
     const { mongoURL } = resolveMongoConfig({
       PAYLOAD_DB: 'mongodb',

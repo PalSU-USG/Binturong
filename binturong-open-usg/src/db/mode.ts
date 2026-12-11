@@ -18,7 +18,7 @@ function computeMode(env: Env) {
     payloadDB === 'mongodb' ||
     (payloadDB !== 'postgres' &&
       Boolean(env.VERCEL_ENV) &&
-      Boolean(env.MONGODB_URI?.trim() || env.MONGO_URI?.trim()))
+      Boolean(env.MONGODB_URI?.trim() || env.MONGODB_URL?.trim() || env.MONGO_URI?.trim()))
   // MONGODB_SCOPE=local forces the local replica set even when a URI is set
   // (dev:mongodb defaults to local; Atlas requires an explicit scope change).
   const mongoScopeLocal = env.MONGODB_SCOPE?.trim().toLowerCase() === 'local'
@@ -49,15 +49,34 @@ const withDatabase = (raw: string | undefined): string | undefined => {
 const firstConfiguredUrl = (env: Env, names: readonly string[]): string | undefined =>
   names.map((name) => env[name]?.trim() || undefined).find((value) => value !== undefined)
 
+// The URL parser rejects comma-separated multi-host URIs that mongoose
+// accepts, so those pass on shape alone instead of a successful parse.
+const isUsableMongoUrl = (value: string): boolean => {
+  if (!/^mongodb(\+srv)?:\/\/.+/i.test(value)) return false
+  try {
+    new URL(value)
+    return true
+  } catch {
+    return value.includes(',')
+  }
+}
+
 export function resolveMongoConfig(env: Env = process.env) {
   const { mongoMode, mongoScopeLocal } = computeMode(env)
+  // Local scope: honor an explicit MONGODB_URL (tests point it at the
+  // throwaway test database); otherwise the seeded prototype database.
+  const candidate = mongoScopeLocal
+    ? firstConfiguredUrl(env, ['MONGODB_URL'])
+    : firstConfiguredUrl(env, ['MONGODB_URI', 'MONGODB_URL', 'MONGO_URI'])
+  // A configured but unusable value is a misconfiguration, not a missing
+  // one: skipping the local default lets the clear startup error below fire.
+  const usable = candidate !== undefined && isUsableMongoUrl(candidate) ? candidate : undefined
   const mongoURL = mongoMode
-    ? mongoScopeLocal
-      ? // Local scope: honor an explicit MONGODB_URL (tests point it at the
-        // throwaway test database); otherwise the seeded prototype database.
-        withDatabase(firstConfiguredUrl(env, ['MONGODB_URL'])) ||
-        'mongodb://127.0.0.1:27017/binturong_mongo_proto?replicaSet=rs0'
-      : withDatabase(firstConfiguredUrl(env, ['MONGODB_URI', 'MONGODB_URL', 'MONGO_URI']))
+    ? usable
+      ? withDatabase(usable)
+      : candidate === undefined && mongoScopeLocal
+        ? 'mongodb://127.0.0.1:27017/binturong_mongo_proto?replicaSet=rs0'
+        : undefined
     : undefined
   if (mongoMode && !mongoURL)
     throw new Error(
