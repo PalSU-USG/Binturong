@@ -15,6 +15,10 @@ import {
   protectDomainReferences,
   validateDomainReferences,
 } from '../shared/protectDomainReferences'
+import {
+  purgePublishedIdSetAfterChange,
+  purgePublishedIdSetAfterDelete,
+} from '@/search/purgePublishedIdSet'
 
 const isAdvisory = (data: unknown) =>
   !!data && typeof data === 'object' && 'type' in data && data.type === 'advisory'
@@ -167,6 +171,8 @@ export const Issuances: CollectionConfig = {
   hooks: {
     beforeOperation: [protectDomainWrites, protectDomainReferences, validateNumberInput],
     beforeChange: [retainDomainAudit, setLastEditedBy, validateDomainReferences, validateNumber],
+    afterChange: [purgePublishedIdSetAfterChange],
+    afterDelete: [purgePublishedIdSetAfterDelete],
   },
   versions: { drafts: { autosave: false, schedulePublish: true }, maxPerDoc: 0 },
 }

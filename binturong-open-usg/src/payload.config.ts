@@ -31,6 +31,7 @@ import { emailAdapter } from './utilities/emailAdapter'
 import { publishContent } from './access/contentAccess'
 import { scheduledPublication } from './jobs/authorizePublication'
 import { domainCollections } from './collections/shared/domainCollections'
+import { assertPublishedIdSetCacheEnv } from './search/publishedIdSetCache'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -53,6 +54,10 @@ const withStateLinks = (collection: CollectionConfig): CollectionConfig =>
         },
       }
     : collection
+
+// Fail startup on a partly-configured Redis cache (all-or-none, like media storage);
+// with both variables unset the cache stays disabled and behaviour is unchanged.
+assertPublishedIdSetCacheEnv()
 
 export default buildConfig({
   admin: {

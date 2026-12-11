@@ -20,6 +20,10 @@ import { MediaBlock } from '../../blocks/MediaBlock/config'
 import { generatePreviewPath } from '../../utilities/generatePreviewPath'
 import { populateAuthors } from './hooks/populateAuthors'
 import { revalidateDelete, revalidatePost } from './hooks/revalidatePost'
+import {
+  purgePublishedIdSetAfterChange,
+  purgePublishedIdSetAfterDelete,
+} from '@/search/purgePublishedIdSet'
 
 import {
   MetaDescriptionField,
@@ -250,9 +254,9 @@ export const Posts: CollectionConfig<'posts'> = {
   hooks: {
     beforeChange: [setLastEditedBy],
     beforeOperation: [enforceEditorialWrites, protectDomainReferences],
-    afterChange: [revalidatePost],
+    afterChange: [revalidatePost, purgePublishedIdSetAfterChange],
     afterRead: [populateAuthors],
-    afterDelete: [revalidateDelete],
+    afterDelete: [revalidateDelete, purgePublishedIdSetAfterDelete],
   },
   versions: {
     drafts: {

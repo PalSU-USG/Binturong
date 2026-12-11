@@ -14,6 +14,10 @@ import {
   protectDomainReferences,
   validateDomainReferences,
 } from '../shared/protectDomainReferences'
+import {
+  purgePublishedIdSetAfterChange,
+  purgePublishedIdSetAfterDelete,
+} from '@/search/purgePublishedIdSet'
 
 export const Reports: CollectionConfig = {
   slug: 'reports',
@@ -114,6 +118,8 @@ export const Reports: CollectionConfig = {
   hooks: {
     beforeOperation: [protectDomainWrites, protectDomainReferences],
     beforeChange: [retainDomainAudit, setLastEditedBy, validateDomainReferences],
+    afterChange: [purgePublishedIdSetAfterChange],
+    afterDelete: [purgePublishedIdSetAfterDelete],
   },
   versions: { drafts: { autosave: false, schedulePublish: true }, maxPerDoc: 0 },
 }
