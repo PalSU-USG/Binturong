@@ -42,15 +42,22 @@ const withDatabase = (raw: string | undefined): string | undefined => {
   }
 }
 
+// Blank candidates (unset, empty, or whitespace-only) never win: the next
+// configured name applies, and a blank-only set stays undefined so the
+// clear missing-URI error below fires instead of a garbage URL reaching
+// mongoose.
+const firstConfiguredUrl = (env: Env, names: readonly string[]): string | undefined =>
+  names.map((name) => env[name]?.trim() || undefined).find((value) => value !== undefined)
+
 export function resolveMongoConfig(env: Env = process.env) {
   const { mongoMode, mongoScopeLocal } = computeMode(env)
   const mongoURL = mongoMode
     ? mongoScopeLocal
       ? // Local scope: honor an explicit MONGODB_URL (tests point it at the
         // throwaway test database); otherwise the seeded prototype database.
-        withDatabase(env.MONGODB_URL) ||
+        withDatabase(firstConfiguredUrl(env, ['MONGODB_URL'])) ||
         'mongodb://127.0.0.1:27017/binturong_mongo_proto?replicaSet=rs0'
-      : withDatabase(env.MONGODB_URI || env.MONGODB_URL || env.MONGO_URI)
+      : withDatabase(firstConfiguredUrl(env, ['MONGODB_URI', 'MONGODB_URL', 'MONGO_URI']))
     : undefined
   if (mongoMode && !mongoURL)
     throw new Error(

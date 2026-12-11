@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest'
+
+import { resolveMongoConfig } from '@/db/mode'
+
+// Seam: Mongo connection-string resolution at the env boundary (src/db/mode.ts).
+// Invariant (commit 6c1fbad): Mongo mode with no usable connection string
+// fails clearly at startup instead of handing mongoose a garbage URL.
+describe('resolveMongoConfig blank URI handling', () => {
+  it('fails clearly when the only Mongo URI is whitespace', () => {
+    expect(() =>
+      resolveMongoConfig({ PAYLOAD_DB: 'mongodb', MONGODB_URI: '   ' }),
+    ).toThrow(/no MongoDB connection string/i)
+  })
+
+  it('skips a blank MONGODB_URI and uses the next valid candidate', () => {
+    const { mongoURL } = resolveMongoConfig({
+      PAYLOAD_DB: 'mongodb',
+      MONGODB_URI: '  ',
+      MONGO_URI: 'mongodb+srv://user:pass@cluster0.example.net/',
+    })
+    expect(mongoURL).toBeDefined()
+    expect(new URL(mongoURL!).pathname).toBe('/binturong_mongo_proto')
+  })
+
+  it('local scope falls back to the replica-set default when MONGODB_URL is blank', () => {
+    const { mongoURL } = resolveMongoConfig({
+      PAYLOAD_DB: 'mongodb',
+      MONGODB_SCOPE: 'local',
+      MONGODB_URL: '  ',
+    })
+    expect(mongoURL).toBe('mongodb://127.0.0.1:27017/binturong_mongo_proto?replicaSet=rs0')
+  })
+})
