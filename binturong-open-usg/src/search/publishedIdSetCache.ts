@@ -15,7 +15,10 @@ import { indexedCollections, type SearchCollection } from './searchTargets'
  * purge. Normal publish/withdraw paths purge synchronously (collection
  * hooks + post-commit sites), never relying on TTL.
  */
-export type PublishedIdSet = Record<SearchCollection, number[]>
+// Dual-mode ids: numbers on Postgres, ObjectId strings on MongoDB (the
+// committed payload-types are Mongo-flavoured; runtime values follow the
+// adapter selected at process start — see payload.config.ts mongoMode).
+export type PublishedIdSet = Record<SearchCollection, (string | number)[]>
 
 export const PUBLISHED_ID_SET_KEY = 'search:published-id-set:v1'
 export const PUBLISHED_ID_SET_TTL_SECONDS = 60
@@ -53,7 +56,11 @@ export function parsePublishedIdSet(value: unknown): PublishedIdSet | null {
     if (
       !Array.isArray(ids) ||
       ids.length > MAX_IDS_PER_COLLECTION ||
-      ids.some((id) => typeof id !== 'number' || !Number.isInteger(id) || id < 1)
+      ids.some(
+        (id) =>
+          !(typeof id === 'number' && Number.isInteger(id) && id >= 1) &&
+          !(typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id)),
+      )
     )
       return null
     parsed[collection] = [...ids]

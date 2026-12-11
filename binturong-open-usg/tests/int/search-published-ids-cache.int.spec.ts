@@ -107,6 +107,10 @@ describe('parsePublishedIdSet', () => {
       issuances: [],
       reports: [],
     })
+    // Mongo-mode ObjectId strings are valid ids too.
+    expect(
+      parsePublishedIdSet({ posts: ['665f1a2b3c4d5e6f7a8b9c0d'], issuances: [], reports: [] }),
+    ).toEqual({ posts: ['665f1a2b3c4d5e6f7a8b9c0d'], issuances: [], reports: [] })
   })
 
   it('rejects malformed values instead of trusting them', () => {
