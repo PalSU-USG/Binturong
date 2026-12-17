@@ -36,3 +36,22 @@ full run showed 815 passed / 35 failed / 9 skipped on this Linux machine.
 - `test:e2e` and `test:mongodb` not run.
 - Next: independent review of `085a2b3..aceday/marc3-test-fixes`, then
   integration/push to `private/marc3` only when authorized. Not pushed.
+
+## Mongo first-admin follow-up (same day, marc3 only)
+
+- `2d65266` fix(accounts): `create:first-account` now selects its target by
+  database mode — MongoDB URL via `resolveMongoConfig` (local explicit,
+  local default, or Atlas SRV) with the actual Mongo host/database in the
+  confirmation prompt; Postgres behavior unchanged. Transient catalog
+  errors on first writes retry with a fresh transaction (3 attempts).
+- Verified: `first-account-target` unit tests (both modes, rejection cases);
+  `account-bootstrap` + `db-mode-resolution` regressions; new
+  `tests/mongo/first-admin.mongo.spec.ts` (dry-run rollback, create + login,
+  second attempt refused) plus boot spec; end-to-end CLI on a fresh local
+  replica set DB (correct Mongo target printed, one internal retry, account
+  verified in DB); both tsc gates and ESLint on touched files.
+- `origin/dev` untouched throughout (still `b6cf007`); all work landed on
+  local `marc3` only. Nothing pushed to any remote.
+- Remaining: real-stack rerun (Windows Supabase + Storage, and an Atlas
+  first-admin run if Mongo production is chosen), independent review, then
+  integration/push only when authorized.
