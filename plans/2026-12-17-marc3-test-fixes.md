@@ -55,3 +55,19 @@ full run showed 815 passed / 35 failed / 9 skipped on this Linux machine.
 - Remaining: real-stack rerun (Windows Supabase + Storage, and an Atlas
   first-admin run if Mongo production is chosen), independent review, then
   integration/push only when authorized.
+
+## Mongo URL unification (same day, marc3 only)
+
+- `8ee3173` fix(db): `MONGODB_URL` and `MONGO_URI` removed everywhere
+  (`.env.example`, `src/db/mode.ts` resolution/auto-select, mongo-indexes
+  CLI, test setup/specs, log/error text). MongoDB now resolves from
+  `MONGODB_URI` (Atlas) or a `mongodb://` `DATABASE_URL`; local scope
+  ignores a Postgres `DATABASE_URL` and keeps the replica-set default.
+- Verified: db-mode-resolution, dev-mode-selection, first-account-target
+  int specs; full Mongo suite 6 files / 20 tests; both tsc gates; ESLint
+  0 errors on touched files. Remaining `MONGODB_URL`/`MONGO_URI` mentions
+  are the negative-alias test and env-cleanup deletes in the Mongo setup.
+- Env audit decisions applied locally (gitignored `.env`, not committed):
+  `NEONDB_URL` renamed to `DATABASE_URL`, `MONGODB_URI` line removed from
+  `.env`, secrets/duplicates kept per owner decisions, `.env.bak` files,
+  `.env.cloud` and `.env.example` otherwise untouched.
