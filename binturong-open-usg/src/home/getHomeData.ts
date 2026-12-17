@@ -219,7 +219,7 @@ export function mergeUpdates(
 async function readNavigation(payload: Payload) {
   let header
   try {
-    header = await getCachedGlobal('header', 1)()
+    header = await getCachedGlobal('header', 1, payload)()
   } catch (error) {
     if (!isMissingNextCacheStore(error)) throw error
     header = await payload.findGlobal({ slug: 'header', ...base, depth: 1 })
