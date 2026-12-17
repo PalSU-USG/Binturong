@@ -1,0 +1,38 @@
+# marc3 test fixes — checkpoint
+
+Goal: make `test:int` green at the `private/marc3` tip (`085a2b3`) after a
+full run showed 815 passed / 35 failed / 9 skipped on this Linux machine.
+
+- Branch/worktree: `aceday/marc3-test-fixes` in `.worktrees/marc3-test-fixes`,
+  based on `refs/remotes/private/marc3` (`085a2b3`). Main checkout untouched.
+- Commits: `43cd1a6` test(design) collector counts inline `<style>` definitions;
+  `a8f3ce8` fix(home) cached header read honors the passed payload.
+- Baseline failures by cause: private-storage stack absent (25 tests + 2 suites),
+  Supabase `anon`/`authenticated` roles absent in vanilla PG (7), PG timezone
+  inherited `Asia/Manila` (1, passes with `timezone=UTC`), design-tokens
+  collector false positive (1), home-data spy seam bypass (1, full-run only).
+
+## Verified (this machine, throwaway local stack in /tmp, not committed)
+
+- Embedded PG 17.12 on 55322 (`timezone=UTC`), roles `anon`/`authenticated`/
+  `service_role`/`authenticator` created, Payload migrations applied to a
+  fresh `binturong_test`.
+- Storage boundary substituted by a local fake implementing the client
+  contract in `src/storage/officialStorage.ts` (bucket metadata, sign
+  endpoint, object CRUD, TUS subset). This verifies app behavior against the
+  contract, not the real Supabase Storage service.
+- Full `npm run test:int`: **83 files / 859 tests passed**.
+- Targeted: design-tokens, home-data, navigation-shell, public-boundaries,
+  domain-references, official-publication, document-delivery,
+  document-manifest, document-uploads, domain-migrations, domain-schema,
+  formal-record-schema, data-api-lockdown, document-storage-live — all pass.
+- `tsc --noEmit` and `tsc -p tsconfig.build.json --noEmit` exit 0; ESLint on
+  touched files exit 0; node script tests 10/10.
+
+## Not verified / next action
+
+- Rerun on the owner's Windows Supabase + Storage stack (real services) —
+  the fake storage substitute is not evidence about Supabase itself.
+- `test:e2e` and `test:mongodb` not run.
+- Next: independent review of `085a2b3..aceday/marc3-test-fixes`, then
+  integration/push to `private/marc3` only when authorized. Not pushed.
