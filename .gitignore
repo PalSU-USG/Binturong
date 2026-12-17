@@ -1,2 +1,17 @@
 .worktrees/
 pnpm-lock.yaml
+mcp_server
+.opencode
+.specify
+.playwright-mcp
+node_modules
+mcp-server
+specs
+GLOSSARY.md
+bintu*.sql
+resos
+reso
+tsconfig*
+docs/user-manual-screenshots/*.png
+docs/user-manual-screenshots/interactive/*.png
+opencode.json
