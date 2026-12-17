@@ -34,7 +34,7 @@ describe('first-account target selection', () => {
       resolveFirstAccountTarget({
         PAYLOAD_DB: 'mongodb',
         MONGODB_SCOPE: 'local',
-        MONGODB_URL: 'mongodb://127.0.0.1:27017/binturong_mongo_test?replicaSet=rs0',
+        DATABASE_URL: 'mongodb://127.0.0.1:27017/binturong_mongo_test?replicaSet=rs0',
       }),
     ).toEqual({
       provider: 'mongodb',
@@ -59,6 +59,15 @@ describe('first-account target selection', () => {
     expect(target.provider).toBe('mongodb')
     expect(target.hostname).toBe('cluster0.example.mongodb.net')
     expect(target.pathname).toBe('/binturong_mongo_proto')
+  })
+
+  it('ignores the removed MONGO_URI alias', () => {
+    expect(() =>
+      resolveFirstAccountTarget({
+        PAYLOAD_DB: 'mongodb',
+        MONGO_URI: 'mongodb+srv://user:pass@cluster0.example.net/db',
+      }),
+    ).toThrow(/no MongoDB connection string/)
   })
 
   it('rejects an unusable MongoDB URI instead of falling back', () => {

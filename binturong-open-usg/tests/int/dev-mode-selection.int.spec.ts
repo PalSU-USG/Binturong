@@ -7,8 +7,9 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
 // set PAYLOAD_DB for the build process only), but Vercel serverless functions
 // re-evaluate the config with project env where PAYLOAD_DB is unset, so the
 // runtime silently fell back to Postgres while static pages came from Atlas.
-// Expected: in a Vercel runtime (VERCEL_ENV set) with MONGODB_URI present and
-// PAYLOAD_DB unset, MongoDB mode is selected; locally, unset stays Postgres.
+// Expected: in a Vercel runtime (VERCEL_ENV set) with a MongoDB connection
+// string present and PAYLOAD_DB unset, MongoDB mode is selected; locally,
+// unset stays Postgres.
 describe('dev database mode selection (config/env boundary)', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
@@ -33,34 +34,29 @@ describe('dev database mode selection (config/env boundary)', () => {
       PAYLOAD_DB: undefined,
       MONGODB_SCOPE: undefined,
       MONGODB_URI: 'mongodb+srv://user:pass@cluster0.example.net/binturong_mongo_proto',
-      MONGODB_URL: undefined,
       DATABASE_URL: 'postgresql://postgres:pass@127.0.0.1:55322/binturong_test',
     })
     expect(name).toBe('mongoose')
   })
 
-  it('selects MongoDB in a Vercel preview runtime with only MONGO_URI (template name)', async () => {
+  it('selects MongoDB in a Vercel preview runtime with only a MongoDB DATABASE_URL', async () => {
     const name = await adapterNameFor({
       VERCEL_ENV: 'preview',
       PAYLOAD_DB: undefined,
       MONGODB_SCOPE: undefined,
       MONGODB_URI: undefined,
-      MONGO_URI: 'mongodb+srv://user:pass@cluster0.example.net/binturong_mongo_proto',
-      MONGODB_URL: undefined,
-      DATABASE_URL: 'postgresql://postgres:pass@127.0.0.1:55322/binturong_test',
+      DATABASE_URL: 'mongodb+srv://user:pass@cluster0.example.net/binturong_mongo_proto',
     })
     expect(name).toBe('mongoose')
   })
 
-  it('selects MongoDB in a Vercel runtime with only MONGODB_URL', async () => {
+  it('selects MongoDB in a Vercel runtime with only a local-shape DATABASE_URL', async () => {
     const name = await adapterNameFor({
       VERCEL_ENV: 'production',
       PAYLOAD_DB: undefined,
       MONGODB_SCOPE: undefined,
       MONGODB_URI: undefined,
-      MONGO_URI: undefined,
-      MONGODB_URL: 'mongodb://127.0.0.1:27017/binturong_mongo_proto?replicaSet=rs0',
-      DATABASE_URL: 'postgresql://postgres:pass@127.0.0.1:55322/binturong_test',
+      DATABASE_URL: 'mongodb://127.0.0.1:27017/binturong_mongo_proto?replicaSet=rs0',
     })
     expect(name).toBe('mongoose')
   })
@@ -72,8 +68,6 @@ describe('dev database mode selection (config/env boundary)', () => {
         PAYLOAD_DB: 'mongodb',
         MONGODB_SCOPE: undefined,
         MONGODB_URI: undefined,
-        MONGO_URI: undefined,
-        MONGODB_URL: undefined,
         DATABASE_URL: 'postgresql://postgres:pass@127.0.0.1:55322/binturong_test',
       }),
     ).rejects.toThrow(/no MongoDB connection string/i)
@@ -85,7 +79,6 @@ describe('dev database mode selection (config/env boundary)', () => {
       PAYLOAD_DB: undefined,
       MONGODB_SCOPE: undefined,
       MONGODB_URI: 'mongodb+srv://user:pass@cluster0.example.net/binturong_mongo_proto',
-      MONGODB_URL: undefined,
       DATABASE_URL: 'postgresql://postgres:pass@127.0.0.1:55322/binturong_test',
     })
     expect(name).toBe('postgres')
@@ -97,8 +90,7 @@ describe('dev database mode selection (config/env boundary)', () => {
       PAYLOAD_DB: 'mongodb',
       MONGODB_SCOPE: 'local',
       MONGODB_URI: 'mongodb+srv://user:pass@cluster0.example.net/binturong_mongo_proto',
-      MONGODB_URL: 'mongodb://127.0.0.1:27017/binturong_mongo_test?replicaSet=rs0',
-      DATABASE_URL: 'postgresql://postgres:pass@127.0.0.1:55322/binturong_test',
+      DATABASE_URL: 'mongodb://127.0.0.1:27017/binturong_mongo_test?replicaSet=rs0',
     })
     expect(name).toBe('mongoose')
   })
@@ -109,7 +101,6 @@ describe('dev database mode selection (config/env boundary)', () => {
       PAYLOAD_DB: 'postgres',
       MONGODB_SCOPE: undefined,
       MONGODB_URI: 'mongodb+srv://user:pass@cluster0.example.net/binturong_mongo_proto',
-      MONGODB_URL: undefined,
       DATABASE_URL: 'postgresql://postgres:pass@127.0.0.1:55322/binturong_test',
     })
     expect(name).toBe('postgres')

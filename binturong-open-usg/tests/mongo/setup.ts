@@ -13,21 +13,28 @@ const TEST_DB = 'binturong_mongo_test'
 const LOCAL_URL = `mongodb://127.0.0.1:27017/${TEST_DB}?replicaSet=rs0`
 
 if (process.env.PAYLOAD_DB?.trim().toLowerCase() !== 'mongodb') {
+  throw new Error('Mongo test suite requires PAYLOAD_DB=mongodb (use: npm run test:mongodb)')
+}
+const existingDatabaseUrl = process.env.DATABASE_URL?.trim()
+if (
+  existingDatabaseUrl &&
+  /^mongodb(\+srv)?:\/\//i.test(existingDatabaseUrl) &&
+  existingDatabaseUrl !== LOCAL_URL
+) {
   throw new Error(
-    'Mongo test suite requires PAYLOAD_DB=mongodb (use: npm run test:mongodb)',
+    'Mongo test suite refuses hosted Mongo via DATABASE_URL; it always uses the local replica set',
   )
 }
-for (const name of ['MONGODB_URI', 'DATABASE_URL'] as const) {
-  const v = process.env[name]
-  if (v && /mongodb(\+srv)?:\/\//i.test(v)) {
-    throw new Error(
-      `Mongo test suite refuses hosted Mongo via ${name}; it always uses the local replica set`,
-    )
-  }
+if (process.env.MONGODB_URI) {
+  throw new Error(
+    'Mongo test suite refuses hosted Mongo via MONGODB_URI; it always uses the local replica set',
+  )
 }
 process.env.MONGODB_SCOPE = 'local'
-process.env.MONGODB_URL = LOCAL_URL
+process.env.DATABASE_URL = LOCAL_URL
 delete process.env.MONGODB_URI
+delete process.env.MONGODB_URL
+delete process.env.MONGO_URI
 
 // Shared non-DB secrets (PAYLOAD_SECRET etc.) come from the test env file,
 // mirroring how the Postgres suite loads .env.test. The DB vars above always
@@ -44,7 +51,7 @@ delete process.env.MONGODB_URI
       const m = line.match(/^([A-Z0-9_]+)=(.*)$/)
       if (!m) continue
       const [, key, raw] = m
-      if (['DATABASE_URL', 'MONGODB_URI', 'MONGODB_URL', 'PAYLOAD_DB'].includes(key)) continue
+      if (['DATABASE_URL', 'MONGODB_URI', 'MONGO_URI', 'PAYLOAD_DB'].includes(key)) continue
       if (!process.env[key]) process.env[key] = raw.trim()
     }
     break
@@ -88,9 +95,7 @@ export async function seedMongoAdmin(): Promise<string> {
   // sessions, and indexing match production-created accounts exactly.
   const { commitTransaction, createLocalReq, getPayload, initTransaction, killTransaction } =
     await import('payload')
-  const { createFirstSuperAdmin } = await import(
-    '../../src/collections/Users/bootstrap'
-  )
+  const { createFirstSuperAdmin } = await import('../../src/collections/Users/bootstrap')
   const { default: config } = await import('../../src/payload.config.js')
 
   // NOTE: getPayload caches one instance per process and destroy() disconnects

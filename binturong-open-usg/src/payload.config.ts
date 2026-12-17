@@ -45,7 +45,7 @@ if (mongoMode) {
   console.info(
     mongoScopeLocal
       ? '[dev-mode] MongoDB development mode (local replica set): one process, one database.'
-      : '[dev-mode] MongoDB development mode (MONGODB_URI/MONGODB_URL): one process, one database.',
+      : '[dev-mode] MongoDB development mode (MONGODB_URI/DATABASE_URL): one process, one database.',
   )
 }
 

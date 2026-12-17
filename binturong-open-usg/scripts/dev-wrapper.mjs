@@ -31,7 +31,7 @@ if (useMongo) {
   env.PAYLOAD_DB = 'mongodb'
   if (useAtlas) {
     delete env.MONGODB_SCOPE
-    console.info('[dev-wrapper] MongoDB development mode via MONGODB_URI/MONGODB_URL')
+    console.info('[dev-wrapper] MongoDB development mode via MONGODB_URI/DATABASE_URL')
   } else {
     env.MONGODB_SCOPE = 'local'
     console.info('[dev-wrapper] MongoDB development mode (local replica set)')

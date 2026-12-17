@@ -24,7 +24,9 @@ describe('Mongo index plan covers production sort shapes', () => {
       : []
 
   const expectIndexOnlySort = async (plan: unknown) => {
-    const stages = winningStages((plan as { queryPlanner?: { winningPlan?: unknown } }).queryPlanner?.winningPlan)
+    const stages = winningStages(
+      (plan as { queryPlanner?: { winningPlan?: unknown } }).queryPlanner?.winningPlan,
+    )
     expect(stages).toContain('IXSCAN')
     expect(stages).not.toContain('SORT')
     expect(stages).not.toContain('COLLSCAN')
@@ -32,7 +34,7 @@ describe('Mongo index plan covers production sort shapes', () => {
 
   beforeAll(async () => {
     await resetMongoTestDatabase()
-    client = new MongoClient(process.env.MONGODB_URL!)
+    client = new MongoClient(process.env.DATABASE_URL!)
     await client.connect()
     db = client.db()
 

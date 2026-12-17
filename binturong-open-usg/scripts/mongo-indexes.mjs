@@ -10,7 +10,7 @@
 // Usage (server-only env, never commit a real URI):
 //   MONGODB_URI=mongodb+srv://... node scripts/mongo-indexes.mjs
 //   MONGODB_URI=... node scripts/mongo-indexes.mjs --dry-run
-// URI candidates in order: MONGODB_URI, MONGODB_URL, MONGO_URI.
+// URI candidates in order: MONGODB_URI, then a mongodb:// DATABASE_URL.
 // The database is taken from MONGODB_DB, else the URI path, else the
 // prototype default used by payload.config.ts.
 import { MongoClient } from 'mongodb'
@@ -231,10 +231,13 @@ export async function ensureMongoIndexes(db, { dryRun = false } = {}) {
 
 async function main() {
   const dryRun = process.argv.includes('--dry-run')
-  const uri = process.env.MONGODB_URI || process.env.MONGODB_URL || process.env.MONGO_URI
+  const databaseUrl = process.env.DATABASE_URL?.trim()
+  const uri =
+    process.env.MONGODB_URI ||
+    (databaseUrl && /^mongodb(\+srv)?:\/\//i.test(databaseUrl) ? databaseUrl : undefined)
   if (!uri) {
     console.error(
-      'mongo-indexes: set MONGODB_URI (Atlas), MONGODB_URL, or MONGO_URI. Refusing to guess a server.',
+      'mongo-indexes: set MONGODB_URI (Atlas) or DATABASE_URL to a mongodb:// connection string. Refusing to guess a server.',
     )
     process.exit(2)
   }

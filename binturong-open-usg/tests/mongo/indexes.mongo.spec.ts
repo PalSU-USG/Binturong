@@ -10,7 +10,7 @@ describe('Mongo index provisioner', () => {
 
   beforeAll(async () => {
     await resetMongoTestDatabase()
-    client = new MongoClient(process.env.MONGODB_URL!)
+    client = new MongoClient(process.env.DATABASE_URL!)
     await client.connect()
     db = client.db()
   }, 180_000)

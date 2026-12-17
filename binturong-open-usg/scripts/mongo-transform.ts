@@ -9,7 +9,7 @@ import { Pool } from 'pg'
 // Direct driver inserts are used only for users/media/documents (auth hashes,
 // upload metadata, and write-denied collections cannot be seeded via API).
 // Source: disposable local Postgres loaded from /tmp/opencode/bintu_prod2.sql.
-// Target: local replica-set Mongo (MONGODB_URL). Never writes to Postgres source.
+// Target: local replica-set Mongo (DATABASE_URL). Never writes to Postgres source.
 
 type Row = Record<string, unknown>
 const TRANSIENT =

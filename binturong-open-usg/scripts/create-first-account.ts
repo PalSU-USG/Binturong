@@ -10,7 +10,7 @@ export function resolveFirstAccountTarget(env: NodeJS.ProcessEnv = process.env) 
     const { mongoURL } = resolveMongoConfig(env)
     if (!mongoURL)
       throw new Error(
-        'MongoDB mode is selected but no MongoDB connection string is set; set MONGODB_URI (Atlas), MONGODB_URL, or MONGO_URI',
+        'MongoDB mode is selected but no MongoDB connection string is set; set MONGODB_URI (Atlas) or DATABASE_URL to a mongodb:// connection string',
       )
     const target = new URL(mongoURL)
     const port = target.port || '27017'
