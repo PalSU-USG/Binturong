@@ -1,0 +1,5 @@
+{
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "node --experimental-strip-types scripts/maintenance-build.mjs"
+}
